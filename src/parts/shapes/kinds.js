@@ -202,5 +202,10 @@ export const words = shapeKind('words', {
       this.sideNode('center').to(text);
       return this;
     },
+    /** The ring goes round the words: the shape itself is only the point where they stand. */
+    mark(...given) {
+      this.sideNode('center').mark(...given);
+      return this;
+    },
   },
 });
