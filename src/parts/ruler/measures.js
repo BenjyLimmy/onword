@@ -1,6 +1,7 @@
 // Sizes and looks that the ruler and what stands on it share.
 
 import { rig } from '../../part/index.js';
+import { unitOnLine, withUnit } from '../shared/numbers.js';
 import { writePlace } from './places.js';
 
 export const WORDS_STYLE = { size: 's', weight: 700 };
@@ -34,12 +35,13 @@ export function footOf(ruler) {
 export function endRooms(ruler, pen) {
   const { film } = rig;
   if (ruler.rim?.film === film) return ruler.rim;
-  const { unit } = ruler.now;
+  const { before, behind } = unitOnLine(ruler.now.unit);
+  const widthOf = (v) => pen.measure(withUnit(writePlace(ruler, v), before), NUMBER_STYLE);
   const halfOf = (name) => {
     const places = ruler.tracks[name].values().filter((v) => typeof v === 'number');
-    return Math.max(0, ...places.map((v) => pen.measure(writePlace(ruler, v), NUMBER_STYLE) / 2));
+    return Math.max(0, ...places.map((v) => widthOf(v) / 2));
   };
-  const unitWidth = unit ? pen.measure(` ${unit}`, NUMBER_STYLE) : 0;
+  const unitWidth = behind ? pen.measure(behind, NUMBER_STYLE) : 0;
   ruler.rim = {
     film,
     left: Math.max(RIM_PX, Math.ceil(halfOf('from'))),

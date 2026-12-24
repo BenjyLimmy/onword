@@ -47,7 +47,30 @@ export function written(v, places) {
   return v < 0 && /[1-9∞]/.test(s) ? `−${s}` : s;
 }
 
+/** A unit that stands right behind its number: 5%, 20°, 3×. */
+export const isTight = (unit) => /^[%°×]/.test(unit ?? '');
+/** One that stands before it: €3,000. */
+export const isCurrency = (unit) => /^[$€£¥]$/.test(unit ?? '');
+
+/** 'server|servers': the first form is for the number 1, as it is written. */
+export function formOf(unit, s) {
+  const forms = String(unit ?? '').split('|');
+  return s === '1' ? forms[0] : forms.at(-1);
+}
+
+/** A number that is written already, with its unit: the same way in every part. */
 export function withUnit(s, unit) {
   if (!unit) return s;
-  return unit === '%' || unit === '°' ? s + unit : `${s} ${unit}`;
+  if (isCurrency(unit)) return s.replace(/^−?/, (minus) => minus + unit);
+  const form = formOf(unit, s);
+  return isTight(form) ? s + form : `${s} ${form}`;
+}
+
+/**
+ * The unit of a line of numbers: `before` stands at each of them, `behind` only at the last one.
+ */
+export function unitOnLine(unit) {
+  if (!unit || isCurrency(unit)) return { before: unit ?? '', behind: '' };
+  const form = formOf(unit);
+  return { before: '', behind: isTight(form) ? form : ` ${form}` };
 }

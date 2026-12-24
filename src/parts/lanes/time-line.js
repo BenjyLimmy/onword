@@ -1,6 +1,7 @@
 // The line of time under the rows, and the line of the present through them.
 
 import { clamp } from '../../part/index.js';
+import { withUnit } from '../shared/numbers.js';
 import { END_PX } from './lane.js';
 
 /** For the time under the rows. */
@@ -56,7 +57,7 @@ function stepsNow({ from, to, unit }) {
 function timeWords(v, step, unit) {
   if (!unit) return `${v}`;
   const isMinutes = v && unit === 's' && step % 60 === 0;
-  return isMinutes ? `${v / 60} min` : `${v} ${unit}`;
+  return isMinutes ? `${v / 60} min` : withUnit(`${v}`, unit);
 }
 
 function drawPresent(pen, x, y) {

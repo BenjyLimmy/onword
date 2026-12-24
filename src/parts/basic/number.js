@@ -1,24 +1,27 @@
 // The part number: a value with its unit, which counts.
 
 import { PX, part } from '../../part/index.js';
-import { decimalsUpTo, decimalsWorthShowing, digits } from '../shared/numbers.js';
+import {
+  decimalsUpTo,
+  decimalsWorthShowing,
+  digits,
+  formOf,
+  isCurrency,
+  isTight,
+  withUnit,
+} from '../shared/numbers.js';
 import { keepDigits, restingDigits } from '../shared/readings.js';
 import { roundWords } from '../shared/rings.js';
 import { settleWidths, widthNow } from '../shared/steady-width.js';
 import { isOnLines, UNSEEN_DIGITS, writeLetters } from './text-lines.js';
 
-/** '%' and '°' stand close to the value. */
-const isAttachedUnit = (unit) => /^[%\u00b0\u00d7]/.test(unit);
-/** '$' stands before it. */
-const isCurrency = (unit) => /^[$\u20ac\u00a3\u00a5]$/.test(unit);
 /** 'one|many' */
 const unitForms = (unit) => (isCurrency(unit) ? [''] : String(unit ?? '').split('|'));
 
 const valueStyle = (s) => ({ size: s.px, weight: 800, digits: 'even' });
 
 function unitStyle(s) {
-  if (isAttachedUnit(s.unit))
-    return { size: Math.max(40, s.px * 0.62), weight: 700, gap: s.px * 0.06 };
+  if (isTight(s.unit)) return { size: Math.max(40, s.px * 0.62), weight: 700, gap: s.px * 0.06 };
   const isApart = s.unit && !isCurrency(s.unit);
   return { size: 40, weight: 600, gap: isApart ? 16 + s.px * 0.06 : 0 };
 }
@@ -65,9 +68,8 @@ say\`Ask a hundred, \${() => n.to(100)}and it is quick once in three.\`;`,
     const style = unitStyle(s);
     const decimals = decimalsOf(this, s);
     const value = digits(s.value, decimals);
-    const shown = isCurrency(s.unit) ? value.replace(/^\u2212?/, (minus) => minus + s.unit) : value;
-    const forms = unitForms(s.unit);
-    const unit = forms.length > 1 && value === '1' ? forms[0] : forms.at(-1);
+    const shown = isCurrency(s.unit) ? withUnit(value, s.unit) : value;
+    const unit = isCurrency(s.unit) ? '' : formOf(s.unit, value);
     const fill = s.off > 0.5 ? 'muted' : s.ink;
     const room = widthNow(this) ?? numberWidth(pen, s, decimals);
     const whole = room + style.gap + widestUnit(pen, s);
@@ -80,7 +82,7 @@ say\`Ask a hundred, \${() => n.to(100)}and it is quick once in three.\`;`,
       pen.text(unit, right + style.gap, base, {
         ...style,
         ...onLine,
-        fill: isAttachedUnit(s.unit) ? fill : 'muted',
+        fill: isTight(s.unit) ? fill : 'muted',
       });
   },
   counts() {

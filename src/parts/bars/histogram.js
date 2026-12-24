@@ -2,12 +2,12 @@
 
 import { linear, Node, part, problem, rig } from '../../part/index.js';
 import { nothing, quote } from '../../problems.js';
-import { digits } from '../shared/numbers.js';
+import { digits, isTight, unitOnLine, withUnit } from '../shared/numbers.js';
 import { inOrder } from '../shared/order.js';
 import { roundTicks } from '../shared/round-ticks.js';
 import { bin, FALL_TIME, NUMBER_STYLE } from './bin.js';
 import { bracket } from './bracket.js';
-import { decimalsOf, isTight, labelRoom, labelWidth, writeLabel } from './label.js';
+import { decimalsOf, labelRoom, labelWidth, writeLabel } from './label.js';
 
 const AXIS_ROOM_PX = 70;
 const MOST_GRAINS = 14;
@@ -86,16 +86,18 @@ say\`That rare slow end is called \${() => times.span(700, 1000, 'the tail', { a
     if (s.label) writeLabel(this, pen, s, s.h - labelRoom(this, s) / 2);
     const ticks = roundTicks(s.from, s.to);
     const y = s.base + 46;
+    const { before, behind } = unitOnLine(s.unit);
     for (const value of ticks) {
       const x = Math.round(s.x(value));
       pen.line(x, s.base + 2, x, s.base + 18, { stroke: 'muted', width: 4, cap: 'flat' });
-      pen.text(written(value), x, y, { ...NUMBER_STYLE, align: 'center', fill: 'muted' });
+      const words = withUnit(written(value), before);
+      pen.text(words, x, y, { ...NUMBER_STYLE, align: 'center', fill: 'muted' });
     }
-    if (!s.unit || !ticks.length) return;
+    if (!behind || !ticks.length) return;
     const last = ticks.at(-1);
     const end = Math.round(s.x(last)) + pen.measure(written(last), NUMBER_STYLE) / 2;
-    const x = end + (isTight(s.unit) ? 0 : 10);
-    pen.text(s.unit, x, y, { ...NUMBER_STYLE, fill: 'muted' });
+    const x = end + (isTight(behind) ? 0 : 10);
+    pen.text(behind.trim(), x, y, { ...NUMBER_STYLE, fill: 'muted' });
   },
   find(key) {
     if (!Array.isArray(key)) return binOf(this, key);
@@ -173,7 +175,8 @@ function binOf(chart, value) {
 function frameOf(chart, pen, s) {
   const last = roundTicks(s.from, s.to).at(-1);
   const hasNames = [...chart.ever].some((kid) => kid.def === bracket.def);
-  const unitWidth = s.unit ? pen.measure(s.unit, NUMBER_STYLE) + 10 : 0;
+  const { behind } = unitOnLine(s.unit);
+  const unitWidth = behind ? pen.measure(behind.trim(), NUMBER_STYLE) + 10 : 0;
   return {
     left: 26,
     right: s.w - 16 - pen.measure(written(last), NUMBER_STYLE) / 2 - unitWidth,

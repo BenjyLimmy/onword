@@ -1,7 +1,7 @@
 // What bars and histogram have in common: the label under the line, and how their numbers look.
 import { captionScale } from '../../layout/index.js';
 import { amount } from '../../part/index.js';
-import { decimalsUpTo, digits } from '../shared/numbers.js';
+import { decimalsUpTo, digits, withUnit } from '../shared/numbers.js';
 import { tint } from '../shared/tint.js';
 
 const LABEL_PX = 60;
@@ -21,10 +21,8 @@ export const labelWidth = (node, pen, s) => (s.label ? pen.measure(s.label, labe
 export const writeLabel = (node, pen, s, y) =>
   pen.text(s.label, s.w / 2, y, { ...labelStyle(node), align: 'center', fill: 'muted' });
 
-/** Whether a unit is written right behind its number: 5%, but 5 ms. */
-export const isTight = (unit) => !unit || /^[%°]/.test(unit);
-export const withUnit = (value, { unit, places }) =>
-  digits(value, places) + (isTight(unit) ? unit : ` ${unit}`);
+/** The value of a bar, as it is written. */
+export const valueWords = (value, { unit, places }) => withUnit(digits(value, places), unit);
 
 /** What the numbers of a chart need, three at most. */
 export const decimalsOf = (value) => decimalsUpTo(3, value);

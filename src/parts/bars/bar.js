@@ -3,7 +3,7 @@ import { isLive, part } from '../../part/index.js';
 import { CARRIED_PROPS } from '../shared/order.js';
 import { inherit } from '../shared/tint.js';
 import { highestAmount, numberShare, numberStyle } from './amounts.js';
-import { solidFill, VALUE_STYLE, valueInk, withUnit } from './label.js';
+import { solidFill, VALUE_STYLE, valueInk, valueWords } from './label.js';
 
 export const NAME_ROOM_PX = 64;
 const VALUE_ROOM_PX = 66;
@@ -21,7 +21,7 @@ export const bar = part('bar', {
     if (isLive(value.first) || value.live) {
       this.highestSeen = Math.max(this.highestSeen ?? 0, s.value);
     }
-    const amount = withUnit(Math.abs(s.value), numberStyle(this.chart));
+    const amount = valueWords(Math.abs(s.value), numberStyle(this.chart));
     const least = Math.max(
       pen.measure(s.name, NAME_STYLE) + 36,
       pen.measure(amount, VALUE_STYLE) + 24,
@@ -40,7 +40,7 @@ export const bar = part('bar', {
     s.high = s.value > 0 ? Math.max(6, (room * s.value) / highestAmount(this.chart)) : 0;
     s.base = s.h - NAME_ROOM_PX;
     s.wide = Math.round(Math.min(200, s.w * 0.62));
-    s.words = withUnit(s.value, numberStyle(this.chart));
+    s.words = valueWords(s.value, numberStyle(this.chart));
     s.there = numberShare(this);
   },
   /** Its number, the bar and its name. */

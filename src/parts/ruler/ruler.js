@@ -5,6 +5,7 @@ import { clamp, mix, Node, part, problem, rig, smooth } from '../../part/index.j
 import { nothing, quote } from '../../problems.js';
 import { clock } from '../../time/index.js';
 import { text } from '../basic/text.js';
+import { unitOnLine, withUnit } from '../shared/numbers.js';
 import { event } from './event.js';
 import { marksNow, markVerbs } from './marks.js';
 import { endRooms, footOf, LANE_PX, lineColour, NUMBER_STYLE } from './measures.js';
@@ -114,11 +115,13 @@ say\`For an hour \${() => day.span('10:30', '11:30', 'errors', { as: 'bad' })}on
     const end = s.x(s.to);
     pen.line(start, s.y, end, s.y, { stroke: 'muted', width: 'normal' });
     for (const { list, alpha, last } of marksNow(this, s)) {
+    const { before, behind } = unitOnLine(s.unit);
       for (const [place, words] of list) {
         const share = alpha * s.on(place);
         if (share <= 0) continue;
-        const unit = s.unit && place === last ? ` ${s.unit}` : '';
-        pen.group({ alpha: share }, () => drawNumber(pen, s, Math.round(s.x(place)), words, unit));
+        const unit = place === last ? behind : '';
+        const number = withUnit(words, before);
+        pen.group({ alpha: share }, () => drawNumber(pen, s, Math.round(s.x(place)), number, unit));
       }
     }
     if (s.now === undefined || s.now === null) return;

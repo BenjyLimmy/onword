@@ -1,6 +1,7 @@
 // The round numbers on an axis: which ones, how they
 // are written, and how one step fades into the next.
 import { clamp, Swap, smooth } from '../../part/index.js';
+import { formOf, isCurrency } from '../shared/numbers.js';
 
 export const TICK_PX = 40;
 /** Over this way a number beyond the end of its axis disappears. */
@@ -67,12 +68,13 @@ export function withName(name, unit) {
     return new Swap(withName(name.from, unit), withName(name.to, unit), name.p);
   }
   if (!unit || isAttachedUnit(unit)) return name;
-  if (!name) return unit;
-  return saysUnit(name, unit) ? name : `${name} (${unit})`;
+  const many = formOf(unit);
+  if (!name) return many;
+  return saysUnit(name, many) ? name : `${name} (${many})`;
 }
 
-/** A unit that stands right behind its number, so that the name of the axis need not say it. */
-export const isAttachedUnit = (unit) => unit === '%' || unit === '°';
+/** A unit that stands at every number, so that the name of the axis need not say it. */
+export const isAttachedUnit = (unit) => unit === '%' || unit === '°' || isCurrency(unit);
 
 /**
  * The steps in force at t with the share of each: two
