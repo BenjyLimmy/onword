@@ -1,5 +1,6 @@
 // What goes over words on its way: messages on a link, what goes from one part into another, items that go from one list into another.
 import { bare, called } from '../problems.js';
+import { landingOf } from '../stage/index.js';
 import { clamp, mix, travel } from '../time/index.js';
 import { commonOf, hasLetters, itemsOf } from './drawn-items.js';
 import { around } from './touch.js';
@@ -132,10 +133,11 @@ function endsOf({ from, to, seat, t, d }) {
 }
 
 /** The box of a flight on its way, as large as what set out. */
-function flightBox(film, { start, to, seat, t: begins, d }, t) {
+function flightBox(film, flight, t) {
+  const { start, t: begins, d } = flight;
   return film.at(t, () => {
     const p = travel(clamp((t - begins) / d));
-    const end = film.place(seat ?? to);
+    const end = landingOf(flight, (n) => film.place(n));
     const x = mix(start.x + (start.w * start.k) / 2, end.x + (end.w * end.k) / 2, p);
     const y = mix(start.y + (start.h * start.k) / 2, end.y + (end.h * end.k) / 2, p);
     const w = (start.w * start.k) / 2;

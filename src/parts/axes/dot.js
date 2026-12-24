@@ -46,6 +46,11 @@ export const dot = part('dot', {
     const [x, y] = this.def.placeNow.call(this);
     return { x: up.toX(x) - HALF, y: up.toY(y) - HALF, w: SIZE, h: SIZE };
   },
+  /** What a measured height that comes from elsewhere stands at: from the x axis up to the dot. */
+  stroke(_pen, _s, up) {
+    const [, y] = this.def.placeNow.call(this);
+    return { ends: [HALF, up.y0 - up.toY(y) + HALF, HALF, HALF] };
+  },
   counts() {
     const [x, y] = this.def.placeNow.call(this);
     return { x, y };

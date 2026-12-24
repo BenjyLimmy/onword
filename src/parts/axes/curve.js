@@ -110,6 +110,12 @@ export const curve = part('curve', {
     const x = drawnRange(s, ownerOf(this).read(), this)[1];
     return [x, s.fn(x)];
   },
+  /** What a measured height that comes from elsewhere stands at: from the x axis up to its end. */
+  stroke(_pen, _s, up) {
+    const [x, y] = this.def.placeNow.call(this);
+    const across = up.toX(x) - up.x0;
+    return { ends: [across, up.y0 - up.y1, across, up.toY(y) - up.y1] };
+  },
   /** Its height over every px of the plot, and how far it has been drawn. */
   placeAlong(s, up) {
     const [lo, hi] = drawnRange(s, up, this);

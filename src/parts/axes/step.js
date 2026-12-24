@@ -6,6 +6,7 @@ import { drawnShare, WORD_STYLE } from '../shared/strokes.js';
 import { checkedPair } from './ends.js';
 import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { halfWidth } from './piece-words.js';
+import { findWay, WAYS } from './step-way.js';
 import { EDGE_FADE_PX } from './ticks.js';
 
 const DOT_CLEARANCE_PX = 20;
@@ -51,6 +52,10 @@ export const step = part('step', {
     const [x1, y1] = q.at();
     return [(x0 + x1) / 2, (y0 + y1) / 2];
   },
+  find(name) {
+    return findWay(this, name);
+  },
+  keys: () => WAYS,
   counts() {
     const { p, q } = this.read();
     const [x0, y0] = p.at();

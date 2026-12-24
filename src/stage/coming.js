@@ -1,6 +1,7 @@
 // How a thing comes into the picture: by itself, or out of other things.
 
 import { LAST, out, TRAVEL } from '../time/index.js';
+import { landingOf } from './landing.js';
 import { giveHome, successor } from './tree.js';
 
 /** Between the first and the last of several things that come one after the other. */
@@ -245,7 +246,14 @@ function fastestInto(film, x) {
   const flights = film.flights.filter((f) => f.to === x && f.start && !f.dir);
   return Math.max(
     0,
-    ...flights.map((f) => film.at(f.t + f.d, () => speedOf(f, film.place(f.seat ?? x)))),
+    ...flights.map((f) =>
+      film.at(f.t + f.d, () =>
+        speedOf(
+          f,
+          landingOf(f, (n) => film.place(n)),
+        ),
+      ),
+    ),
   );
 }
 
