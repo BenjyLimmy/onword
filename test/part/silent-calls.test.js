@@ -177,11 +177,35 @@ const forThis = (c, options) =>
     Object.entries(options).map(([key, x]) => [key, ['a', 'z'].includes(x) && c[x] ? c[x] : x]),
   );
 
-function tryVerb({ part, verb, make, call, samples = {}, attempt }) {
+/** Verbs that are there only to say what to write instead. */
+const REFUSED = ['number.run', 'number.flow'];
+
+/** The same things, where a verb that gets no options gets nothing at all, as an author writes it. */
+function asWritten(c, verb) {
+  for (const x of Object.values(c)) {
+    const run = x?.[verb];
+    if (typeof run !== 'function' || Object.isFrozen(x)) continue;
+    x[verb] = (...given) => {
+      while (given.length && given.at(-1) === undefined) given.pop();
+      return run.apply(x, given);
+    };
+  }
+  return c;
+}
+
+/** `isOwn`: a verb of this very part, which it cannot refuse. */
+function tryVerb({ part, verb, make, call, samples = {}, attempt, isOwn = false }) {
   const without = filmOf(make);
-  const plain = filmOf(make, (c) => call(c));
+  const plain = filmOf(make, (c) => call(asWritten(c, verb)));
   attempt(`${part}.${verb}()`, plain, without);
-  if (plain.problems.length > without.problems.length) return; // the verb is not for this part
+  if (plain.problems.length > without.problems.length) {
+    if (isOwn && !REFUSED.includes(`${part}.${verb}`))
+      same(
+        plain.problems.map(({ what }) => `${part}.${verb}(): ${what}`),
+        [],
+      );
+    return; // the verb is not for this part
+  }
   for (const [option, sample] of Object.entries(samples)) {
     if (sample instanceof Untried) continue;
     const { before = null, extra } =
@@ -196,7 +220,7 @@ for (const [part, [make, own]] of Object.entries(ALL_VERBS)) {
   test(`silent calls: every verb of ${part}, and every option of it, is seen or told`, () => {
     const { wrong, try: attempt } = trial();
     for (const [verb, [call, samples]] of Object.entries({ ...COMMON_VERBS, ...own })) {
-      tryVerb({ part, verb, make, call, samples, attempt });
+      tryVerb({ part, verb, make, call, samples, attempt, isOwn: !!own?.[verb] });
     }
     same(wrong, []);
   });

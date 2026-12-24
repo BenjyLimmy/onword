@@ -43,7 +43,7 @@ export const VERBS = {
       swap: [(c) => c.x.swap(1, 2)],
       walk: [(c) => c.x.walk(2)],
       put: [
-        (c, p) => c.x.put('d', p),
+        (c, p) => c.x.put('job 4', p),
         {
           as: when({ at: 5 }, { as: 'good' }),
           at: 5,
@@ -147,7 +147,12 @@ export const VERBS = {
       disconnect: [(c) => c.x.disconnect('a', 'c')],
       remove: [(c) => c.x.remove('c')],
       split: [(c) => c.x.split('b', ['b1', 'b2'])],
-      close: [(c) => c.x.close('b')],
+      close: [
+        (c) => {
+          c.x.open('b', o.graph({ p: ['q'] }));
+          c.x.close('b');
+        },
+      ],
       open: [(c) => c.x.open('b', o.graph({ p: ['q'] }))],
       move: [
         (c, p) => c.x.move('d', { from: 'c', ...p }),
