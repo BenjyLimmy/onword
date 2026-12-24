@@ -1,0 +1,40 @@
+{
+  "name": "onword",
+  "version": "0.1.0",
+  "description": "Turns one JavaScript file, a narration with every picture change written at the word that explains it, into a narrated animated video.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "onword": "bin/onword.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "assets",
+    "examples",
+    "docs",
+    "skills",
+    "THIRD_PARTY_NOTICES.md",
+    "!**/__pycache__",
+    "!**/*.mp4"
+  ],
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "test": "node test/run.js --group=node",
+    "test:make": "node test/run.js --group=make",
+    "test:voice": "node test/run.js --group=voice",
+    "test:budget": "node test/run.js --group=budget"
+  },
+  "dependencies": {
+    "playwright-core": "1.61.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.16"
+  }
+}
