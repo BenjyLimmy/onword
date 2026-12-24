@@ -1,6 +1,29 @@
 # Contributing
 
-Bug reports and pull requests are welcome. For a bug, add the smallest film file that shows it and what `onword check` printed.
+Bug reports, ideas and pull requests are welcome.
+
+## File an issue
+
+One fault or one idea to an issue. Look first whether it is there already.
+
+For a **bug**:
+
+1. **Title**: the part or the command, then what is wrong. `bars: a bar of 0 shows no number`.
+2. **How to see it**: the smallest film file that shows it, whole, so that it runs when it is pasted, and the command you ran.
+3. **What happened**: what the command printed, as text.
+4. **Proof**: a picture or a short video, dragged into the issue.
+5. **What you expected** instead.
+6. **Where**: the commit (`git log -1 --format=%h`), the system, the version of Node, and the voice if it is about sound.
+
+For an **idea**: what you wanted to explain, what you tried and where that stopped, with a picture of it, and what you would like to write in the film file.
+
+| To show | Use |
+|---|---|
+| something that stands still | `onword look film.js 4`, the frame at 4 s |
+| something that moves | `onword make film.js --voice none --captions`, a video with the words below the picture. Ten seconds are enough |
+| something that is heard | the video that `onword make film.js` writes |
+
+If you know the cause, name the file and the function. Say what you ran and what you only suppose. Leave out names, paths and data that are not public.
 
 ## Set up
 
