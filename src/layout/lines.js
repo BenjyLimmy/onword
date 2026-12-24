@@ -4,6 +4,8 @@ import { current } from './current.js';
 
 /** How far beside all that stands there a line runs that goes round it. */
 export const LIFT = 66;
+/** From a line that goes round things to what stands on its other side, in a picture that is too large otherwise. */
+const CLOSE_TO_LINE = 44;
 
 const GAPS = { normal: 72, near: 24, none: 0 };
 // px between two things; in a picture that is too large otherwise. The sign at the corner of a box
@@ -27,21 +29,44 @@ export function roomForDetours(k) {
       const layout = goesRound(link.ends[i - 1], link.ends[i]);
       if (!layout) continue;
       const across = layout.def.name === 'row' && !layout.stacked;
-      const tag = link.def.tag?.call(link, current.pen, !across) ?? 0;
       const axis = across ? 1 : 0;
-      const room = (axis ? 1080 : 1920) - 2 * k * (LIFT + Math.max(tag / 2 + 24, 30));
-      most[axis] = Math.min(most[axis], room);
+      most[axis] = Math.min(most[axis], roomInFrame(link, !across, k));
     }
   return most;
+}
+
+/** The same for the lines alone that would leave the frame otherwise. */
+export function roomForHindered(k) {
+  const most = [Infinity, Infinity];
+  for (const detour of detoursNow()) {
+    const across = detour.side === 'left' || detour.side === 'right';
+    if (!runsRoundPicture(detour, across)) continue;
+    const axis = across ? 0 : 1;
+    most[axis] = Math.min(most[axis], roomInFrame(detour.link, across, k));
+  }
+  return most;
+}
+
+/** What is left of the frame, across or down, between two such lines on both sides. */
+function roomInFrame(link, across, k) {
+  const tag = link.def.tag?.call(link, current.pen, across) ?? 0;
+  return (across ? 1920 : 1080) - 2 * k * (LIFT + Math.max(tag / 2 + 24, 30));
+}
+
+/** The innermost layout in which both stand, if it is a row or a column. */
+function commonFlow(one, other, t) {
+  const [a, b] = [one, other].map((n) => chainOf(n, (up) => holderOf(up, t)));
+  const common = a.find((n) => b.includes(n));
+  return ['row', 'col'].includes(common?.def.name) ? common : null;
 }
 
 /**
  * The row or column round whose other things a line between these two has to go, if there is one.
  */
 function goesRound(one, other) {
+  const common = commonFlow(one, other);
+  if (!common) return null;
   const [a, b] = [one, other].map((n) => chainOf(n, holderOf));
-  const common = a.find((n) => b.includes(n));
-  if (!['row', 'col'].includes(common?.def.name)) return null;
   const list = common.ever ? [...common.members.target(current.phase?.t ?? current.t0)] : [];
   const [p, q] = [a, b].map((c) => c[c.indexOf(common) - 1]);
   const [m, n] = [list.indexOf(p), list.indexOf(q)];
@@ -62,17 +87,66 @@ export function gapBetween(a, b, across, name = 'normal') {
   const room = { least: own, wish: own };
   const before = [a].flat();
   const after = [b].flat();
+  const widen = (link, least, wish) => {
+    if (least > room.least) room.by = link;
+    room.least = Math.max(room.least, least);
+    room.wish = Math.max(room.wish, least, wish);
+  };
   for (const link of current.links)
     for (let i = 1; i < link.ends.length; i++) {
       const ends = [link.ends[i - 1], link.ends[i]];
       if (!momentsOf(link).some((at) => runsBetween(ends, before, after, across, at))) continue;
       const least = link.def.room.call(link, current.pen, across, current);
-      const wish = link.def.wish?.call(link, current.pen, across, current) ?? least;
-      if (least > room.least) room.by = link;
-      room.least = Math.max(room.least, least);
-      room.wish = Math.max(room.wish, least, wish);
+      widen(link, least, link.def.wish?.call(link, current.pen, across, current) ?? least);
+    }
+  for (const detour of detoursNow())
+    if (runsAlong(detour, before, after, across)) {
+      const least = roomForDetour(detour.link, across);
+      widen(detour.link, least, least);
     }
   return room;
+}
+
+/** From the things that a line goes round, past the line, to what stands beyond it. */
+function roomForDetour(link, across) {
+  const tag = link.def.tag?.call(link, current.pen, across) ?? 0;
+  const beyond = current.close || current.tight ? CLOSE_TO_LINE : GAPS.normal;
+  return LIFT + Math.max(beyond, tag / 2 + 12);
+}
+
+/**
+ * The lines of this picture that go round the things of a row or column and found no room there when
+ * the film was laid out before: { link, ends, side }.
+ */
+function detoursNow() {
+  const found = current.film.lastRun?.detours;
+  if (!found?.size) return [];
+  const { overlays } = current.film;
+  return [...found.values()]
+    .map(({ line, leg, side }) => ({ link: overlays[line], leg, side }))
+    .filter(({ link }) => current.links.includes(link))
+    .map(({ link, leg, side }) => ({ link, side, ends: link.ends.slice(leg, leg + 2) }));
+}
+
+/** Whether such a line runs through the gap between these things. */
+function runsAlong({ link, ends, side }, before, after, across) {
+  if (across !== (side === 'left' || side === 'right')) return false;
+  const isAfterFlow = side === 'right' || side === 'bottom';
+  return momentsOf(link).some((t) => {
+    const flow = commonFlow(...ends, t);
+    const holds = (n) => standsUnder(flow, n, t) && isAtEdge(flow, n, across, isAfterFlow, t);
+    return flow && (isAfterFlow ? before : after).some(holds);
+  });
+}
+
+/** Whether such a line has nothing beyond it but the frame of the picture. */
+function runsRoundPicture({ link, ends, side }, across) {
+  return momentsOf(link).some((t) => {
+    const flow = commonFlow(...ends, t);
+    if (!flow) return false;
+    const whole = chainOf(flow, (up) => holderOf(up, t)).at(-1);
+    return isAtEdge(flow, whole, across, side === 'right' || side === 'bottom', t);
+  });
 }
 
 /**

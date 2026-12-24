@@ -31,7 +31,7 @@ Changes in one cue start together. After a journey, the next change in the same 
 
 When a new part comes in, the others make room before its word, up to 1 s earlier. A new picture in the first words of a sentence comes in the silence before that sentence, and what the same function changed before `show` changes with it.
 
-A picture has room for everything that comes into it until the next `show`, so that `add`, `insert`, `swap` and `remove` move nothing that is there. The room is there from the start when the picture is nearly complete when it opens. Otherwise it is made late, and that is one move for all, not one for each thing:
+A picture has room for everything that comes into it until the next `show`, so that `add`, `insert`, `swap` and `remove` move nothing that is there. A line that goes round something has its room too: what comes above or below its row stands beyond the line, and the line stays where it is. The room is there from the start when the picture is nearly complete when it opens. Otherwise it is made late, and that is one move for all, not one for each thing:
 
 - **For the second thing.** What a picture opens with stands in the middle, up to twice as large as normal. It makes room in the silence before the sentence that brings the next thing. In the sentence it opens with, or when that silence is more than 1.5 s before the thing, it makes room together with the thing. What comes after that finds its place free.
 - **For something much later.** When the room would hold the picture beside the middle for more than about 8 s, the picture makes it only in the silence before the sentence that needs it, in one slow move of 1 to 1.6 s.
@@ -84,7 +84,7 @@ A sentence is never stretched. Longer rests are made by cutting the voice in its
 
 ## Why the body of a film runs more than once
 
-How far a message travels is known only when every part has its place, and the places follow from the whole film. So onword runs the function you give to `film()` two to five times. Each run uses the distances and times that the run before it found, until they no longer change.
+How far a message travels is known only when every part has its place, and the places follow from the whole film. Which line finds no room to go round something is known only then too. So onword runs the function you give to `film()` two to five times. Each run uses the distances, times and lines that the run before it found, until they no longer change.
 
 For this the function must do the same each time. It must not use `Math.random` or the time of day. `make` builds the film several times, side by side, and stops when two of them differ.
 

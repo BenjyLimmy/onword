@@ -46,9 +46,8 @@ function build(made, times) {
   let film = run(null);
   if (film.broken) return film;
   const first = film.forNextRun();
-  if (first.long.size || first.quiet.size || first.steps.size || first.apart.size) {
-    film = run(first);
-  }
+  const { long, quiet, steps, apart, detours } = first;
+  if ([long, quiet, steps, apart, detours].some((found) => found.size)) film = run(first);
   if (film.broken) return film;
   // when a place is free is known only now: what came late sets out earlier from here on
   const fixed = { headStarts: film.headStarts(), landings: film.landings() };
@@ -106,6 +105,7 @@ function agree(now, before) {
     [...now.apart].every(([key, d]) => isSame(d, before.apart.get(key))) &&
     now.quiet.size === before.quiet.size &&
     now.long.size === before.long.size &&
-    now.apart.size === before.apart.size
+    now.apart.size === before.apart.size &&
+    now.detours.size === before.detours.size
   );
 }

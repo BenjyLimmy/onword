@@ -73,6 +73,7 @@ export const lookAhead = {
       quiet: quietPictures(this),
       steps: stepsOf(this, far, cueNumbers),
       apart: this.apart,
+      detours: new Map([...(this.lastRun?.detours ?? []), ...this.detours]), // what got its room asks no more
       shows: new Set(shown.map((p) => cueNumbers.get(p.cue))),
     };
   },

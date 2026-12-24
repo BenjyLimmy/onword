@@ -4,6 +4,7 @@ import { clock } from '../../time/index.js';
 import { isUnderLargerTitle, shrinkTitles } from '../shared/frame-titles.js';
 import { boxesPassed } from '../shared/way-words.js';
 import { findAims } from './aims.js';
+import { askForRoom } from './detours.js';
 import { followPlan } from './follow-plan.js';
 import { linesAt } from './lines.js';
 import { momentsOf } from './moments.js';
@@ -81,6 +82,7 @@ function planMoment(film, moment, known) {
     routeLines(lines, frame, at);
     known.set(key, lines);
     if (!moment.only) reportTangles(film, lines);
+    for (const line of lines) askForRoom(film, line);
   }
   for (const link of moment.only ? [moment.only] : moment.on) {
     const own = lines.filter((line) => line.link === link);

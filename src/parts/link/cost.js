@@ -6,7 +6,7 @@ import { pathOf } from './path.js';
 /** From the edge of the frame. */
 const MARGIN_PX = 30;
 
-/** Gives a line its path along the way it has now, and what that costs: its length, what it runs through, whether it leaves the frame. */
+/** Gives a line its path along the way it has now, and what that costs: its length, what it runs through, whether it leaves the frame, if there is one. */
 export function priceWay(line, frame) {
   const { way, a, b, lane } = line;
   const sa = line.sa ?? way.sa;
@@ -21,10 +21,12 @@ export function priceWay(line, frame) {
 }
 
 function costAlone(path, { way, near, frames, home }, frame) {
-  const leavesFrame = path.some(
-    ([x, y]) =>
-      x < MARGIN_PX || y < MARGIN_PX || x > frame.w - MARGIN_PX || y > frame.h - MARGIN_PX,
-  );
+  const leavesFrame =
+    frame &&
+    path.some(
+      ([x, y]) =>
+        x < MARGIN_PX || y < MARGIN_PX || x > frame.w - MARGIN_PX || y > frame.h - MARGIN_PX,
+    );
   return (
     lengthOf(path) +
     way.extra +

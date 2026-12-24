@@ -54,6 +54,8 @@ export class Film extends Stage {
   whenPlaced = [];
   paces = new Map();
   apart = new Map();
+  /** The lines that found no room to go round something: { line, leg, side }, `line`: its place in the overlays. */
+  detours = new Map();
   briefStates = [];
   moveSeconds = LAST.move;
 

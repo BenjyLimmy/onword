@@ -1,6 +1,6 @@
 // How large a picture is drawn, and that neighbours have one scale.
 import { current, secondsShown } from './current.js';
-import { roomForDetours } from './lines.js';
+import { roomForDetours, roomForHindered } from './lines.js';
 import { FRAME, LARGER, LEAST, STAGE_HIGH, STEPS } from './measures.js';
 import { natural } from './natural.js';
 import { layoutsIn, leavingTimes } from './phases.js';
@@ -13,9 +13,15 @@ export const NEARLY = 1.26;
 const wished = (size) => [size.w, size.h];
 const least = (size) => size.min;
 
+/** How wide and high a picture may be for the lines that go round it. */
+function roomBesideLines(k, more) {
+  if (k <= 0.9) return [Infinity, Infinity];
+  return more > 1 ? roomForDetours(k) : roomForHindered(k);
+}
+
 /** Whether all states of a picture fit at this scale; `room`: "wish" or "least". */
 function fitsAt(sizes, k, room, more = 1) {
-  const [x, y] = more > 1 && k > 0.9 ? roomForDetours(k) : [Infinity, Infinity];
+  const [x, y] = roomBesideLines(k, more);
   return sizes.every((size) => {
     const [w, h] = room(size);
     return w * k <= Math.min(FRAME.w * more + 0.5, x) && h * k <= Math.min(FRAME.h * more + 0.5, y);

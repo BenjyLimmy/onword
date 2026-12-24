@@ -51,7 +51,7 @@ export function linesAt(film, moment, at) {
 }
 
 /** Of two ends that lie on each other a line cannot keep clear. */
-function roomAround(solid, a, b) {
+export function roomAround(solid, a, b) {
   const near = solid.map((r) => grown(r.most ? { ...r, w: r.most } : r, 8));
   if (!boxesOverlap(a.box, b.box)) near.push(grown(a.box, -8), grown(b.box, -8));
   return near;
