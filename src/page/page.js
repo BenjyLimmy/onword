@@ -1,0 +1,96 @@
+// Runs in the headless page: loads a film file, builds it, answers questions about it.
+import { examine } from '../check/index.js';
+import { loadFonts, paint } from '../draw/index.js';
+import * as library from '../index.js';
+import { explain, place } from '../problems.js';
+import { canvas, png, sheet, tiles } from './tiles.js';
+
+let film = null;
+let loads = 0;
+
+/**
+ * Loads a film file afresh and builds it.
+ * @param {string} url
+ * @param {object[]} [voice] [{ who, text, words: [[from, to]], duration }]: the lines that are spoken already
+ */
+async function open(url, voice) {
+  await loadFonts();
+  loads += 1;
+  let made;
+  try {
+    made = (await import(`${url}?${loads}`)).default;
+  } catch (error) {
+    return failed(error);
+  }
+  if (!made?.build) {
+    return failed(
+      { message: 'the file does not export a film' },
+      'write: export default film(title, () => { ... })',
+    );
+  }
+  const spoken = voice && new Map(voice.map((v) => [`${v.who}|${v.text}`, v]));
+  film = made.build(spoken && ((who, text) => spoken.get(`${who}|${text}`)));
+  return about();
+}
+
+/** What is said of a file that cannot be loaded. The browser gives the line of a syntax error only in its own report, so it can be 0 here. */
+function failed(error, repair) {
+  const [what, fix] = explain(error);
+  const at = place(error);
+  return {
+    problems: [{ line: at?.line ?? 0, what, fix: repair ?? fix }],
+    failed: true,
+  };
+}
+
+/** The facts of the film that is open, as data that can leave the page. */
+const about = () => ({
+  title: film.title,
+  duration: film.duration,
+  problems: film.problems.map(({ line, what, fix }) => ({ line, what, fix })),
+  terms: film.terms ?? {},
+  lines: film.lines.map(({ who, text, start, end, line, words, rests }) => ({
+    who,
+    text,
+    start,
+    end,
+    line,
+    words,
+    rests,
+  })),
+  cues: film.cues.map(({ line, word, at, t, from, settled, source }) => ({
+    line,
+    word,
+    at,
+    t,
+    from,
+    settled,
+    source,
+  })),
+  sounds: film.sounds,
+  pictures: film.pictures.length,
+});
+
+/** One frame in full size. */
+function look(t, theme) {
+  const whole = canvas(1920, 1080);
+  paint(whole.getContext('2d', { alpha: false }), film.frame(t), { theme });
+  return png(whole);
+}
+
+/** What a film can show, with what each says about itself. */
+const parts = () =>
+  Object.entries(library)
+    .filter(([, value]) => value.def?.doc)
+    .map(([name, { def }]) => ({ name, doc: def.doc, example: def.example, colours: def.colours }));
+
+window.rig = {
+  open,
+  check: () => examine(film),
+  look,
+  sheet: (options) => sheet(film, options),
+  tiles: (times, theme) => tiles(film, times, theme),
+  parts,
+  names: () => Object.keys(library),
+};
+window.ready = true;

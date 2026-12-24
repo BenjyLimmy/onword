@@ -1,0 +1,105 @@
+// Opens the headless page in which films are built and drawn.
+import path from 'node:path';
+import { adopt, remove, scratch, stop } from '../system/index.js';
+import { BrowserMissing, driver } from './driver.js';
+import { serve } from './server.js';
+
+const START_MS = 10000;
+
+/** What an author is told when the browser does not start. */
+function inWords(error, install) {
+  if (/Executable doesn't exist/.test(error.message)) return new BrowserMissing();
+  if (!/missing dependencies|shared librar/.test(error.message)) return error;
+  const [program, words] = install('install-deps');
+  return new Error(
+    `the browser needs libraries that this system lacks; bring them once with: sudo ${program} ${words.join(' ')}`,
+  );
+}
+
+async function launch({ chromium, install }, profile) {
+  try {
+    return await chromium.launchPersistentContext(profile, {
+      headless: true,
+      handleSIGINT: false,
+      handleSIGTERM: false,
+      handleSIGHUP: false,
+      viewport: { width: 1920, height: 1080 },
+      deviceScaleFactor: 1,
+      args: ['--force-color-profile=srgb'],
+    });
+  } catch (error) {
+    throw inWords(error, install);
+  }
+}
+
+async function processOf(browser) {
+  const session = await browser.newBrowserCDPSession();
+  const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+  return processInfo.find((p) => p.type === 'browser').id;
+}
+
+/** Loads page.js and waits until it has said that it is ready. */
+async function startPage(context, base) {
+  const page = context.pages()[0] ?? (await context.newPage());
+  const crashes = [];
+  page.on('pageerror', (error) => crashes.push(error));
+  await page.goto(`${base}/rig/src/page/index.html`);
+  await page
+    .waitForFunction(() => window.ready, null, { timeout: START_MS })
+    .catch(() => {
+      throw new Error(
+        `the page did not start: ${crashes.map((e) => e.stack).join('\n') || 'no reason given'}`,
+      );
+    });
+  return page;
+}
+
+/**
+ * @returns {Promise<{ page, base, extra, profile, version, revision, url(file), call(name, ...args), open(file, voice), close() }>}
+ * `call` runs window.rig[name] in the page; `extra` is what the server hands out beside files; `close` ends the browser at once
+ */
+export async function openPage() {
+  const playwright = driver();
+  const profile = path.join(scratch(), 'browser');
+  const context = await launch(playwright, profile);
+  const pid = await processOf(context.browser());
+  adopt(pid);
+  const { server, extra, base } = await serve();
+
+  const end = async () => {
+    const ended = new Promise((done) => context.once('close', done));
+    stop(pid);
+    await ended;
+    server.closeAllConnections();
+    server.close();
+    remove(profile);
+  };
+  let closed = null;
+  const close = () => {
+    closed ??= end();
+    return closed;
+  };
+
+  try {
+    const page = await startPage(context, base);
+    const call = (name, ...args) =>
+      page.evaluate(([name, args]) => window.rig[name](...args), [name, args]);
+    const url = (file) =>
+      `${base}/film${path.resolve(file).split('/').map(encodeURIComponent).join('/')}`;
+    return {
+      page,
+      base,
+      extra,
+      profile,
+      version: context.browser().version(),
+      revision: playwright.revision,
+      url,
+      call,
+      open: (file, voice) => call('open', url(file), voice),
+      close,
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
