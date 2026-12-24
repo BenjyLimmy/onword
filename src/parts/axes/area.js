@@ -3,7 +3,7 @@ import { amount, clamp, LAST, mix, part, smooth } from '../../part/index.js';
 import { wordsOrNumber, writeKept } from '../shared/readings.js';
 import { drawnShare, paler, WORD_STYLE } from '../shared/strokes.js';
 import { curvePieces } from './curve-geometry.js';
-import { holdsNothing, plotRect, titleGetters, windowNow } from './piece.js';
+import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { halfWidth } from './piece-words.js';
 
 const SIMPSON_STEPS = 400;
@@ -39,6 +39,7 @@ function outlines(s, up, from, to, lower) {
 }
 
 export const area = part('area', {
+  holds: HOLD_AT_PLACE,
   args: ['a', 'b'],
   layer: 1,
   ownLabel: true,
@@ -109,7 +110,6 @@ export const area = part('area', {
     },
   },
   verbs: {
-    ...holdsNothing,
     to(a, b) {
       return b === undefined ? this.set({ b: a }) : this.set({ a, b });
     },

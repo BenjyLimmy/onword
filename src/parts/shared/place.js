@@ -4,6 +4,7 @@ import { clamp, part } from '../../part/index.js';
 
 export const place = part('place', {
   args: ['x', 'y'],
+  holds: true,
   layer: 7,
   free: true,
   enters: 0,

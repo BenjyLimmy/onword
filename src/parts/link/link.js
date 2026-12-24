@@ -28,6 +28,7 @@ say\`And if the question \${() => { asks.send('19.90', { as: 'failed', lost: tru
   colours: { request: 'blue', failed: 'red' },
   args: ['...ends'],
   overlay: true,
+  holds: 'send it along the line: link.send(part, { stay: true })',
   ownLabel: true,
   ownMark: true,
   enter: 'draw',

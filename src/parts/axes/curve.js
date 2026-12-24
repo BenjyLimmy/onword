@@ -12,7 +12,7 @@ import {
   sharedStretches,
   tangent,
 } from './curve-geometry.js';
-import { holdsNothing, plotRect, titleGetters, windowNow } from './piece.js';
+import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { drawPieceWords, wordsShown } from './piece-words.js';
 
 const OVERLAP_WIDTH = 20;
@@ -69,6 +69,7 @@ function changeProp(node, name, value) {
 }
 
 export const curve = part('curve', {
+  holds: HOLD_AT_PLACE,
   args: ['fn'],
   main: 'fn',
   layer: 2,
@@ -168,7 +169,6 @@ export const curve = part('curve', {
     },
   },
   verbs: {
-    ...holdsNothing,
     /**
      * Bends into another curve; the old one stays behind,
      * faint, until the next one or the next picture.

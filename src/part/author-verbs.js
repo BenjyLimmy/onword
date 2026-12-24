@@ -1,6 +1,6 @@
 // The verbs that every part has for the author of a film.
 
-import { near, nothing, quote } from '../problems.js';
+import { called, near, nothing, quote } from '../problems.js';
 import { Node } from './node.js';
 import { isOptions, known } from './options.js';
 import { problem, rig } from './rig.js';
@@ -59,6 +59,18 @@ function countedFromStart(key, find) {
 }
 
 const isThere = (found) => !!found && !found.isNothing && !(Array.isArray(found) && !found.length);
+
+/**
+ * What to write where something has no room for a held thing at its side, or null where it has. A
+ * piece stands among its neighbours: only one that says `holds: true` is given room by its whole.
+ */
+function insteadOfHolding(node, part) {
+  const { holds, doc } = node.def;
+  if (typeof holds === 'string') return holds;
+  if (holds ?? doc) return null;
+  const words = quote(part?.text || 'what it is');
+  return `for words beside it write add(brace(piece, ${words})), for a part show it and add(link(piece, part)); or let the whole ${(node.owner ?? node).whole.def.name} hold it`;
+}
 
 export const authorVerbs = {
   /** Its content becomes this. */
@@ -122,6 +134,13 @@ export const authorVerbs = {
 
   hold(part, options) {
     if (options) known(options, ['side', 'from', 'copy'], 'hold()');
+    const instead = insteadOfHolding(this, part);
+    if (instead) {
+      const what = part?.title ?? quote(part);
+      problem(`${called(this, rig.film)} cannot hold ${what}: there is no room beside it`, instead);
+      if (part instanceof Node) part.told = true; // or it is told again as never shown
+      return part;
+    }
     rig.film.attach(part, this, { held: true, side: 'bottom', ...options });
     return part;
   },

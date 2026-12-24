@@ -33,6 +33,7 @@ export const insideHolder = part('inside', {
 export const node = part('node', {
   args: ['label'],
   main: 'label',
+  holds: true,
   framed: true,
   ownLabel: true,
   props: { icon: 'icon', open: ['number', 0], visited: ['amount', 0] },

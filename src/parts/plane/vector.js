@@ -13,6 +13,7 @@ const EDGE_FADE_PX = 24;
 
 export const vector = part('vector', {
   args: ['x', 'y'],
+  holds: true,
   layer: 2,
   ownLabel: true,
   ownMark: true,

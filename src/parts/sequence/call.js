@@ -3,6 +3,7 @@
 import { clamp, mix, panel, part, smooth } from '../../part/index.js';
 import { LOCKED_PX } from '../shared/message.js';
 import { arrowOf, drawArrow } from './arrow.js';
+import { HOLD_AT_HEAD } from './heads.js';
 import { LOAD_PX, WORD_STYLE } from './measures.js';
 
 const LOCKED_HEIGHT_PX = 72;
@@ -12,6 +13,7 @@ const WORD_HEIGHT_PX = 50;
 export const call = part('call', {
   args: ['text'],
   main: 'text',
+  holds: HOLD_AT_HEAD,
   carrier: true,
   ownLabel: true,
   enters: 0.25,

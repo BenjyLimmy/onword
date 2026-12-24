@@ -17,6 +17,7 @@ const lanesOf = (lane) => lane.homeAt(clock.t)?.parent ?? lane.home?.parent;
 const lane = part('lane', {
   args: ['name'],
   main: 'name',
+  holds: true,
   ownLabel: true,
   sizes: false,
   props: { name: ['text', ''] },

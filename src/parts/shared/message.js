@@ -32,6 +32,7 @@ function visibleShare(go) {
 
 /** A word on a small solid piece, or any part made small enough. Its parent gives the legs in `legs(s)`, and in `stops` the things they run between, one more than legs. */
 export const message = part('message', {
+  holds: 'it is on its way: let the part hold it to which it goes',
   args: ['text'],
   main: 'text',
   framed: true,

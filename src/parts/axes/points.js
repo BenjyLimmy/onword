@@ -3,7 +3,7 @@ import { clamp, LAST, part } from '../../part/index.js';
 import { ownerOf } from '../shared/plot.js';
 import { drawnShare, WORD_STYLE } from '../shared/strokes.js';
 import { flatPoints } from './arguments.js';
-import { holdsNothing, plotRect, windowNow } from './piece.js';
+import { HOLD_AT_PLACE, plotRect, windowNow } from './piece.js';
 
 /**
  * The points of [x, y, share, x, y, share, ...]; a
@@ -31,6 +31,7 @@ function radiusFor(count) {
 }
 
 export const points = part('points', {
+  holds: HOLD_AT_PLACE,
   args: ['data'],
   main: 'data',
   layer: 5,
@@ -89,7 +90,6 @@ export const points = part('points', {
     return Array.from({ length: this.now.data.length / 3 }, (_, i) => i + 1);
   },
   verbs: {
-    ...holdsNothing,
     /** The first stay the first and slide; the others come or go where they are. */
     to(data) {
       const next = flatPoints(data);

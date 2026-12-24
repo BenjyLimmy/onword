@@ -6,11 +6,12 @@ import { ownerOf } from '../shared/plot.js';
 import { drawnShare, outlined } from '../shared/strokes.js';
 import { checkInside } from './arguments.js';
 import { drawOverlapBands } from './curve.js';
-import { holdsNothing, plotRect, titleGetters, windowNow } from './piece.js';
+import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { drawPieceWords, wordsShown } from './piece-words.js';
 import { EDGE_FADE_PX } from './ticks.js';
 
 export const level = part('level', {
+  holds: HOLD_AT_PLACE,
   args: ['y', 'label'],
   main: 'y',
   layer: 2,
@@ -62,7 +63,6 @@ export const level = part('level', {
   },
   get: titleGetters,
   verbs: {
-    ...holdsNothing,
     to(y) {
       checkInside(ownerOf(this), undefined, y, `the level ${quote(this.text)}`);
       this.change('y', y);

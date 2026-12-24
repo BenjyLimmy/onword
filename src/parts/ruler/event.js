@@ -11,6 +11,7 @@ function passedShare(up, place) {
 export const event = part('event', {
   args: ['place', 'text'],
   main: 'text',
+  holds: 'put it on the line: ruler.put(part, 3)',
   ownLabel: true,
   enter: 'draw',
   enters: 0.5,

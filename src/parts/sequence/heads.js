@@ -5,6 +5,9 @@ import { rig } from '../../part/index.js';
 import { clock, setClock } from '../../time/index.js';
 import { HIGHEST_HEAD_PX } from './measures.js';
 
+/** For `holds` of what is said between the machines. */
+export const HOLD_AT_HEAD = 'let the machine hold it that has it: browser.hold(part)';
+
 /** { heads, headsEnd }: the size of every head and the scale `k` it is drawn with, its `side`, the width it needs with its label; and how far down they reach. Boxes are equally high. */
 export function measureHeads(node, kids, sequences) {
   const heads = node.actors.map((actor) =>

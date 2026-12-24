@@ -3,7 +3,7 @@ import { amount, clamp, LAST, mix, part } from '../../part/index.js';
 import { clock } from '../../time/index.js';
 import { mathsRoom as roomOf, writeMaths } from '../shared/maths-words.js';
 import { outlined } from '../shared/strokes.js';
-import { valuesNow } from './board.js';
+import { HOLD_ON_BOARD, valuesNow } from './board.js';
 import { boundsOf } from './points.js';
 
 const WORDS_GAP_PX = 16;
@@ -22,6 +22,7 @@ export function wordsAtSide(pen, { text, big }, found) {
 export const side = part('side', {
   args: ['key', 'text'],
   main: 'text',
+  holds: HOLD_ON_BOARD,
   ownLabel: true,
   ownMark: true,
   enter: 'draw',

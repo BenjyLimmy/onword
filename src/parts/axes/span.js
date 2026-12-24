@@ -2,12 +2,13 @@
 import { amount, clamp, LAST, part, rig, smooth } from '../../part/index.js';
 import { ownerOf } from '../shared/plot.js';
 import { drawnShare, WORD_STYLE } from '../shared/strokes.js';
-import { holdsNothing, plotRect, titleGetters, windowNow } from './piece.js';
+import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { halfWidth } from './piece-words.js';
 
 const THICKNESS = 18;
 
 export const span = part('span', {
+  holds: HOLD_AT_PLACE,
   args: ['from', 'to'],
   layer: 3,
   ownLabel: true,
@@ -74,7 +75,6 @@ export const span = part('span', {
   },
   get: titleGetters,
   verbs: {
-    ...holdsNothing,
     to(from, to) {
       return to === undefined ? this.set({ to: from }) : this.set({ from, to });
     },

@@ -52,6 +52,7 @@ function mended({ w, h, draw }) {
 /** The part for one drawing: `states` are its props, `places` its named places. */
 const makePart = (picture, { name, states, places }) =>
   part('custom', {
+    holds: true,
     sizes: false,
     sizesWhy: 'w and h say how large it is',
     takes: ['w', 'h', 'name', 'state', 'places', 'draw'],

@@ -4,7 +4,7 @@ import { withUnit } from '../shared/numbers.js';
 import { turning, writeKept } from '../shared/readings.js';
 import { drawnShare, WORD_STYLE } from '../shared/strokes.js';
 import { checkedPair } from './ends.js';
-import { holdsNothing, plotRect, titleGetters, windowNow } from './piece.js';
+import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { halfWidth } from './piece-words.js';
 import { EDGE_FADE_PX } from './ticks.js';
 
@@ -23,6 +23,7 @@ function takenByWords(end, up) {
 }
 
 export const step = part('step', {
+  holds: HOLD_AT_PLACE,
   args: ['p', 'q'],
   layer: 4,
   ownLabel: true,
@@ -92,7 +93,6 @@ export const step = part('step', {
     },
   },
   verbs: {
-    ...holdsNothing,
     to(p, q) {
       const [from, to] = checkedPair(this.owner, p, q, 'a step');
       if (from) {

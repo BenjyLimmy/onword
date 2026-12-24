@@ -24,6 +24,7 @@ export function countingWords(node, words) {
 export const span = part('span', {
   args: ['from', 'to', 'text'],
   main: 'text',
+  holds: 'put it on the line: ruler.put(part, 3)',
   ownLabel: true,
   enter: 'draw',
   enters: 0.6,

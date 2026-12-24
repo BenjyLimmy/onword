@@ -91,7 +91,7 @@ Aim: ten commands a film.
 - Options (an unknown one is an error): `as`, `label`, `size: 's' | 'm' | 'l' | 'xl'`, `state: 'ghost' | 'off' | 'busy' | 'ok' | 'no'`.
 - `.to(new)`: its text, number, list, source or function becomes this; what stays the same stays or glides. `.set({ sub: 'x', state: 'ok' })`, `.as('wanted')`, `.as(null)`.
 - `.at(key)` is a piece, by its text or place, **counted from 1**, `-1` or `'last'` from the end: `users.at([4, 'name'])`, `list.at('ivy')`, `list.at([-2, -1])`. A piece works wherever a part works: `link(front.at('gus'), page)`. A range has every verb that all its pieces have: `cells.at([2, 5]).fill({ as })`.
-- `.hold(key)` / `.drop(key)`: small beside its owner, moves with it. `add(key, { from: [a, b] })`: a and b travel together and become it; `{ from: a, copy: true }` leaves a. An item taken from one part and pushed into another travels there.
+- `.hold(key)` / `.drop(key)`: small beside its owner, moves with it. A cell, an item, a bar or a word holds nothing: `brace(piece, 'words')`. `add(key, { from: [a, b] })`: a and b travel together and become it; `{ from: a, copy: true }` leaves a. An item taken from one part and pushed into another travels there.
 - **Colours are meanings**, declared once per film with six hues (`blue green yellow red purple teal`): `colours: { request: 'blue', wanted: ['yellow', 'ivy'] }`. The words listed take it wherever they appear. Three meanings are plenty.
 - **One quantity, many things**: `const k = value(2)`, then use `k` or `() => 3 * k.now` for any number, place or fill; `k.to(100)`, at its word `k.to(100, { d: 0.3 })`, `k.run(0)` (even pace to the end of the sentence). A number that changes keeps its place, and so do its sign, its unit and the words beside it.
 

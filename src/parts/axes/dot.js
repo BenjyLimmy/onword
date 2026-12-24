@@ -15,6 +15,7 @@ export const dot = part('dot', {
   args: (x, y, options) =>
     isPlainOptions(y) || y === undefined ? { x, ...y } : { x, y, ...options },
   main: 'x',
+  holds: true,
   layer: 6,
   wordSeats: 2,
   sizes: false,

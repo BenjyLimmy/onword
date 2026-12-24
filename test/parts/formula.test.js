@@ -245,8 +245,8 @@ test('formula: a term holds nothing, and a brace is what to write instead', () =
 
   same(film.problems.map(({ what, fix }) => [what, fix]).slice(0, 1), [
     [
-      'term "b" is a term of a formula and holds nothing',
-      "write add(brace(work.at('b'), 'what it is'))",
+      'term "b" cannot hold text "note": there is no room beside it',
+      "for words beside it write add(brace(piece, 'note')), for a part show it and add(link(piece, part)); or let the whole formula hold it",
     ],
   ]);
 });

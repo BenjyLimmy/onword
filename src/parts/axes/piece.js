@@ -1,6 +1,6 @@
 // What all pieces on axes share.
 
-import { problem, rig } from '../../part/index.js';
+import { rig } from '../../part/index.js';
 
 /** The window as the axes have worked it out for this frame. */
 export const windowNow = (node) => node.home.parent.s;
@@ -30,10 +30,5 @@ export const titleGetters = {
 export const LOOK_OPTIONS = ['as', 'state', 'label'];
 export const CURVE_OPTIONS = [...LOOK_OPTIONS, 'upTo', 'keep', 'from', 'to', 'smooth', 'dashed'];
 
-/** The verb `hold` of a piece at which nothing can stand. */
-export const holdsNothing = {
-  hold() {
-    problem(`${this.title} holds nothing`, 'hold it at a place on it: ax.at(3, 9).hold(...)');
-    return this;
-  },
-};
+/** For `holds` of a piece at which nothing can stand. */
+export const HOLD_AT_PLACE = 'hold it at a place on it: ax.at(3, 9).hold(...)';

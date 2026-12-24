@@ -1,6 +1,5 @@
 // One term of a formula: a sign, a number, a word, a bar or an outline.
 import { clamp, mix, part, problem, Swap, smooth } from '../../part/index.js';
-import { quote } from '../../problems.js';
 import { written } from '../shared/numbers.js';
 import { drawTerm, lineWidth } from '../shared/tex/draw-term.js';
 import { textWidth } from '../shared/tex/letter-widths.js';
@@ -45,14 +44,6 @@ export const term = part('term', {
     }
   },
   verbs: {
-    /** Its neighbours stand where a held thing would; a brace clears the whole formula. */
-    hold() {
-      problem(
-        `${this.title} is a term of a formula and holds nothing`,
-        `write add(brace(work.at(${quote(this.text)}), 'what it is'))`,
-      );
-      return this;
-    },
     to() {
       problem(
         'one term of a formula cannot be written anew by itself',

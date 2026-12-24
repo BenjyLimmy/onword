@@ -120,6 +120,7 @@ const makeBrace = part('brace', {
   enter: 'draw',
   enters: 0.6,
   attach: 'bottom',
+  holds: 'let the part hold it that the brace is over: x.hold(part)',
   props: { text: 'text', over: ['number', 0], side: ['fixed', 'bottom'], size: ['fixed', 's'] },
   make({ of }) {
     this.ranges = [of];

@@ -1,6 +1,7 @@
 // The part aside: a remark under a machine, on its lane.
 
 import { clamp, part } from '../../part/index.js';
+import { HOLD_AT_HEAD } from './heads.js';
 
 const STYLE = { size: 's', weight: 600 };
 /** The words of a note are so wide at most, or this when that makes them one line. */
@@ -10,6 +11,7 @@ const ONE_LINE_PX = 580;
 export const note = part('aside', {
   args: ['text'],
   main: 'text',
+  holds: HOLD_AT_HEAD,
   ownLabel: true,
   framed: true,
   props: { text: ['text', ''], old: ['amount', 0], row: ['fixed', 0], high: ['fixed', 1] },

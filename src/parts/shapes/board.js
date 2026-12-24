@@ -4,6 +4,9 @@ import { rig } from '../../part/index.js';
 import { clock } from '../../time/index.js';
 import { boundsOf } from './points.js';
 
+/** For `holds` of what is drawn to scale. */
+export const HOLD_ON_BOARD = 'hold it at a place on the board: g.at(0, -2).hold(part)';
+
 /** What the board works out for the moment the clock stands at, once for each. */
 export function valuesNow(board) {
   const { film } = rig;

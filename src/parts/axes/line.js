@@ -7,7 +7,7 @@ import { wordsOrNumber, writeKept } from '../shared/readings.js';
 import { drawnShare, outlined } from '../shared/strokes.js';
 import { tangent } from './curve-geometry.js';
 import { checkedPair } from './ends.js';
-import { holdsNothing, plotRect, titleGetters, windowNow } from './piece.js';
+import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { drawPieceWords } from './piece-words.js';
 
 const FROM_EDGE_PX = 30;
@@ -23,6 +23,7 @@ function slopeUnit({ xUnit, yUnit }) {
 }
 
 export const line = part('line', {
+  holds: HOLD_AT_PLACE,
   args: ['p', 'q'],
   layer: 3,
   ownLabel: true,
@@ -107,7 +108,6 @@ export const line = part('line', {
     },
   },
   verbs: {
-    ...holdsNothing,
     to(p, q) {
       const [from, to] = checkedPair(this.owner, p, q, 'a line');
       if (from) {

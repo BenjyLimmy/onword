@@ -3,7 +3,7 @@ import { mix as blend, see } from '../../draw/index.js';
 import { clamp, LAST, mix, part, smooth } from '../../part/index.js';
 import { outlined } from '../shared/strokes.js';
 import { tint } from '../shared/tint.js';
-import { takeIn } from './board.js';
+import { HOLD_ON_BOARD, takeIn } from './board.js';
 import { moveVerbs } from './move-verbs.js';
 import { boundsOf } from './points.js';
 import { COMMON_OPTIONS, whereVerbs } from './shape-verbs.js';
@@ -114,6 +114,7 @@ export function shapeKind(name, { props = {}, verbs, enters = 0.9, ...def }) {
   const make = part(name, {
     args: (given) => given,
     main: 'name',
+    holds: HOLD_ON_BOARD,
     takes: [...COMMON_OPTIONS, ...Object.keys(props)],
     ownLabel: true,
     ownMark: true,
