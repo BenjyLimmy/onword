@@ -1,4 +1,4 @@
-// two things are nearly the same: lay one on the other, take out what differs, keep one form and a list
+// When two things are nearly the same: lay one on the other, take out what differs, and keep one form and a list.
 import { code, film, list, remove, row, say, show, text } from 'onword';
 
 export default film('One letter for all', { colours: { guest: ['purple', 'Ana', 'Ben'] } }, () => {

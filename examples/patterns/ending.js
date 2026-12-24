@@ -1,4 +1,4 @@
-// The last ten seconds: the opening picture comes back, and what changes in it answers the question of the title.
+// When the film ends: the opening picture comes back, and what changes in it answers the question of the title.
 import { add, ask, axes, brace, film, list, say, show, value } from 'onword';
 
 export default film(

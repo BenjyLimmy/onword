@@ -1,4 +1,4 @@
-// how fast something changes: measure one step on its curve, and let the height write a second curve below
+// When the question is how fast something changes: measure one step on its curve, and its height writes a second curve below.
 import { add, axes, col, film, remove, say, show, value } from 'onword';
 
 export default film('How fast was the walk?', { colours: { pace: 'teal' } }, () => {

@@ -16,7 +16,7 @@ for (const name of names)
     const lines = readFileSync(exampleFile(`patterns/${name}`), 'utf8')
       .trimEnd()
       .split('\n');
-    ok(/^\/\/ \S.{20,160}$/.test(lines[0]), 'the first line is a comment that says when to use it');
+    ok(/^\/\/ When .{20,160}\.$/.test(lines[0]), `it does not say when to use it: ${lines[0]}`);
     ok(lines.length >= 10 && lines.length <= 65, `it has ${lines.length} lines`);
 
     const film = (await loadExample(`patterns/${name}`)).build();
