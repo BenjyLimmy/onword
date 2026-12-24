@@ -238,7 +238,15 @@ export const MORE_VERBS = {
     beside(() => o.text('some words')),
     { to: [(c) => c.x.to('other words')], type: [(c) => c.x.type()] },
   ],
-  number: [beside(() => o.number(5)), { to: [(c) => c.x.to(9)], type: [(c) => c.x.type()] }],
+  number: [
+    beside(() => o.number(5)),
+    {
+      to: [(c) => c.x.to(9)],
+      type: [(c) => c.x.type()],
+      run: [(c) => c.x.run(9)],
+      flow: [(c) => c.x.flow(2)],
+    },
+  ],
   formula: [
     beside(() => o.formula('a * b = c * b')),
     { to: [(c) => c.x.to('a = c')], cancel: [(c) => c.x.cancel('b')] },

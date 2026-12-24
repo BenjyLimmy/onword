@@ -35,6 +35,8 @@ export class Film extends Stage {
   events = [];
   sounds = [];
   runs = [];
+  /** What goes on by itself: `value` or `node`, its `rate`, from `t` `until`. */
+  flows = [];
   problems = [];
 
   // the picture

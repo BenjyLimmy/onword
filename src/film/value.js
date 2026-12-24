@@ -1,8 +1,11 @@
 // A quantity that several things may depend on: value(12).
 
 import { madeOutsideFilm, rig } from '../part/index.js';
-import { site } from '../problems.js';
+import { quote, site } from '../problems.js';
 import { clock, LAST, linear, Track } from '../time/index.js';
+
+/** Seconds in which a flow gets to its new rate, when the author does not say it. */
+const TURN_S = LAST.move;
 
 export class Value {
   constructor(first) {
@@ -15,6 +18,8 @@ export class Value {
   }
   get now() {
     clock.watch?.add(this);
+    // while the body runs, what goes on is where it is at this word
+    if (clock.t === Infinity && this.flowing && rig.film) return this.track.at(rig.film.t);
     return this.track.read();
   }
   set(v) {
@@ -32,6 +37,34 @@ export class Value {
     if (d) film.runs.push({ value: this, to: v, t: film.t, end: film.t + d, site: site() });
     return this.move(v, () => d, linear);
   }
+  /**
+   * Goes on at so much a second, through every rest, until it gets another rate or goes somewhere.
+   * The narration does not wait for it. It gets to its rate softly, in `d` seconds; 0 holds it.
+   */
+  flow(rate, { d = TURN_S } = {}) {
+    const { film } = rig;
+    checkSeconds(d, `.flow(${rate}`, 200);
+    if (!Number.isFinite(rate)) {
+      film?.problem(
+        `.flow(${quote(rate)}): how much more it is after each second`,
+        'write .flow(2), .flow(-0.5), and .flow(0) to hold it',
+      );
+      return this;
+    }
+    if (!film) return this;
+    const { t } = film;
+    const turn = film.still ? 0 : d;
+    this.endFlow(t);
+    this.track.flow(t, turn, rate);
+    this.flowing = film.flow({ value: this, rate, turn });
+    if (!rate) this.endFlow(t);
+    return this;
+  }
+  /** What went on until now ends here. */
+  endFlow(t) {
+    if (this.flowing) this.flowing.until = t;
+    this.flowing = null;
+  }
   move(v, seconds, ease) {
     const { film } = rig;
     if (!film) {
@@ -40,6 +73,7 @@ export class Value {
     }
     const d = film.still ? 0 : seconds(film);
     const { t } = film;
+    this.endFlow(t);
     this.track.key(t, d, v, ease);
     if (d) {
       this.changes.push([t, t + d]);
@@ -51,6 +85,7 @@ export class Value {
   renew() {
     this.track.keys.length = 0;
     this.changes.length = 0;
+    this.flowing = null;
   }
 }
 

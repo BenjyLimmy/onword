@@ -122,7 +122,7 @@ say`Ask a hundred, ${() => n.to(100)}and it is quick once in three.`;
 
 ### link
 
-`link(a, b, ...more, { label, dashed, as, from: 'top', to: 'left' })`: a line from a to b, on to each of the others; an end may be a piece, `list.at(2)`. from, to: the sides at which it leaves and ends, where the rig chooses another; what travels then stops beside a small piece and does not cover it. `.send(x, { as, locked, stay, refused, lost })` and `.reply(x)`: a word or any part travels along it, in a frame on to the piece that changes next; for a reply the arrowhead is at the other end; a link that was not shown comes for it and goes when the line of the narration ends, unless `stay: true`. Sent in one function over different links they leave together, over the same link, or on from where the last one arrived, one after the other. `refused: true`: the receiver is there and says no; it hits a shut door and falls off. `lost: true`: it falls off half way, and nobody knows. What the function does next begins then, and the receiver does not take the words in. Nobody answers: the sender `.set({ state: 'busy' })`; the receiver is gone: `.out()`, then `lost: true`. `.cut()` breaks the line, what is sent then gets lost; `.mend()`
+`link(a, b, ...more, { label, dashed, as, from: 'top', to: 'left' })`: a line from a to b, on to each of the others; an end may be a piece, `list.at(2)`. from, to: the sides at which it leaves and ends, where the rig chooses another; what travels then stops beside a small piece and does not cover it. `.send(x, { as, locked, stay, refused, lost })` and `.reply(x)`: a word or any part travels along it, in a frame on to the piece that changes next; for a reply the arrowhead is at the other end; a link that was not shown comes for it and goes when the line of the narration ends, unless `stay: true`. Sent in one function over different links they leave together, over the same link, or on from where the last one arrived, one after the other. `refused: true`: the receiver is there and says no; it hits a shut door and falls off. `lost: true`: it falls off half way, and nobody knows. What the function does next begins then, and the receiver does not take the words in. Nobody answers: the sender `.set({ state: 'busy' })`; the receiver is gone: `.out()`, then `lost: true`. `.cut()` breaks the line, what is sent then gets lost; `.mend()`. `.flow(2)`: traffic from now on, small marks, two a second, while other things happen; nobody waits for it. `.flow(5)` is more, `.flow(0)` ends it. `.flow(2, { as, served: 1 })`: the receiver takes one a second, the others wait in a line before it, which grows and shrinks by itself; `link.waiting` is how many wait. At a cut line and at a part that is `.out()` they get lost
 
 ```js
 const shop = box('shop'),
@@ -456,9 +456,11 @@ say`That was ${() => show(map)}all of it.`;
 
 Give it for any number, place or fill: `number(k)`, `cells(9).fill(k)`, `ax.dot(k)`, `ruler.put(car, k)`, custom state; or a function of it: `number(() => 3 * k.now)`.
 
-`.to(v)`   goes there, starting and ending softly. It lasts as long as the words up to the next change or the end of the sentence, 0.6 to 4 s; `.to(v, { d: 0.3 })` takes 0.3 s.
+`.to(v)`   goes there, starting and ending softly. It lasts as long as the words up to the next change, 0.6 to 2.4 s, and is over in time for that one; `.to(v, { d: 4 })` takes 4 s.
 
 `.run(v)`  goes there at an even pace and is there when the sentence ends: for time that passes, a dot along a line.
+
+`.flow(rate)`  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. `.flow(rate / 2)` makes it slower from that word on, softly; `.flow(0)` holds it, and `.to()` or `.run()` ends it. No word waits for it.
 
 `.now`     what it is at this moment: only inside a function that is given to a part. Outside one it is the value that was written last.
 
@@ -737,7 +739,7 @@ say`And one ${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.`;
 
 `custom({ w, h, name, state, places, draw(pen, s, { ease, mix }) })`: a drawing of the film's own. name: what messages and the storyboard call it.
 
-state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is; a `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
+state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is, `.to({ angle: 2 }, { d: 3 })` in 3 s; a `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
 
 What draws nothing keeps a place free: lines go through it.
 

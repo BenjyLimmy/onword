@@ -56,11 +56,18 @@ One box with an icon is then a third of the frame wide and half of it high. Larg
 | colour, state, text or icon | 0.42 |
 | a part comes in or leaves | 0.5 |
 | a part moves to another place | 0.8, longer for a long way |
-| a curve bends into another one | 1.0 |
 | the camera moves (`zoom`) | 1.2 |
-| a count, a wave over more than eight things, a walk along things | as long as the words up to the next cue, 0.6 to 4 |
+| `.to()` of a value, of a state in a drawing, of a count, a curve, a dot | as long as the words up to the next cue, 0.6 to 2.4 |
+| the same between two lines | 0.8 |
+| a wave over more than eight things, a walk along things | as long as the words up to the next cue, 0.6 to 4 |
+| `.run()` | up to the end of the sentence |
+| `.flow()` | goes on until another change of the same value or link |
 
-A long way takes longer, so that an eye can follow it: at its fastest, a thing goes 800 px in a second, a dot or a mark without words 1,200 px. The picture is 1,920 px wide. When a part would need more than 1.8 s for its way, it goes out where it stands and comes in at its new place. A message on a link always travels.
+A `.to()` is over 1 s before the next cue when something travels in one of the two, so that no word waits for it. Near the end of a sentence it goes on into the silence, up to 1.4 s in all, when the next cue leaves the time. `{ d: 4 }` sets the seconds; the next cue then waits for its end. A `.to()` that is too fast to follow is not made longer: `onword check` names the seconds that it needs.
+
+What `.flow()` moves is no step: nothing waits for it, and it makes no sound. `onword check` measures how fast it goes, and takes it as something to look at for 8 s after each word that starts or changes it; after that only a picture that becomes another one by it, such as a line that grows, still counts as change.
+
+A long way of a part takes longer, so that an eye can follow it: at its fastest, a thing goes 800 px in a second, a dot or a mark without words 1,200 px. The picture is 1,920 px wide. When a part would need more than 1.8 s for its way, it goes out where it stands and comes in at its new place. A message on a link always travels.
 
 ## The rests
 

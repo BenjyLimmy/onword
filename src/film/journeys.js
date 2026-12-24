@@ -56,6 +56,27 @@ export const journeys = {
     return d;
   },
 
+  /** Something goes on from now until its record gets an end. Nobody waits for it. */
+  flow(record) {
+    const { t, cue } = this;
+    const flow = { ...record, t, until: Infinity, cue };
+    this.flows.push(flow);
+    this.events.push({
+      t,
+      d: record.turn,
+      node: record.node ?? null,
+      kind: 'flow',
+      cue,
+      flow,
+      passing: true,
+    });
+    if (cue) {
+      cue.settled = Math.max(cue.settled, t + record.turn);
+      cue.from = Math.min(cue.from, t);
+    }
+    return flow;
+  },
+
   occupy(until, what) {
     if (until > this.busy.until) this.busy = { until, what, site: site(), cue: this.cue };
   },

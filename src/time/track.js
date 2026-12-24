@@ -7,9 +7,14 @@ import { mix, smooth } from './easing.js';
 export const isLive = (v) => typeof v === 'function' && !v.isShape;
 const current = (v) => (isLive(v) ? v() : v);
 
+/** So short a time that a speed is even in it. */
+const INSTANT_S = 1e-3;
+/** Whether a key sets a rate and has no end: the value goes on. */
+const flows = (key) => key.rate !== undefined;
+
 /**
  * A value that changes in time. Keys are kept in their order; each moves the value, whatever it is
- * by then, towards `to` in `d` seconds.
+ * by then, towards `to` in `d` seconds; or lets it go on at a `rate` until the next one.
  */
 export class Track {
   /** `blend(a, b, p)` says what lies between two values. */
@@ -20,15 +25,26 @@ export class Track {
   }
 
   key(t, d, to, ease = smooth) {
+    return this.insert({ t, d, to, ease });
+  }
+
+  /** From t on `rate` more in every second; its speed gets there evenly within `d` seconds. */
+  flow(t, d, rate) {
+    return this.insert({ t, d, rate });
+  }
+
+  insert(key) {
     let i = this.keys.length;
-    while (i > 0 && this.keys[i - 1].t > t) i--;
-    this.keys.splice(i, 0, { t, d, to, ease });
+    while (i > 0 && this.keys[i - 1].t > key.t) i--;
+    this.keys.splice(i, 0, key);
+    for (const later of this.keys) delete later.begins;
     return this;
   }
 
-  /** Everything that it ever is or goes to. */
+  /** Everything that it ever is or goes to; of what goes on, where that begins. */
   values() {
-    return [this.first, ...this.keys.map(({ to }) => to)];
+    const reached = (key, i) => (flows(key) ? this.at(key.t, this.blend, i - 1) : key.to);
+    return [this.first, ...this.keys.map(reached)];
   }
 
   /** Index of the last key that began by t, or -1. */
@@ -38,24 +54,46 @@ export class Track {
     return i;
   }
 
-  /** The value once every change that began by t is over. */
+  /** The value once every change that began by t is over. What goes on is where it is at t. */
   target(t = Infinity) {
     const i = this.indexBegun(t);
-    return i < 0 ? this.first : this.keys[i].to;
+    if (i < 0) return this.first;
+    const key = this.keys[i];
+    if (!flows(key)) return key.to;
+    return this.at(t === Infinity ? key.t : t);
   }
 
-  /** The value at t. */
-  at(t, blend = this.blend) {
+  /** The value at t. `last`: the last key that counts. */
+  at(t, blend = this.blend, last = this.indexBegun(t)) {
     const { keys } = this;
-    const last = this.indexBegun(t);
     let over = last;
-    while (over >= 0 && t < keys[over].t + keys[over].d) over--;
-    let value = current(over < 0 ? this.first : keys[over].to);
+    while (over >= 0 && !flows(keys[over]) && t < keys[over].t + keys[over].d) over--;
+    let value = this.base(over, t);
     for (const key of keys.slice(over + 1, last + 1)) {
       const share = (t - key.t) / key.d;
       value = blend(value, current(key.to), key.ease(share), key, share);
     }
     return value;
+  }
+
+  /** What key i makes of the value when nothing after it counts. */
+  base(i, t) {
+    if (i < 0) return current(this.first);
+    const key = this.keys[i];
+    if (!flows(key)) return current(key.to);
+    key.begins ??= { value: this.at(key.t, this.blend, i - 1), speed: this.speedBefore(i) };
+    const { value, speed } = key.begins;
+    const past = Math.max(t - key.t, 0);
+    if (past >= key.d) return value + (speed * key.d) / 2 + key.rate * (past - key.d / 2);
+    return value + speed * past + ((key.rate - speed) * past ** 2) / (2 * key.d);
+  }
+
+  /** How fast it went when key i began, in units a second. */
+  speedBefore(i) {
+    const { t } = this.keys[i];
+    const before = Math.min(this.indexBegun(t - INSTANT_S), i - 1);
+    const gone = this.at(t, this.blend, i - 1) - this.at(t - INSTANT_S, this.blend, before);
+    return gone / INSTANT_S;
   }
 
   read(blend) {

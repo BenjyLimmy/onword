@@ -1,6 +1,7 @@
 // The part number: a value with its unit, which counts.
 
-import { PX, part } from '../../part/index.js';
+import { PX, part, problem } from '../../part/index.js';
+import { quote } from '../../problems.js';
 import {
   decimalsUpTo,
   decimalsWorthShowing,
@@ -41,6 +42,15 @@ function decimalsOf(node, s) {
 /** Room for the value and what stands before it. */
 const numberWidth = (pen, s, decimals) =>
   pen.measure((isCurrency(s.unit) ? s.unit : '') + digits(s.value, decimals), valueStyle(s));
+
+/** What goes on in even time is a quantity of the film, and others may follow it too. */
+function needsValue(node, verb, given = 9) {
+  problem(
+    `${node.title} has no .${verb}(): a number that is shown only counts, with .to()`,
+    `write const k = value(0) and show number(k), then k.${verb}(${quote(given)})`,
+  );
+  return node;
+}
 
 export const number = part('number', {
   doc: "number(n, { unit: 'row read|rows read', digits, size, as }): n may be a function or a value(). unit: one word, or 'one|many'; '%' and '\u00b0' stand close, '$' stands before. .to(n) counts there while the words about it are said",
@@ -116,5 +126,13 @@ say\`Ask a hundred, \${() => n.to(100)}and it is quick once in three.\`;`,
       return roundWords(this.read().px);
     },
   },
-  verbs: { type: writeLetters },
+  verbs: {
+    type: writeLetters,
+    run(v) {
+      return needsValue(this, 'run', v);
+    },
+    flow(rate) {
+      return needsValue(this, 'flow', rate);
+    },
+  },
 });
