@@ -1,0 +1,225 @@
+// How a thing comes into the picture: by itself, or out of other things.
+
+import { LAST, out, TRAVEL } from '../time/index.js';
+import { giveHome, successor } from './tree.js';
+
+/** Between the first and the last of several things that come one after the other. */
+const MOST_STAGGER_S = 0.4;
+/** A line that began to leave so shortly ago stays. */
+const HARDLY_LEFT_S = 1.5;
+
+export const coming = {
+  add(x, options = {}) {
+    if (x.def.overlay) {
+      x.passing = false;
+      return this.reveal(x);
+    }
+    if (x.def.attach) return this.attach(x, x.target, { side: x.side ?? x.def.attach, ...options });
+    if (x.owner && x.seen.target() === 0 && x.owner.kids.includes(x)) {
+      return revealPiece(this, x, options);
+    }
+    if (this.onStage(x) && !options.from) {
+      this.problem(
+        `${x.title} is already in the picture`,
+        'leave this add out, or remove it first',
+      );
+      return x;
+    }
+    if (!this.root) {
+      this.show([x]);
+      return x;
+    }
+    if (!this.root.def.layout || this.root.framed) {
+      const { t } = this;
+      this.t = t - this.early(this.cue, []);
+      this.wrap();
+      this.t = t;
+    }
+    this.root.grown = true;
+    this.root.setKids([...this.root.kids, x], options);
+    return x;
+  },
+
+  /** A line comes, as soon as both its ends are there. */
+  reveal(given) {
+    const x = successor(given);
+    if (x.dismissed && this.t - x.dismissed.t < HARDLY_LEFT_S) takeBackDismissal(this, x);
+    x.dismissed = null;
+    const missing = x.ends.find((e) => !this.onStage(e));
+    if (missing) {
+      this.problem(
+        `${x.title} is shown while ${missing.title} is not in the picture`,
+        `show ${missing.title} first`,
+      );
+      x.told = true;
+      return x;
+    }
+    if (x.homes.length && x.seen.target() !== 0) return x;
+    const { landing, went, lead } = this.cue ?? {};
+    // what is sent on it has to land at the word
+    const ahead = landing && !went && landing.on.has(this.nodes.indexOf(x)) ? lead : 0;
+    const start = Math.max(this.t - ahead, ...x.ends.map((e) => e.readyAt));
+    if (!x.homes.length) giveHome(x, null, start);
+    this.enter(x, start);
+    return x;
+  },
+
+  enter(node, t) {
+    node.shown = Math.min(node.shown, t);
+    if (this.still) {
+      node.seen.key(t, 0, 1);
+      return;
+    }
+    const d = secondsToEnter(this, node, t);
+    node.seen.key(t, 0, 0).key(t, d, 1, out);
+    node.ready = Math.max(node.ready, t + d);
+    this.note(node, t, d, 'enter');
+    this.toRead(node, node.ready);
+    if (d) this.sound('arrive', t);
+    node.def.entered?.call(node, t);
+  },
+
+  /**
+   * Once everything has its place, the entrance is timed anew: as soon after `from` as its place is
+   * free. `held`: only the frame round its owner has to be ready for it.
+   */
+  planEntrance(node, from, t, held = false) {
+    if (this.still) return;
+    const { cue } = this;
+    const keys = node.seen.keys.slice(-2);
+    const event = this.events.findLast((e) => e.node === node && e.kind === 'enter');
+    if (!event || keys.length !== 2 || keys[1].t !== event.t) return;
+    this.entrances.push({
+      node,
+      from,
+      t,
+      held,
+      cue,
+      went: cue?.went,
+      least: cue?.ahead && !cue.quiet ? cue.at : 0,
+      keys,
+      event,
+      sound: this.sounds.at(-1),
+      home: node.home,
+    });
+  },
+
+  /**
+   * Enters, by itself or as what other things turn into:
+   * these go at the word, whatever sets out before it.
+   */
+  arrive(x, t, { from, copy } = {}) {
+    if (!from) {
+      this.enter(x, t);
+      return;
+    }
+    const cue = this.cue ?? {};
+    const { went } = cue;
+    cue.went = true;
+    try {
+      this.comeOutOf(x, t, from, copy);
+    } finally {
+      cue.went = went;
+    }
+  },
+
+  comeOutOf(x, t, from, copy) {
+    const sources = [from]
+      .flat()
+      .filter((s) => !s.isNothing)
+      .flatMap((s) => s.nodes ?? [s]);
+    const d = this.way('flight', x, LAST.move, () => fastestInto(this, x), t);
+    const start = Math.max(t, ...sources.map((s) => (this.onStage(s) ? s.readyAt : 0)));
+    // it has its place, and comes only when what it is made of has arrived
+    if (start > t) x.seen.key(t, 0, 0);
+    if (x.def.from) comeInPieces(this, x, sources, start, copy);
+    else comeInOnePiece(this, x, sources, start, d, copy);
+  },
+};
+
+/** Seconds between two of `count` things that come one shortly after the other. */
+export const secondsBetween = (film, count) =>
+  film.still ? 0 : Math.min(LAST.stagger, MOST_STAGGER_S / Math.max(count - 1, 1));
+
+/** A piece of a part that was hidden until now. */
+function revealPiece(film, x, options) {
+  const { owner } = x;
+  if (!film.onStage(owner)) {
+    x.seen.key(Math.max(film.t, 0), 0, 1);
+    return x;
+  }
+  const start = Math.max(film.t, owner.readyAt);
+  if (!x.homes.length) giveHome(x, owner, start);
+  film.arrive(x, start, options);
+  return x;
+}
+
+/** A line that had hardly left stays. */
+function takeBackDismissal(film, x) {
+  const { t, keys } = x.dismissed;
+  x.seen.keys.length = keys;
+  x.gone = -1;
+  film.events = film.events.filter((e) => !(e.passing && e.node === x && e.t === t));
+}
+
+function secondsToEnter(film, node, t) {
+  let d = node.def.enters ?? LAST.enter;
+  if (typeof d === 'function') d = d.call(node);
+  return d === 'long' ? film.long(t) : d;
+}
+
+function isThere(film, x, source) {
+  if (film.onStage(source)) return true;
+  film.problem(
+    `${x.title} comes from ${source.title}, which is not in the picture`,
+    `show ${source.title} first`,
+  );
+  return false;
+}
+
+function noteArrival(film, x, start, d, soundAt) {
+  x.ready = Math.max(x.ready, start + d);
+  x.shown = Math.min(x.shown, start);
+  film.note(x, start, d, 'enter');
+  film.toRead(x, start + d);
+  film.sound('arrive', soundAt);
+}
+
+/** Its own pieces travel, each to its place. */
+function comeInPieces(film, x, sources, start, copy) {
+  const there = sources.filter((s) => isThere(film, x, s));
+  for (const s of copy ? [] : there) {
+    film.t = start;
+    film.leave(s);
+  }
+  x.seen.key(start, 0, 1);
+  noteArrival(film, x, start, 1, start);
+  x.def.from.call(x, there, start);
+}
+
+/** Each source flies to its place and turns into it there. */
+function comeInOnePiece(film, x, sources, start, d, copy) {
+  for (const s of sources) {
+    if (!isThere(film, x, s)) continue;
+    film.flights.push({ from: s, to: x, t: start, d, copy });
+    if (copy) continue;
+    film.t = start;
+    film.leave(s);
+    s.seen.keys.at(-1).d = 0;
+  }
+  x.seen.key(start, 0, 0).key(start + d * 0.76, d * 0.24, 1, out);
+  noteArrival(film, x, start, d, start + d * 0.6);
+}
+
+/** The highest speed of what flies into x. */
+function fastestInto(film, x) {
+  const flights = film.flights.filter((f) => f.to === x && f.start && !f.dir);
+  return Math.max(0, ...flights.map((f) => film.at(f.t + f.d, () => speedOf(f, film.place(x)))));
+}
+
+function speedOf(flight, end) {
+  const { start } = flight;
+  const across = end.x + (end.w * end.k) / 2 - start.x - (start.w * start.k) / 2;
+  const down = end.y + (end.h * end.k) / 2 - start.y - (start.h * start.k) / 2;
+  return (Math.hypot(across, down) * TRAVEL.peak) / flight.d;
+}

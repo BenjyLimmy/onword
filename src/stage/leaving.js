@@ -1,0 +1,55 @@
+// How a thing leaves the picture.
+
+import { LAST } from '../time/index.js';
+import { successor, tree } from './tree.js';
+
+export const leaving = {
+  remove(given) {
+    const x = successor(given);
+    if (!this.onStage(x)) {
+      this.problem(`${x.title} is not in the picture`, 'take this remove out, or show it first');
+      return x;
+    }
+    for (const n of x.nodes ?? [x]) this.leave(n);
+    return x;
+  },
+
+  leave(x) {
+    const parent = x.home?.parent;
+    const isHeld = parent?.extras.target().includes(x);
+    if (parent && !isHeld && parent.kids.includes(x) && !x.def.overlay && !x.owner) {
+      parent.unkid(x);
+    } else {
+      const t = Math.max(this.t - this.early(this.cue, tree([x])), x.readyAt);
+      if (isHeld) {
+        const others = parent.extras.target().filter((e) => e !== x);
+        parent.extras.key(t, 0, others);
+        parent.touched.push(t);
+      }
+      this.fade(x, t);
+      if (!isHeld && this.root === x) this.root = null;
+    }
+    this.untie(this.t);
+  },
+
+  fade(x, t) {
+    const d = this.still ? 0 : (x.def.leaves ?? LAST.leave);
+    x.seen.keys = x.seen.keys.filter((k) => k.t <= t); // what was still to come never does
+    x.left = { t, key: x.seen.keys.length, cue: this.cue };
+    x.seen.key(t, d, 0);
+    x.gone = t + d;
+    this.note(x, t, d, 'leave');
+    this.sound('leave', t);
+  },
+
+  /**
+   * A link that came only to carry something goes, and nobody
+   * waits for that. What is sent on it soon after keeps it.
+   */
+  dismiss(x, t) {
+    x.dismissed = { t, keys: x.seen.keys.length };
+    x.seen.key(t, this.still ? 0 : LAST.leave, 0);
+    x.gone = t + LAST.leave;
+    this.events.push({ t, d: LAST.leave, node: x, kind: 'leave', passing: true });
+  },
+};
