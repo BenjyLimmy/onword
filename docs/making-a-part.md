@@ -59,7 +59,10 @@ With this alone all of these work: `b.put(a.take(2))` travels from one inbox to 
 | `text`, `icon` | words, an icon's name | the old goes, then the new comes, 0.42 s |
 | `colour` | a second colour beside `as` | 0.42 s |
 | `shape` | a function of x (a curve) | one bends into the other, 1 s |
+| `point` | a place on axes | goes there on a straight way, 0.8 s |
 | `fixed` | what never changes, or jumps | at once |
+
+These seconds are those of `.set()`. A verb `.to()` of a part calls `this.goThere({ name: value }, options)`: as long as the words about it, or `{ d }`.
 
 An author may give a function or a `value()` for any prop but `fixed` and `shape`; you read a plain value either way.
 
