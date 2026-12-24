@@ -92,11 +92,15 @@ export class Pen {
     return this;
   }
 
+  /** fade: its fill is light, strongest in the middle and nothing at the rim. */
   circle(cx, cy, r, style = {}) {
     if (r <= 0) return this;
     const s = this._style(style);
     if (!s[0] && !s[1]) return this;
-    this._.list.push(['c', this._.round(cx), this._.round(cy), this._.round(r), ...s]);
+    if (style.fade && !s[0])
+      throw new Error("pen: a circle with fade needs a fill: { fill: 'yellow', fade: true }");
+    const circle = ['c', this._.round(cx), this._.round(cy), this._.round(r), ...s];
+    this._.list.push(style.fade ? [...circle, 1] : circle);
     this._grow(cx - r, cy - r, cx + r, cy + r);
     return this;
   }

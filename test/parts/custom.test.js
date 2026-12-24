@@ -1,6 +1,7 @@
 // The part `custom`: a drawing of the author, with places and states of its own.
 import { test } from 'node:test';
 import { add, box, brace, custom, formula, icon, link, row, say, show, value } from 'onword';
+import { isSolid } from '../../src/check/drawn-items.js';
 import { examine } from '../../src/check/index.js';
 import { inspect } from '../../src/draw/index.js';
 import { SOUNDS } from '../../src/parts/custom/sounds.js';
@@ -154,6 +155,28 @@ test('custom: a style the pen does not know is a problem that names those it kno
     },
   ];
   for (const { draw, said } of cases) expectAmong(problemsWith({ draw }), said);
+});
+
+test('custom: a light has a fill, and what lies under it is seen', () => {
+  const drawn = (style) => {
+    let drawing;
+    const film = build(() => {
+      drawing = custom({ w: 300, h: 300, draw: (pen) => pen.circle(150, 150, 99, style) });
+      show(drawing);
+      say`One.`;
+    });
+    return drawnFor(film, drawing, 1);
+  };
+  ok(!drawn({ fill: 'yellow', fade: true }).some(isSolid), 'a light hides what is under it');
+  ok(drawn({ fill: 'yellow' }).some(isSolid), 'a disc hides nothing');
+  expectAmong(
+    problemsWith({ draw: (pen) => pen.circle(9, 9, 9, { stroke: 'ink', fade: true }) }),
+    /fade needs a fill/,
+  );
+  expectAmong(
+    problemsWith({ draw: (pen) => pen.rect(0, 0, 9, 9, { fill: 'red', fade: true }) }),
+    /rect\(\) has no style 'fade'/,
+  );
 });
 
 test('custom: a turn is in degrees, and a text has its middle at its point unless it says otherwise', () => {

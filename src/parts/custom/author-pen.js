@@ -15,7 +15,7 @@ const WORDS = ['size', 'fill', 'align', 'halo', 'alpha'];
 /** The place of the style among the arguments, and what it may hold. */
 const STYLES = {
   rect: { at: 4, may: [...PAINT, 'radius'] },
-  circle: { at: 3, may: PAINT },
+  circle: { at: 3, may: [...PAINT, 'fade'] },
   line: { at: 4, may: PAINT },
   poly: { at: 1, may: LINE },
   path: { at: 1, may: PAINT },

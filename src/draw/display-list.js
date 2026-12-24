@@ -3,7 +3,7 @@
  * are clockwise, `line` is the colour of the stroke (0: none), `upTo` how far it is drawn.
  *
  *   ['r', x, y, w, h, radius, fill, line, width, dash, upTo]      rectangle
- *   ['c', x, y, radius, fill, line, width, dash, upTo]            circle
+ *   ['c', x, y, radius, fill, line, width, dash, upTo, fade]      circle; fade: 1 for light, else left out
  *   ['p', path, fill, line, width, dash, upTo, round]             path, see path.js
  *   ['t', text, x, y, size, weight, font, colour, upTo, even]     text; 'h': its halo
  *   ['i', name, x, y, size, line, fill, upTo]                     icon
@@ -11,6 +11,7 @@
  *   ['k', x, y, w, h, radius, list]                               clip
  */
 
+import { see } from './arguments.js';
 import { runWidth } from './measure.js';
 import { pathPoints } from './path.js';
 
@@ -167,10 +168,10 @@ const DESCRIBE = {
     stroke,
     width,
   }),
-  c: ([, x, y, r, fill, stroke]) => ({
+  c: ([, x, y, r, fill, stroke, , , , fade]) => ({
     kind: 'circle',
     box: [x - r, y - r, x + r, y + r],
-    fill,
+    fill: fade ? see(fill, 0.5) : fill, // what lies under a light is seen
     stroke,
   }),
   i: ([, text, x, y, size, stroke]) => ({

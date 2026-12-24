@@ -39,11 +39,26 @@ function strokeRect(ctx, [, x, y, w, h, r, , line, lw, dash, up], col) {
   if (dash) ctx.setLineDash([]);
 }
 
-export function paintCircle(ctx, [, x, y, r, fill, line, lw, dash, up], col) {
+/** So many steps from the middle to the rim: with fewer the eye sees rings where the slope changes. */
+const LIGHT_STEPS = 32;
+
+/** A colour that is strongest in the middle and nothing at the rim, and has no edge there. */
+function light(ctx, x, y, r, css) {
+  const [red, green, blue, alpha = 1] = css.match(/[\d.]+/g);
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
+  for (let i = 0; i <= LIGHT_STEPS; i++) {
+    const left = 1 - i / LIGHT_STEPS;
+    const share = left * left * (3 - 2 * left);
+    gradient.addColorStop(1 - left, `rgba(${red},${green},${blue},${(alpha * share).toFixed(4)})`);
+  }
+  return gradient;
+}
+
+export function paintCircle(ctx, [, x, y, r, fill, line, lw, dash, up, fade], col) {
   // a ring that grows from nothing is smaller than its own line at first
   const inside = Math.max(0, r - lw / 2);
   if (fill) {
-    ctx.fillStyle = col(fill);
+    ctx.fillStyle = fade ? light(ctx, x, y, r, col(fill)) : col(fill);
     ctx.beginPath();
     ctx.arc(x, y, line ? inside : r, 0, Math.PI * 2);
     ctx.fill();

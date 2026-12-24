@@ -147,7 +147,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **Draw one thing in a small function and call it many times**, with `pen.group({ x, y, scale, rotate }, fn)`. `rotate` is in degrees; a text has its middle at x, y. Spread a crowd by a rule of its number `i`, not by `Math.random()`: the film is built several times and must come out the same.
 - **Real parts stand in it**: `scene.at('door').put(web)`. A place may be a function of the state, `door: (s) => [x, y]`, and what stands there goes along. They keep their verbs, links and messages. `s.of(web)` tells where a part is, `pen.part(web)` draws it turned or large.
 - **The camera moves when distance is the sentence**: `zoom(scene.at('window'), { d: 3 })`, and `zoom()` back the same way. A place in the shape of the screen (16:9) is shown exactly, any other one with air round it. `keep: map` leaves a part where it is on the screen. To make a thing larger or to make room, change the layout.
-- A scene with light in it wants `film(title, { theme: 'night' }, ...)`. A drawing is silent until you say so: `scene.to({ fall: 1 }, { sound: 'arrive' })` is heard when the movement ends. The eight sounds: `onword parts custom`.
+- A scene with light in it wants `film(title, { theme: 'night' }, ...)`; a glow is `pen.circle(x, y, 300, { fill: 'yellow', fade: true, alpha: 0.5 })`. A drawing is silent until you say so: `scene.to({ fall: 1 }, { sound: 'arrive' })` is heard when the movement ends. The eight sounds: `onword parts custom`.
 
 ## The stage
 
