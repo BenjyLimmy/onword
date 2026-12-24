@@ -464,6 +464,8 @@ Give it for any number, place or fill: `number(k)`, `cells(9).fill(k)`, `ax.dot(
 
 `.flow(rate)`  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. `.flow(rate / 2)` makes it slower from that word on, softly; `.flow(0)` holds it, and `.to()` or `.run()` ends it; `.set(0)` before it, in one function, lets it go on from 0. No word waits for it.
 
+`.run(10, { lands: true })`  what goes on by itself is at 10 at this word: until there it goes at the one pace that fits, whatever rate it was given. There it ends; `.flow(2)` after it, in the same function, goes on.
+
 `.now`     what it is at this moment: only inside a function that is given to a part. Outside one it is the value that was written last.
 
 Nothing waits for it: two changes in one function begin together, the second `.to` of one value needs its own word. Before the first line it is simply set.

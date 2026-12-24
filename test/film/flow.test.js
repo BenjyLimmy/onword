@@ -70,6 +70,31 @@ test('flow: what is set and goes on in one function goes on from there, as fast 
   same([at(t), at(t + 0.5), at(t + 2)], [100, 101, 104]);
 });
 
+test('flow: it is where it has to be at a word, at one pace up to there, and goes on without a jump', () => {
+  const { film, at } = counted((much) => {
+    say`One ${() => much.flow(1)}two three four five six seven eight ${() => {
+      much.run(30, { lands: true });
+      much.flow(2, { d: 0 });
+    }}nine ten.`;
+  });
+  same(film.problems, []);
+  const [begin, there] = film.cues.map((cue) => cue.t);
+  const paces = [1, 1.5, 2].map((s) => round(at(begin + s + 0.5) - at(begin + s)));
+  same([at(begin), at(there), at(there + 1)], [0, 30, 32]);
+  ok(Math.max(...paces) - Math.min(...paces) <= 0.02, `it is not even: ${paces}`);
+  same(round(film.flows[0].rate), round(2 * paces[0]), 'the rate that is told of it:');
+});
+
+test('flow: to be somewhere at a word it has to flow, and the seconds follow from the words', () => {
+  const told = (change) =>
+    counted((much) => {
+      say`One two ${() => change(much)}three four ${() => much.run(30, { lands: true, d: 2 })}five six.`;
+    }).film.problems.map(({ what }) => what);
+  same(told(() => {}).length, 1);
+  ok(/nothing goes on here/.test(told(() => {})[0]), told(() => {})[0]);
+  ok(/it takes no d/.test(told((much) => much.flow(1))[0]), 'a d is dropped');
+});
+
 test('flow: a rate that is no number is told, with what to write', () => {
   const { film } = counted((much) => {
     much.flow('fast');

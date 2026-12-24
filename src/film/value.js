@@ -34,9 +34,13 @@ export class Value {
     checkSeconds(d, `.to(${v}`, 14);
     return this.move(v, (film) => (d >= 0 ? d : film.wayOfValue(this)));
   }
-  /** Goes there at a constant rate until the sentence ends, or in `d` seconds. */
+  /**
+   * Goes there at a constant rate until the sentence ends, or in `d` seconds. `lands`: what goes on
+   * by itself is there at this word.
+   */
   run(v, options) {
-    const { d: given } = known(options, ['d'], 'value().run()');
+    const { d: given, lands } = known(options, ['d', 'lands'], 'value().run()');
+    if (lands) return this.landOn(v, given);
     checkSeconds(given, `.run(${v}`, 14);
     if (given >= 0) return this.move(v, () => given, linear);
     const { film } = rig;
@@ -67,6 +71,24 @@ export class Value {
     this.flowing = film.flow({ value: this, rate, turn });
     if (!rate) this.endFlow(t);
     return this;
+  }
+  /** What goes on gets the rate with which it is at `v` at this word, and ends there. */
+  landOn(v, d) {
+    const { film } = rig;
+    if (!film) return this.set(v);
+    const rate = this.flowing ? this.track.reach(film.t, v) : undefined;
+    const isFlowing = rate !== undefined;
+    if (isFlowing) this.flowing.rate = rate;
+    if (!isFlowing || d !== undefined) {
+      const why = isFlowing
+        ? 'its way begins where it began to flow, so it takes no d'
+        : 'nothing goes on here that could be there at this word';
+      film.problem(
+        `.run(${v}, { lands: true }): ${why}`,
+        `write .flow(2) at the word at which it begins, and .run(${v}, { lands: true }) at the word at which it is there`,
+      );
+    }
+    return this.set(v);
   }
   /** What went on until now ends here. */
   endFlow(t) {

@@ -33,6 +33,18 @@ export class Track {
     return this.insert({ t, d, rate });
   }
 
+  /** The flow that goes on until t gets the rate with which it is at `v` then. Gives the rate, if there is a way to go. */
+  reach(t, v) {
+    const i = this.indexBegun(t);
+    const key = this.keys[i];
+    if (!key || !flows(key) || key.t === t) return undefined;
+    const lasts = t - key.t;
+    key.d = Math.min(key.d, lasts / 2);
+    const begins = this.at(key.t, this.blend, i - 1);
+    key.rate = (v - begins - (this.speedBefore(i) * key.d) / 2) / (lasts - key.d / 2);
+    return key.rate;
+  }
+
   insert(key) {
     let i = this.keys.length;
     while (i > 0 && this.keys[i - 1].t > key.t) i--;

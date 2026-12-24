@@ -64,6 +64,7 @@ One box with an icon is then a third of the frame wide and half of it high. Larg
 | a wave over more than eight things, a walk along things | as long as the words up to the next cue, 0.6 to 4 |
 | `.run()` | up to the end of the sentence, or `{ d: 6 }` |
 | `.flow()` | goes on until another change of the same value or link |
+| `.run(10, { lands: true })` of what flows | from the word at which it began to flow up to this word, at the rate that follows from it |
 
 A `.to()` is over 1 s before the next cue when something travels in one of the two, so that no word waits for it. Near the end of a sentence it goes on into the silence, up to 1.4 s in all, when the next cue leaves the time. `{ d: 4 }` sets the seconds, also when the next cue comes sooner; the next line waits for its end. `.to()` starts and ends softly; a state in a drawing goes at one pace all the way with `{ even: true }`. A `.to()` that is too fast to follow is not made longer: `onword check` names the seconds that it needs.
 
