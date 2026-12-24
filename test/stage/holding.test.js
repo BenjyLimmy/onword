@@ -44,17 +44,51 @@ test('hold: what is held is small, moves with its owner and leaves with it', () 
   same(problemsOf(film), []);
 });
 
-test('hold: one thing held by two owners is drawn at both', () => {
-  const film = build(() => {
-    const [a, b, key] = [box('a'), box('b'), box('key')];
-    show(row(a, b));
-    say`One ${() => {
-      a.hold(key);
-      b.hold(key);
-    }}two three four five.`;
-  });
+const keysSeen = (film) =>
+  textsAt(film, film.duration).filter((item) => item.text === 'key').length;
 
-  same(textsAt(film, film.duration).filter((item) => item.text === 'key').length, 2);
+test('hold: what a second owner holds goes there; a copy stays with the first one', () => {
+  for (const [options, count] of [
+    [undefined, 1],
+    [{ copy: true }, 2],
+  ]) {
+    let parts;
+    const film = build(() => {
+      const [a, b, key] = [box('a'), box('b'), box('key')];
+      parts = { a, b, key };
+      show(row(a, b));
+      say`One ${() => a.hold(key)}two three four five. Then ${() => b.hold(key, options)}it goes on.`;
+    });
+
+    same(problemsOf(film), []);
+    same(keysSeen(film), count);
+    const { a, b, key } = parts;
+    near(
+      middleX(placeAt(film, key, film.duration)),
+      middleX(placeAt(film, count === 1 ? b : a, film.duration)),
+      0.01,
+    );
+  }
+});
+
+test('hold: two owners in one function are told to ask for a copy', () => {
+  const twice = (options) =>
+    build(() => {
+      const [a, b, key] = [box('a'), box('b'), box('key')];
+      show(row(a, b));
+      say`One ${() => {
+        a.hold(key);
+        b.hold(key, options);
+      }}two three four five.`;
+    });
+
+  same(
+    twice().problems.map((p) => p.what),
+    ['box "key" is held by box "a" and by box "b" at the same time, and it is one thing'],
+  );
+  const film = twice({ copy: true });
+  same(problemsOf(film), []);
+  same(keysSeen(film), 2);
 });
 
 test('hold: what is held gets the room its new words need, also at the side of a folded frame', () => {
