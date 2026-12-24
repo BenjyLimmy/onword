@@ -15,7 +15,7 @@ function afterCues({ cues }, end) {
   });
 }
 
-/** Adds one in every message, and three in a long change. */
+/** Adds one in every message, one in the fall of a message that does not arrive, and three in a long change. */
 function addMovements(film, list) {
   const isFar = (t, by) => list.every((m) => Math.abs(m.t - t) > by);
   const add = (t) => {
@@ -23,6 +23,7 @@ function addMovements(film, list) {
   };
   for (const e of film.events) {
     if (e.kind === 'journey' && e.node?.def.overlay) add(e.t + e.d * 0.6);
+    if (e.after && e.kind === 'change' && e.node?.fails) add(e.t + e.d * 0.4);
   }
   for (const e of film.events.filter((e) => e.d >= LONG_CHANGE_S && e.kind !== 'show')) {
     const shares = e.d >= 2 * LONG_CHANGE_S - 0.5 ? [0.22, 0.5, 0.8] : [0.5];

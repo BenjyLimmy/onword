@@ -33,7 +33,9 @@ export const leaving = {
   },
 
   fade(x, t) {
-    const d = this.still ? 0 : (x.def.leaves ?? LAST.leave);
+    const { leaves = LAST.leave } = x.def;
+    const usual = typeof leaves === 'function' ? leaves.call(x) : leaves;
+    const d = this.still ? 0 : usual;
     x.seen.keys = x.seen.keys.filter((k) => k.t <= t); // what was still to come never does
     x.left = { t, key: x.seen.keys.length, cue: this.cue };
     x.seen.key(t, d, 0);

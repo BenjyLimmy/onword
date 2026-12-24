@@ -2,6 +2,7 @@
 
 import { clamp, holderAt, rig, standsIn } from '../../part/index.js';
 import { clock } from '../../time/index.js';
+import { doorHalf } from './failed-message.js';
 import { titleBox } from './frame-titles.js';
 import { outerFramedPart } from './homes.js';
 import {
@@ -19,6 +20,10 @@ import { boxesPassed, overlapArea } from './way-words.js';
 
 /** Things without a face that could hide what goes into them. */
 const FACELESS = new Set(['text', 'number', 'formula', 'icon', 'custom', 'brace']);
+/** From the side of a thing to the front of its door. */
+const DOOR_PX = 6;
+/** So far a door may stand out at a corner. */
+const DOOR_PAST_CORNER_PX = 8;
 /** From the corner of a thing to where a message goes in. */
 const OFF_CORNER_PX = 26;
 
@@ -133,6 +138,29 @@ export function landingPlace(m, node, up, [x, y], dir, w, h, outside, clear) {
   }
   if (FACELESS.has(node.def.name)) return place(middle(own), { k: 0.3 });
   return behind(up.outline(node));
+}
+
+/** The place at the side of `node` where a message is stopped that is refused, and in `door` where that side is. */
+export function placeAtDoor(node, up, [x, y], dir, w, h) {
+  const heading = headingOf(dir);
+  const { flat, sign } = heading;
+  const [tip, level] = pointOf(heading, x, y);
+  const [, frame, folded] = rig.film.behind(node);
+  const r = up.outline(folded > 0.5 ? frame : outerFramedPart(node));
+  const side = sideMet(r, heading);
+  const end = side - sign * ((flat ? w : h) / 2 + DOOR_PX);
+  const half = doorHalf(flat ? h : w);
+  const [from, long] = extentAcross(r, heading);
+  const room = Math.max(0, long / 2 + DOOR_PAST_CORNER_PX - half);
+  const middleOfDoor = clamp(level, from + long / 2 - room, from + long / 2 + room);
+  const [doorX, doorY] = pointOf(heading, side, middleOfDoor);
+  return {
+    at: pointOf(heading, end, level),
+    k: 1,
+    edge: null,
+    long: (end - tip) * sign,
+    door: { flat, half, x: doorX, y: doorY },
+  };
 }
 
 /** A cell, a row of a list: it stands in a part, not in a layout. */

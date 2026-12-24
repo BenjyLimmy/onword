@@ -1,15 +1,16 @@
 // Where a message is while it comes out of one thing, travels, and goes into another.
 
 import { clamp, mix } from '../../part/index.js';
-import { landingPlace, pathToAim } from './landing.js';
+import { doorShut } from './failed-message.js';
+import { landingPlace, pathToAim, placeAtDoor } from './landing.js';
 import { lengthOf, pointAt, wayBetween } from './way-geometry.js';
 
 /** Over so many px of its way a message grows as it comes out of a thing. */
 const MOST_GROWTH_PX = 60;
 /** Smaller than this part of its size a message is not drawn. */
 const LEAST_SCALE = 0.2;
-/** One that gets lost is at the gap for the middle of its time: it goes there in this share of it. */
-const SHARE_TO_GAP = 0.35;
+/** One that gets lost ends in the middle of the line: it goes there in this share of the leg. */
+const SHARE_TO_LOSS = 0.35;
 
 const mixPoints = (a, b, p) => [mix(a[0], b[0], p), mix(a[1], b[1], p)];
 
@@ -18,6 +19,7 @@ export function messagePlace(m, up, legs, i, p, w, h) {
   const ride = { m, up, legs, w, h };
   m.tight = false;
   m.there = 1;
+  m.failure = null;
   m.grows = MOST_GROWTH_PX;
   return p > 1 ? placeInStop(ride, i, p - 1) : placeOnLine(ride, i, p);
 }
@@ -48,6 +50,8 @@ function arrival(ride, i) {
 
 function placeAtStop({ m, up, w, h }, j, way, turned, tip, dir, { outside, clear }) {
   const node = m.stops[j];
+  if (m.fails?.how === 'refused' && j === m.fails.leg + (m.fails.back ? 0 : 1))
+    return placeAtDoor(node, up, tip, dir, w, h);
   const isGoal = m.goal?.stop === j && !outside;
   return (
     (isGoal && pathToAim(m, node, up, way, turned, dir, w, h)) ||
@@ -66,7 +70,9 @@ function placeInStop(ride, i, p) {
 function placeOnLine(ride, i, p) {
   const { m, legs, w, h } = ride;
   const whole = legs[i];
-  const stop = m.lost ? lengthToGap(whole, w, h) : lengthOf(whole);
+  const fails = m.fails?.leg === i ? m.fails : null;
+  const isLost = fails?.how === 'lost';
+  const stop = isLost ? lengthToLoss(whole, w, h, fails.isCut) : lengthOf(whole);
   m.grows = Math.min(MOST_GROWTH_PX, stop / 3);
   const from = departure(ride, i);
   const to = arrival(ride, i);
@@ -75,15 +81,16 @@ function placeOnLine(ride, i, p) {
   const line = lengthOf(way);
   const all = from.long + line + to.long;
   let d = p * all;
-  if (m.lost && Math.abs(p - 0.5) > 0.14) {
+  if (isLost && Math.abs(p - 0.5) > 0.14) {
     // all of it comes out, also where the line is short
     const outBy = (share, inside) => {
       const far = Math.max(inside + stop, m.grows);
-      return Math.min(far, (share / SHARE_TO_GAP) * Math.max(far, 3 * m.grows));
+      return Math.min(far, (share / SHARE_TO_LOSS) * Math.max(far, 3 * m.grows));
     };
     d = p < 0.5 ? outBy(p, from.long) : all - outBy(1 - p, to.long);
   }
 
+  if (fails) m.failure = failureNow(ride, fails, way, d - from.long, { from, to, all });
   const at = pointOnRide(d, from, way, to);
   const [near, far] = d < from.long + line / 2 ? [from, to] : [to, from];
   const edges = m.load ? [] : [near.edge, whole.length === 2 && far.edge];
@@ -94,8 +101,25 @@ function placeOnLine(ride, i, p) {
   return { at: room.at, k: room.k * mix(1, near.k, depthInside(d, from, line, to)) };
 }
 
-/** As far as the gap in the middle of a line on which a message gets lost. */
-function lengthToGap(way, w, h) {
+/** What its fall depends on, `along` px on the line where a message fails: `heading`, `below` and the `door`, as they are used in failed-message.js. */
+function failureNow({ h }, { how, isCut, back }, way, along, { from, to, all }) {
+  const line = lengthOf(way);
+  const [, , dx, dy] = pointAt(way, clamp(along, 0, line));
+  const heading = back ? [-dx, -dy] : [dx, dy];
+  const { door } = back ? from : to;
+  const left = back ? along + from.long : all - along - from.long;
+  return {
+    how,
+    isCut,
+    heading,
+    below: Math.max(0, (dy > 0 ? line - along : along) - h / 2),
+    door: door && { ...door, shut: doorShut(left) },
+  };
+}
+
+/** As far as the middle of a line on which a message gets lost; where the line is cut, to its gap. */
+function lengthToLoss(way, w, h, isCut) {
+  if (!isCut) return lengthOf(way) / 2;
   const [x0, y0] = way[0];
   const [x1, y1] = way.at(-1);
   const size = Math.abs(x1 - x0) > Math.abs(y1 - y0) ? w : h;

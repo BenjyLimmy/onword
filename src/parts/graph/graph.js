@@ -15,7 +15,7 @@ export const graph = part('graph', {
 .at('b') is a node, .at('a', 'b') the line between two: .as() .set({ label }) .mark(), and .send(x) .reply(x) .cut() .mend() .from(piece) on a line.
 .add('e', { from: 'b', to: 'd', as, icon, label }) or .add('e', { between: ['a', 'b'] }); from may be a piece of a node, list.at(2), and the line then starts there .connect(a, b, { label, dashed, as }) .disconnect(a, b) .remove('e') .split('b', 'b2') a node beside the old one, with the same lines into it.
 .move('d', { from: 'c' }) hangs a node, and all that follows it, on another one; with leave: true the old ones stay, pale, and copies go there (a rebase): d', or names: ['x', 'y'], in the colour as. .walk(['a', 'b'], each?, { as }) leaves a trail.
-.send(x, ['a', 'b', 'd'], { as, locked }) goes from node to node, [[...], [...]] on several ways at once. .open('b', graph({...})) shows what is inside a node, .close('b').`,
+.send(x, ['a', 'b', 'd'], { as, locked, refused, lost }) goes from node to node, [[...], [...]] on several ways at once; refused, lost: as on a link. .open('b', graph({...})) shows what is inside a node, .close('b').`,
   example: `const site = graph({ browser: 'balancer', balancer: ['web 1', 'web 2'], 'web 1': 'database', 'web 2': 'database' });
 show(site);
 say\`A page \${() => site.send('GET /', ['browser', 'balancer', 'web 1', 'database'], { as: 'request' })}goes through one of two servers.\`;
@@ -38,7 +38,7 @@ say\`And a new one \${() => site.add('web 3', { from: 'balancer', to: 'database'
     connect: ['label', 'dashed', 'as'],
     move: ['from', 'leave', 'names', 'as'],
     walk: ['as'],
-    send: ['as', 'locked'],
+    send: ['as', 'locked', 'refused', 'lost'],
   },
   inner: ['line'],
   make({ spec, nodes = {}, direction = 'right', rows = {}, arrows = 'forward' }) {

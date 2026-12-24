@@ -107,7 +107,7 @@ Return what was made or taken, otherwise `this`.
 - `this.wave(things, (x, i) => ..., { order: 'scatter' })`: one after the other; more than eight fill the words about them.
 - `this.visit(things, (x, n) => ...)`: the mark walks along them until the next cue.
 - `this.journey(seconds | 'long', (t, d) => ...)`: something travels or is written; what the author writes next waits for its end. The seconds are the least: a long way gets more where the fourth argument, `(t, d) => px a second`, says how fast it goes. Inside, `this.change(prop, v, { t, d })`. A third argument says what travels, as the author would (`'the mark'`), for the report when the next word comes too soon.
-- `rig.film.delivered(this, 'words')`: the message with these words that has just come over a link to this part, or nothing. `this.kid(item, { from: message })` lets it go on into its place. A kid with `card: true` whose `main` prop takes these words gets this without a call.
+- `rig.film.delivered(this, 'words')`: the message with these words that has just come over a link to this part, or nothing, also when it was refused or lost. `this.kid(item, { from: message })` lets it go on into its place. A kid with `card: true` whose `main` prop takes these words gets this without a call.
 - `this.now`: the props as they are at this word. `this.kids`, `x.text`.
 - Kids in an order (items, rows, bars): take `...ordered` from `src/parts/shared/ordered-verbs.js` into the verbs. It has push, pop, shift, insert, swap, sort, to and walk, with one choreography: who leaves goes first, who passes others is lifted over them, a sort fills place after place.
 - `problem('what is wrong', 'the repair')`: goes into the report with the line of the film file. Never throw.

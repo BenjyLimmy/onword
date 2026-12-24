@@ -15,7 +15,7 @@ const PASSED_ON = ['send', 'reply', 'cut', 'mend', 'swap', 'set', 'as', 'mark'];
 const makeLink = part('link', {
   doc:
     "link(a, b, ...more, { label, dashed, as, from: 'top', to: 'left' }): a line from a to b, on to each of the others; an end may be a piece, `list.at(2)`. from, to: the sides at which it leaves and ends, where the rig chooses another; what travels then stops beside a small piece and does not cover it. " +
-    '.send(x, { as, locked, stay }) and .reply(x): a word or any part travels along it, in a frame on to the piece that changes next; for a reply the arrowhead is at the other end; a link that was not shown comes for it and goes when the line of the narration ends, unless stay: true. Sent in one function over different links they leave together, over the same link, or on from where the last one arrived, one after the other; .cut() breaks it, what is sent then gets lost; .mend()',
+    ".send(x, { as, locked, stay, refused, lost }) and .reply(x): a word or any part travels along it, in a frame on to the piece that changes next; for a reply the arrowhead is at the other end; a link that was not shown comes for it and goes when the line of the narration ends, unless stay: true. Sent in one function over different links they leave together, over the same link, or on from where the last one arrived, one after the other. refused: true: the receiver is there and says no; it hits a shut door and falls off. lost: true: it falls off half way, and nobody knows. What the function does next begins then, and the receiver does not take the words in. Nobody answers: the sender .set({ state: 'busy' }); the receiver is gone: .out(), then lost: true. .cut() breaks the line, what is sent then gets lost; .mend()",
   example: `const shop = box('shop'), bank = box('bank');
 const asks = link(shop, bank, { label: 'asks', as: 'request' }), answers = link(bank, shop, { label: 'answers' });
 const both = row(shop);
@@ -23,8 +23,9 @@ show(both);
 say\`A customer pays in a shop. \${() => { both.add(bank); add(asks); }}The money is at the bank.\`;
 say\`So the shop \${() => asks.send('19.90', { as: 'request' })}asks for the money.\`;
 say\`The bank \${() => { add(answers); answers.send('paid'); }}says yes, and the shop hands over the goods.\`;
-say\`When the line \${() => asks.cut()}is cut, the question \${() => asks.send('19.90', { as: 'lost' })}is lost.\`;`,
-  colours: { request: 'blue', lost: 'red' },
+say\`Too much \${() => asks.send('1,990', { as: 'failed', refused: true })}is refused at the door of the bank.\`;
+say\`And if the question \${() => { asks.send('19.90', { as: 'failed', lost: true }); shop.set({ state: 'busy' }); }}gets lost, the shop waits.\`;`,
+  colours: { request: 'blue', failed: 'red' },
   args: ['...ends'],
   overlay: true,
   ownLabel: true,

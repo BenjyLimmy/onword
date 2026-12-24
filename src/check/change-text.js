@@ -68,7 +68,8 @@ function sentMessage(film, { node: link, t, d }) {
     if (message.load) return bare(message.load, film, t);
     return message.text ? `"${message.text}"` : 'something';
   });
-  const verb = `goes from ${bare(from, film, t)} to ${bare(to, film, t)}`;
+  const end = message.fails ? ` and is ${message.fails.how}` : '';
+  const verb = `goes from ${bare(from, film, t)} to ${bare(to, film, t)}${end}`;
   return { verb, rank: 0.5, name, kind: 'message', t: lands };
 }
 

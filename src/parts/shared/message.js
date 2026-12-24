@@ -1,7 +1,8 @@
 // The part message, which travels along a way, and its ride.
 
-import { clamp, mix, Node, panel, part, rig, smooth } from '../../part/index.js';
+import { clamp, linear, mix, Node, panel, part, rig, smooth } from '../../part/index.js';
 import { fastest } from '../../stage/index.js';
+import { drawDoor, FADE_S, FAIL_S, FALL_S, fallAt, shareLeft } from './failed-message.js';
 import { messagePlace } from './message-path.js';
 import { lengthOf, pointAt } from './way-geometry.js';
 import { CHIP } from './way-words.js';
@@ -18,6 +19,7 @@ export const LOCKED_PX = 84;
 /** The largest that a part is while it is sent. */
 const MOST_LOAD_PX = { w: 260, h: 200 };
 const LETTERS = { size: 's', weight: 700 };
+const ON_ITS_WAY = { x: 0, y: 0, tips: 0 };
 const PLAIN_TONE = { fill: 'ink', rim: 'ink', edge: 'ink', text: 'ground' };
 
 export const chipWidth = (pen, text) => Math.max(80, pen.measure(text, LETTERS) + 48);
@@ -36,9 +38,11 @@ export const message = part('message', {
   ownLabel: true,
   enter: 'draw',
   enters: 0.2,
-  leaves: 0.16,
+  leaves() {
+    return this.fails ? FADE_S : 0.16;
+  },
   carrier: true,
-  props: { text: 'text', locked: 'fixed', go: ['number', 0] },
+  props: { text: 'text', locked: 'fixed', go: ['number', 0], fall: ['number', 0] },
   size(pen, s) {
     if (!s.kids?.length) return { w: s.locked ? LOCKED_PX : chipWidth(pen, s.text), h: CHIP };
     const [load] = s.kids;
@@ -56,10 +60,13 @@ export const message = part('message', {
     } = this.stops
       ? messagePlace(this, up, legs, i, p, w, h)
       : { at: placeOnLegs(legs, i, p, w, h), k: mix(0.45, 1, visibleShare(s.go)) };
-    return { x: x - (w * k) / 2, y: y - (h * k) / 2, w: w * k, h: h * k, k };
+    this.fallen = s.fall > 0 ? fallAt(this.failure, s.fall, freeSide(up)) : ON_ITS_WAY;
+    this.corner = [x - (w * k) / 2 + this.fallen.x, y - (h * k) / 2 + this.fallen.y];
+    return { x: this.corner[0], y: this.corner[1], w: w * k, h: h * k, k };
   },
   /** A part that is sent looks the same all the way, also over the thing in the middle. */
   inside(s) {
+    if (this.fails) return shareLeft(s.fall);
     return this.load && this.stops ? 1 : visibleShare(s.go);
   },
   arrange(_pen, s) {
@@ -69,11 +76,13 @@ export const message = part('message', {
     });
   },
   draw(pen, s) {
+    if (this.failure?.door) drawDoorOf(this, pen, s);
     if (this.kids.length || this.load) return;
     // it grows, and is never pale: the line would show through it
-    const alpha = this.stops ? (this.there ?? 1) : visibleShare(s.go);
+    const alpha = this.stops ? (this.there ?? 1) * shareLeft(s.fall) : visibleShare(s.go);
     const scale = mix(0.7, 1, this.tight ? 1 : (s.enter ?? 1));
-    pen.group({ alpha, cx: s.w / 2, cy: s.h / 2, scale }, () => {
+    const rotate = this.fallen?.tips;
+    pen.group({ alpha, cx: s.w / 2, cy: s.h / 2, scale, rotate }, () => {
       const look = s.hue ? { deep: 6 } : { deep: 0, tone: PLAIN_TONE };
       const mid = panel(pen, s, 0, 0, s.w, s.h, { radius: 18, ...look });
       const ink = s.hue ? s.tone.text : 'ground';
@@ -82,6 +91,20 @@ export const message = part('message', {
     });
   },
 });
+
+/** The side of a line running down at which its words do not stand: 1 right, -1 left. */
+function freeSide({ label, spot, ways, leg }) {
+  if (!label || !spot) return 1;
+  const way = ways[leg];
+  return way[0][1] < way.at(-1)[1] ? -spot.side : spot.side;
+}
+
+/** The door stands still while the message falls. */
+function drawDoorOf({ failure: { door }, corner: [x, y] }, pen, { fall }) {
+  pen.group({ alpha: shareLeft(fall) }, () =>
+    drawDoor(pen, { ...door, x: door.x - x, y: door.y - y }),
+  );
+}
 
 /** Where the middle of a message without stops is: on leg i (p 0 to 1), or between that and the next (1 to 2). */
 function placeOnLegs(legs, i, p, w, h) {
@@ -115,6 +138,8 @@ function placeBetweenLegs(way, next, p, w, h) {
 
 /** It comes out from behind one thing and goes in behind another: it is under way at both ends, only a little slower there. */
 const easeRide = (p) => mix(p, smooth(p), 0.6);
+/** What is refused does not slow down before the door: it hits it. */
+const easeHit = (p) => mix(p, p ** 1.5, 0.65);
 
 /** Moves a message leg by leg from station `from` to `to` in `d` seconds, of which a leg takes `one` for every PASS_S inside a thing. */
 export function rideLegs(m, from, to, start, d, one) {
@@ -122,12 +147,13 @@ export function rideLegs(m, from, to, start, d, one) {
   const way = Math.sign(to - from);
   const pace = d / rideSeconds(legs, one);
   const ease = m.stops && !m.load ? { ease: easeRide } : {};
+  const last = m.fails?.how === 'refused' ? { ease: easeHit } : ease;
   let t = start;
   let at = from;
   for (let i = 0; i < legs; i++) {
     const isLast = i === legs - 1;
     at = isLast ? to : at + way;
-    m.change('go', at, { t, d: one * pace, ...ease });
+    m.change('go', at, { t, d: one * pace, ...(isLast ? last : ease) });
     t += one * pace;
     if (isLast) return;
     at += way;
@@ -148,6 +174,14 @@ export function makeMessage(owner, what, options) {
     m.setKids([film.onStage(cargo) ? film.copyOf(cargo) : cargo]);
   }
   return { m, isPart };
+}
+
+/** What does not arrive falls when its way is over, at t. The narration waits as long as for what arrives; but nothing else sets out in this function before it is gone. */
+export function letFall(m, t, remove) {
+  const { film } = rig;
+  film.later(t - film.t, () => m.change('fall', FAIL_S, { d: FAIL_S, ease: linear }));
+  film.later(t - film.t + FALL_S, remove);
+  if (film.arrival) film.arrival.clear = Math.max(film.arrival.clear ?? 0, t + FAIL_S);
 }
 
 /** The time a message takes for so many legs: as long as an eye needs to follow it. What comes next waits. `m`: what is sent, one or several. */

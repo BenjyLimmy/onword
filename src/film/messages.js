@@ -4,6 +4,18 @@
 /** Whether one of the two is the other or stands in it. */
 const meet = (a, b) => a === b || a.within(b) || b.within(a);
 
+/** The author puts words into the very thing that has just refused them, or that they never reached. */
+function reportImpossible(film, node, { to, message: { text, fails } }) {
+  if (node !== to && !to.within(node)) return;
+  const what = fails.how === 'refused' ? `was refused by ${to.title}` : `never got to ${to.title}`;
+  film.problem(
+    `"${text}" ${what}, and comes into ${node.title} at the same moment`,
+    fails.isCut
+      ? '.mend() the line before it is sent, or do not put it there'
+      : `leave out ${fails.how}: true, or do not put it there`,
+  );
+}
+
 export const messages = {
   /**
    * `lands: true`: what is sent is there at its word. The first run
@@ -51,14 +63,15 @@ export const messages = {
     return this.events.slice(volley.events).some(isOther) ? this.t : volley.start;
   },
 
-  /** A message arrived at `to`, or got lost when there is no `to`. */
+  /** A message is at the end of its way to `to`. `message.fails` says when it did not get in there. */
   sent(link, to, message) {
     const { t, d } = this.events.findLast((e) => e.kind === 'journey' && e.node === link);
-    this.landed = to && { to, message, t: t + d };
+    this.landed = { to, message, t: t + d };
+    const reached = message.fails?.how === 'lost' ? [] : [to];
     const { volley } = this;
     if (volley && volley.cue === this.cue && t < volley.end && !volley.links.includes(link)) {
       volley.links.push(link);
-      if (to) volley.to.push(to);
+      volley.to.push(...reached);
       volley.end = Math.max(volley.end, this.t);
       volley.events = this.events.length;
       this.t = volley.end;
@@ -69,7 +82,7 @@ export const messages = {
       start: t,
       end: this.t,
       links: [link],
-      to: to ? [to] : [],
+      to: reached,
       events: this.events.length,
     };
   },
@@ -85,6 +98,10 @@ export const messages = {
     const { message } = landed;
     if (landed.t < this.t - 0.05 || !meet(landed.to, node)) return undefined;
     if (words !== undefined && message.text !== String(words)) return undefined;
+    if (message.fails) {
+      if (words !== undefined) reportImpossible(this, node, landed);
+      return undefined;
+    }
     landed.used = true;
     message.handed = true; // it goes on to its place, and not in behind the edge
     const way = message.tracks.go?.keys.at(-1);

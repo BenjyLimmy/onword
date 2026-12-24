@@ -61,7 +61,7 @@ export const journeys = {
     if (until > this.busy.until) this.busy = { until, what, site: site(), cue: this.cue };
   },
 
-  /** Something is where it was going: see beat(). */
+  /** Something is where it was going: see beat(). Who made it go may add `clear`: from when on it is out of the way of the next. */
   arrived() {
     this.arrival = this.cue && { cue: this.cue, t: this.t };
   },
@@ -75,7 +75,8 @@ export const journeys = {
     if (this.still || !arrival || arrival.cue !== this.cue) return;
     if (this.lines[arrival.cue.line].quick || this.t < arrival.t - 0.01) return;
     this.arrival = null;
-    this.t = Math.max(this.t, (rest < STAND ? arrival.t : this.actionEnd) + rest);
+    const ready = (rest < STAND ? arrival.t : this.actionEnd) + rest;
+    this.t = Math.max(this.t, ready, arrival.clear ?? 0);
   },
 
   /** How long what is written at t takes to its places, for the layout. */

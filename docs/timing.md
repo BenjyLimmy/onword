@@ -24,7 +24,7 @@ The first line starts 0.5 s into the film. Every line starts on a frame, a sixti
 Changes in one cue start together. After a journey, the next change in the same cue waits:
 
 - until the journey has arrived, for a change of something that is there;
-- 0.4 s longer, for the next journey;
+- 0.4 s longer, for the next journey; 0.74 s after a message that was refused or got lost, which falls first;
 - 1 s longer, for a new part or a new picture.
 
 `{ lands: true }` turns this round: what is sent sets out early enough to arrive at its word.

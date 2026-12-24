@@ -2,10 +2,12 @@
 
 import { problem, rig } from '../../part/index.js';
 import { nothing } from '../../problems.js';
+import { failureOf } from '../shared/failed-message.js';
 import {
   chipWidth,
   LEG_S,
   LOCKED_PX,
+  letFall,
   makeMessage,
   registerTravel,
   rideLegs,
@@ -41,7 +43,7 @@ export const sendVerbs = {
       each?.(n, i);
     });
   },
-  send(x, path, { as, locked } = {}) {
+  send(x, path, { as, locked, ...ending } = {}) {
     const { film } = rig;
     if (x?.isNothing) return nothing;
     if (!Array.isArray(path)) {
@@ -54,7 +56,7 @@ export const sendVerbs = {
     film.beat(0.4);
     const begin = Math.max(film.t, this.readyAt);
     const rides = routes.map((legs) => {
-      const ride = makeRide(this, x, legs, { as, locked });
+      const ride = makeRide(this, x, legs, { as, locked }, ending);
       noteCargo(legs, cargoSize(x, ride.isPart, locked), begin);
       return ride;
     });
@@ -66,16 +68,20 @@ export const sendVerbs = {
     }
     const longest = Math.max(...rides.map((ride) => ride.legs));
     const setOut = (t, d) => {
-      for (const { m, end, legs } of rides) {
+      for (const ride of rides) {
+        const { m, end, legs } = ride;
         const own = (d * rideSeconds(legs, LEG_S)) / rideSeconds(longest, LEG_S);
+        ride.over = t + own;
         rideLegs(m, 0, end, t, own, LEG_S);
       }
     };
     registerTravel(this, messages, LEG_S, setOut, longest);
-    const isKept = rides.some((ride) => ride.isPart && !ride.isLost);
-    film.later(isKept ? 0.8 : 0, () =>
-      this.setKids(this.kids.filter((kid) => !messages.includes(kid))),
-    );
+    const remove = (gone) => this.setKids(this.kids.filter((kid) => !gone.includes(kid)));
+    const failed = rides.filter(({ m }) => m.fails).sort((a, b) => a.over - b.over);
+    for (const { m, over } of failed) letFall(m, over, () => remove([m]));
+    const arrived = rides.filter(({ m }) => !m.fails);
+    const isKept = arrived.some((ride) => ride.isPart);
+    if (arrived.length) film.later(isKept ? 0.8 : 0, () => remove(arrived.map(({ m }) => m)));
     film.sound('send', film.t);
     const sent = rides.map(({ m, isPart }) => (isPart ? (m.kids[0] ?? x) : m));
     return isSeveral ? sent : sent[0];
@@ -125,11 +131,13 @@ function shortestWay(edges, a, b) {
   return legs;
 }
 
-/** A message on its way over these legs. At a line that is cut it gets lost: it goes from inside the one node into the gap. */
-function makeRide(graph, x, legs, options) {
+/** A message on its way over these legs. At a line that is cut it gets lost in the gap; what fails otherwise does so before the last node. */
+function makeRide(graph, x, legs, options, ending) {
   const { m, isPart } = makeMessage(graph, x, options);
   const cut = legs.findIndex(({ e }) => isBroken(e));
-  const isLost = cut >= 0;
+  const isCut = cut >= 0;
+  const how = failureOf(ending, isCut, legs[cut]?.e.title);
+  if (how) m.fails = { how, isCut, leg: isCut ? cut : legs.length - 1 };
   m.legs = (up) =>
     legs.map(({ e, back }) => {
       const way = wayNow(e, up);
@@ -137,13 +145,12 @@ function makeRide(graph, x, legs, options) {
     });
   const [first] = legs;
   m.stops = [first.e.ends[first.back ? 1 : 0], ...legs.map(({ e, back }) => e.ends[back ? 0 : 1])];
-  if (isLost) Object.defineProperty(m, 'lost', { get: () => Math.floor(m.read().go / 2) === cut });
+  const isLost = how === 'lost';
   return {
     m,
     isPart,
-    isLost,
-    end: isLost ? 2 * cut + 0.35 : 2 * legs.length - 1,
-    legs: isLost ? cut + 1 : legs.length,
+    end: isLost ? 2 * m.fails.leg + 0.35 : 2 * legs.length - 1,
+    legs: isLost ? m.fails.leg + 1 : legs.length,
   };
 }
 

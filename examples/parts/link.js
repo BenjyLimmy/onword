@@ -3,7 +3,7 @@ import { add, box, cells, col, film, link, row, say, show } from 'onword';
 
 export default film(
   'Ways between things',
-  { colours: { ask: 'blue', answer: 'green', lost: 'red' } },
+  { colours: { ask: 'blue', answer: 'green', failed: 'red' } },
   () => {
     const shop = box('shop', { icon: 'package' });
     const queue = box('queue', { icon: 'queue' });
@@ -35,6 +35,7 @@ export default film(
       add(one);
     }}Below the api run its jobs, and every line meets a thing at a right angle.`;
     say`One link ${() => chain.send('job', { as: 'ask' })}may go through a thing and on to the next: from the jobs, through the files, to a disk.`;
-    say`When a line ${() => wide.cut()}breaks, what is sent ${() => wide.send('file 7', { as: 'lost' })}never arrives. ${() => wide.mend()}Once it is mended, ${() => wide.send('file 7')}the file gets through.`;
+    say`When a line ${() => wide.cut()}breaks, what is sent ${() => wide.send('file 7', { as: 'failed' })}never arrives. ${() => wide.mend()}Once it is mended, ${() => wide.send('file 7')}the file gets through.`;
+    say`Not everything does. One job ${() => one.send('job 8', { as: 'failed', refused: true })}is refused at the door, and another ${() => one.send('job 9', { as: 'failed', lost: true })}is lost on its way.`;
   },
 );

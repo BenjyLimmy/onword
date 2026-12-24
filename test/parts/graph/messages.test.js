@@ -11,7 +11,7 @@ import {
   linesOf,
 } from '../../support/graphs.js';
 import { lastPlaceOf } from '../../support/links.js';
-import { bottom, placeAt, propAt, right, sameBackwards } from '../../support/probe.js';
+import { bottom, journeyOf, placeAt, propAt, right, sameBackwards } from '../../support/probe.js';
 import { toldBy } from '../../support/told.js';
 
 test('graph: a message goes through the nodes, and is lost where the line is cut', () => {
@@ -42,6 +42,40 @@ test('graph: a message goes through the nodes, and is lost where the line is cut
     'the lost one gets further than the cut',
   );
   same(problemsOf(film), []);
+});
+
+test('graph: a message is refused by the last node, or lost before it, also on one line', () => {
+  const way = ['browser', 'balancer', 'b', 'db'];
+  const sent = {};
+  let net;
+  const film = build(() => {
+    net = graph(BALANCER);
+    show(net);
+    say`one ${() => {
+      sent.refused = net.send('GET', way, { refused: true });
+    }}two three four five six seven eight nine ten`;
+    say`one ${() => {
+      sent.lost = net.send('GET', way, { lost: true });
+    }}two three four five six seven eight nine ten`;
+    say`one ${() => {
+      sent.onLine = net.at('b', 'db').send('GET', { refused: true });
+    }}two three four five six seven eight nine ten`;
+  });
+
+  const receiver = placeAt(film, net.at('db'), 1);
+  const placesOf = (message) => {
+    const lands = journeyOf(message)[1];
+    return [lands, lands + 0.4, lands + 0.8].map((t) => placeAt(film, message, t));
+  };
+  for (const [name, message] of Object.entries(sent)) {
+    const [end, falling, gone] = placesOf(message);
+    if (name === 'lost') ok(right(end) < receiver.x - 20, 'it comes as far as its receiver');
+    else near(right(end), receiver.x, 10, `${name}: it ends at the side of its receiver`);
+    ok(falling.y > end.y + 15, `${name}: it does not fall`);
+    ok(gone.here < 0.02, `${name}: it is still there`);
+  }
+  same(problemsOf(film), []);
+  sameBackwards(film);
 });
 
 test('graph: several ways at once, a way nobody spelled out, and none', () => {

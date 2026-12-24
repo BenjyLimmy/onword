@@ -152,3 +152,20 @@ test('sheet: no two frames alike, two messages sent together are one, a long run
   same(during.filter(({ t }) => t > RUN_BEGINS_S).length, 3, 'the run:');
   ok(frames.at(-1).end, 'the last frame is not the end of the film');
 });
+
+test('contact sheet: a message that does not arrive is shown while it falls', () => {
+  const framesOf = (options) => {
+    const film = build(() => {
+      const [a, b] = [box('a'), box('b')];
+      const asks = link(a, b);
+      show(row(a, b), asks);
+      say`One ${() => asks.send('x', options)}two three four five six seven.`;
+    });
+    const { t, d } = film.events.find((event) => event.kind === 'journey');
+    return sheetFrames(film).filter((frame) => frame.during && frame.t > t + d);
+  };
+  same(
+    [{}, { refused: true }, { lost: true }].map((options) => framesOf(options).length),
+    [0, 1, 1],
+  );
+});
