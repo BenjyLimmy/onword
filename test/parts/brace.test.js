@@ -7,11 +7,13 @@ import {
   cells,
   col,
   formula,
+  link,
   list,
   remove,
   row,
   say,
   sequence,
+  shapes,
   show,
   text,
 } from 'onword';
@@ -331,6 +333,43 @@ test('brace: what it cannot go over, and a side that is none, are told', () => {
     'a brace has no side "under"',
     "a brace goes over parts, and got 'q'",
   ]);
+});
+
+test('brace: over a thing that is not in the picture it is told, and does not come', () => {
+  const comesOver = (isShown) =>
+    build(() => {
+      const board = shapes();
+      const [circle, square] = [board.circle(2), board.square(1, { at: [9, 0] })];
+      const bracket = brace(circle, 'words');
+      show(board, ...(isShown ? [circle] : []));
+      say`One ${() => add(bracket)}two three four ${() => isShown && bracket.over(square)}five six.`;
+    }).problems.map(({ what, fix }) => [what, fix]);
+
+  same(comesOver(false), [
+    ['brace "words" is shown while circle is not in the picture', 'show circle first'],
+  ]);
+  same(comesOver(true), [
+    ['brace "words" is shown while rect is not in the picture', 'show rect first'],
+  ]);
+});
+
+test('brace: over a line it says how the line gets its words', () => {
+  const film = build(() => {
+    const [a, b] = [box('a'), box('b')];
+    const line = link(a, b);
+    show(row(a, b), line);
+    say`One ${() => add(brace(line, 'words'))}two three four.`;
+  });
+
+  same(
+    film.problems.map(({ what, fix }) => [what, fix]),
+    [
+      [
+        'a brace goes over parts, and link from "a" to "b" is a line between them',
+        "give the line its words: link(a, b, { label: 'words' })",
+      ],
+    ],
+  );
 });
 
 test('brace: a remark of a sequence can have one', () => {

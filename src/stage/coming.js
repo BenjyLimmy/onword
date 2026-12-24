@@ -46,14 +46,7 @@ export const coming = {
     if (x.dismissed && this.t - x.dismissed.t < HARDLY_LEFT_S) takeBackDismissal(this, x);
     x.dismissed = null;
     const missing = x.ends.find((e) => !this.onStage(e));
-    if (missing) {
-      this.problem(
-        `${x.title} is shown while ${missing.title} is not in the picture`,
-        `show ${missing.title} first`,
-      );
-      x.told = true;
-      return x;
-    }
+    if (missing) return this.shownWithout(missing, x);
     if (x.homes.length && x.seen.target() !== 0) return x;
     const { landing, went, lead } = this.cue ?? {};
     // what is sent on it has to land at the word
@@ -61,6 +54,16 @@ export const coming = {
     const start = Math.max(this.t - ahead, ...x.ends.map((e) => e.readyAt));
     if (!x.homes.length) giveHome(x, null, start);
     this.enter(x, start);
+    return x;
+  },
+
+  /** Tells that x cannot come before what it belongs to, and leaves it out. */
+  shownWithout(missing, x) {
+    this.problem(
+      `${x.title} is shown while ${missing.title} is not in the picture`,
+      `show ${missing.title} first`,
+    );
+    x.told = true;
     return x;
   },
 

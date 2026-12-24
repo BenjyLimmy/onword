@@ -198,6 +198,9 @@ const makeBrace = part('brace', {
         );
         return this;
       }
+      const { film } = rig;
+      const isAbsent = film?.onStage(this) && !parts.some((x) => film.onStage(x));
+      if (isAbsent) return film.shownWithout(parts[0], this);
       this.ranges.push(parts);
       return this.set({ over: this.ranges.length - 1 });
     },
@@ -216,6 +219,14 @@ export const brace = Object.assign(
       problem(
         `brace() goes over parts, and got ${given.map(quote).join(', ') || 'nothing'}`,
         "write brace(x, 'three copies'), or brace(list.at([2, 4]), 'words')",
+      );
+      return nothing;
+    }
+    const line = given.find((x) => x.def.overlay);
+    if (line) {
+      problem(
+        `a brace goes over parts, and ${line.title} is a line between them`,
+        "give the line its words: link(a, b, { label: 'words' })",
       );
       return nothing;
     }

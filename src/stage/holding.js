@@ -37,6 +37,9 @@ export const holding = {
     const isOn = this.onStage(owner);
     const isBrace = !!given.def.attach;
     const isShown = this.onStage(given);
+    // the pieces it is over may come one by one, but one of them is there
+    if (isBrace && isOn && !given.spanned.some((n) => this.onStage(n)))
+      return this.shownWithout(given.spanned[0], given);
     if (isBrace && isOn && isShown && owner.extras.target().includes(given)) return given;
     const isHeld = isShown && given.home.parent?.extras.target().includes(given);
     const x = isHeld && !isBrace ? this.copyOf(given) : given; // there is one brace, wherever it goes
