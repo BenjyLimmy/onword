@@ -27,9 +27,10 @@ const valueText = (value) => {
   return `[${value.length > 4 ? `${value.length} numbers` : value.map(valueText).join(', ')}]`;
 };
 
-/** Where a property goes at t, and from where, or null. */
-function moveAt({ keys, first }, t) {
-  const i = keys.findIndex((key) => key.t === t);
+/** Where a property goes at t, and from where, or null. The colour of a blow is none that the film says. */
+function moveAt({ keys: all, first }, t) {
+  const keys = all.filter((key) => !key.isBlow);
+  const i = keys.findIndex((key) => (key.blow ?? key.t) === t);
   return i < 0 ? null : { from: i ? keys[i - 1].to : first, to: keys[i].to };
 }
 
@@ -80,12 +81,14 @@ export function propertyText(film, node, { t, d }) {
     return ownText(node, t);
   }
   const name = names.find((n) =>
-    tracks[n].keys.some((key) => key.t === t && Math.abs(key.d - d) < 1e-6),
+    tracks[n].keys.some(({ blow, ...key }) =>
+      blow === undefined ? key.t === t && Math.abs(key.d - d) < 1e-6 : blow === t,
+    ),
   );
   if (!name) return 'changes';
   const { from, to } = moveAt(tracks[name], t);
   if (name === 'as') return colourText(film, to);
-  if (name === 'state') return STATES[to] ?? 'changes';
+  if (name === 'state') return STATES[to ?? 'plain'] ?? 'changes';
   if (name === 'typed') return 'is typed';
   if (name === (def.main ?? 'label') && isPlain(to) && isPlain(from)) {
     return typeof to === 'number' ? `goes to ${rounded(to)}` : `becomes "${short(to)}"`;

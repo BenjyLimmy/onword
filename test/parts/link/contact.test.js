@@ -6,7 +6,7 @@ import { inspect } from '../../../src/draw/index.js';
 import { near, ok, same } from '../../support/assert.js';
 import { build, problemsOf } from '../../support/build.js';
 import { seenAt } from '../../support/links.js';
-import { cueAt, journeyOf, middleX, middleY, placeAt, right } from '../../support/probe.js';
+import { cueAt, journeyOf, middleX, middleY, placeAt, propAt, right } from '../../support/probe.js';
 
 /** Two things with a line between them, and what a function does with them. */
 function filmOf(act, receiver = () => box('web', { as: 'good', sub: 'runs' })) {
@@ -53,9 +53,35 @@ test('contact: what ends the receiver strikes it: it comes faster and faster, st
     const early =
       middleX(placeAt(film, sent, lands - 0.5)) - middleX(placeAt(film, sent, lands - 0.65));
     ok(last - before > early * 1.05, `${name}: not faster at its end`);
-    const { t, d } = turnsAt(b, name === 'no longer counts' ? 'out' : 'state');
-    near(t, lands, 0.001);
-    ok(d <= 0.1, `${name}: it takes ${d} s`);
+    const looks = () =>
+      JSON.stringify(['state', 'out', 'as'].map((prop) => propAt(film, b, prop, at)));
+    let at = lands - 0.02;
+    const alive = looks();
+    at = lands + 0.09;
+    const struck = looks();
+    ok(alive !== struck, `${name}: it is as before`);
+    ok(!struck.includes('red'), `${name}: a blow without a colour says that it fails`);
+  }
+});
+
+test('contact: a blow in red makes its receiver red as long as it stands, and then only an outline is left', () => {
+  for (const end of [(b) => b.set({ state: 'ghost' }), (b) => b.out()]) {
+    const { film, b, lands } = filmOf(({ line, b }) => {
+      const message = line.send('kill', { as: 'bad' });
+      end(b);
+      return message;
+    });
+    const looksAt = (u) => ['state', 'out', 'as'].map((name) => propAt(film, b, name, lands + u));
+    const alive = looksAt(-0.02);
+    same(looksAt(0.02), alive.with(2, 'red'));
+    same(looksAt(0.45), alive.with(2, 'red'));
+    const [state, out, as] = looksAt(1);
+    ok(state === 'ghost' || out === 1, 'it is still there');
+    same(as, 'green');
+    ok(
+      /outline|out/.test(propertyText(film, b, { t: lands, d: 0.08 })),
+      'the check does not say it',
+    );
   }
 });
 

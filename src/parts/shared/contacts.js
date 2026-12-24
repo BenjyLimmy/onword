@@ -3,15 +3,16 @@
 import { holderAt, PX, rig, standsIn } from '../../part/index.js';
 import { wordsIn } from '../../stage/index.js';
 import { linear, STAND, setClock } from '../../time/index.js';
-import { CONTACT_S } from './contact.js';
+import { CONTACT_S, LOST_HUE, STRUCK_S } from './contact.js';
+import { saysEnd } from './ended.js';
 import { easeHit } from './hit.js';
 import { outerFramedPart } from './homes.js';
 
 /** What begins so shortly before or after a message is there is its effect. */
 const SAME_MOMENT_S = 0.06;
 /** What is struck is another thing at once: so long its new look, and its new words, take. */
-const STRUCK_S = 0.08;
-const STRUCK_WORDS_S = 0.24;
+const LOOKS_NEW_S = 0.08;
+const WORDS_NEW_S = 0.24;
 /** Props with words that a viewer reads. */
 const WORDS = new Set(['text', 'sub', 'label', 'src']);
 /** Props with which a thing looks another way. */
@@ -56,7 +57,7 @@ function meeting(film, m, view) {
   const isInGoal = (node) => node === goal || standsIn(node, goal);
   const done = changesIn(film, m, isInGoal, t, cue);
   if (done.some(isEnd) && !done.some(isBeginning)) {
-    for (const change of changesIn(film, m, () => true, t, cue)) strike(film, change);
+    for (const change of changesIn(film, m, () => true, t, cue)) strike(film, m, change);
     m.tracks.go.keys.at(-1).ease = easeHit;
     return { how: 'strikes', leaves: done.some(({ kind }) => kind === 'leaves') };
   }
@@ -101,28 +102,44 @@ function changesIn(film, m, isMeant, t, cue) {
 const isPointer = ({ pointsOnly, drawnByWhole }) => !!(pointsOnly || drawnByWhole);
 
 /** The thing goes out, fails or is gone. */
-function isEnd({ kind, name, key }) {
-  if (kind === 'leaves') return true;
-  if (name === 'state') return key.to === 'ghost' || key.to === 'no';
-  return (name === 'out' || name === 'broken') && key.to > 0.5;
-}
+const isEnd = ({ node, kind, name, key }) =>
+  kind === 'leaves' || (kind === 'changes' && saysEnd(node, name, key.to));
 
 /** Something else is there from now on: the one is exchanged for the other. */
 const isBeginning = ({ kind, name, key }) =>
   kind === 'enters' || (name === 'state' && key.to === null && key.d > 0);
 
 /** It happens in the frame of the blow, and what is told of the film says so. */
-function strike(film, { node, kind, name, key }) {
+function strike(film, m, { node, kind, name, key }) {
   const d = struckSeconds(kind, name);
   if (!key?.d || !d) return;
   const event = film.events.find((e) => e.node === node && e.t === key.t && e.d === key.d);
   if (event) event.d = d;
   key.d = d;
+  const isPaler = name === 'out' || (name === 'state' && key.to === 'ghost');
+  if (isPaler && m.tracks.as.target() === LOST_HUE) goPaleAfterBlow(node, key);
+}
+
+/**
+ * A blow in the colour of what fails gives it to the thing as long as it stands, and only then an
+ * outline is left. One in another colour is no failure: what it ends is an outline at once.
+ */
+function goPaleAfterBlow({ tracks: { as } }, key) {
+  const { t } = key;
+  const { stands, goes } = STRUCK_S;
+  const own = as.keys.find((one) => one.t === t);
+  const colour = as.target(t);
+  as.keys = as.keys.filter((one) => one.t !== t);
+  as.insert({ t, d: 0, to: LOST_HUE, ease: linear, isBlow: true });
+  // its face is nearly gone when it has its own colour again
+  const back = { t: t + stands + goes / 2, d: goes, to: colour, ease: linear };
+  as.insert(own ? { ...own, ...back, blow: t } : { ...back, isBlow: true });
+  Object.assign(key, { blow: t, t: t + stands, d: goes });
 }
 
 function struckSeconds(kind, name) {
-  if (kind === 'leaves' || WORDS.has(name)) return STRUCK_WORDS_S;
-  return LOOKS.has(name) ? STRUCK_S : 0;
+  if (kind === 'leaves' || WORDS.has(name)) return WORDS_NEW_S;
+  return LOOKS.has(name) ? LOOKS_NEW_S : 0;
 }
 
 /** Finds the words that the function wrote in the receiver: those that say the same as the message, or else the first. */
