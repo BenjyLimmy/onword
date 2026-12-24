@@ -5,6 +5,14 @@ import { clock } from '../../time/index.js';
 /** Between two looks at how far a curve has been drawn. */
 export const CURVE_LOOK_S = 0.05;
 const DOT_HALF_PX = 14;
+/** Between two points the curve may be so far from the straight line that is drawn. */
+const OFF_LINE_PX = 1;
+/** Two points are no closer. */
+const LEAST_STEP_PX = 1;
+/** Where a curve is looked at between two points: at no even shares, or a wave could fit in between. */
+const LOOKS = [0.5, 0.309, 0.809];
+/** A curve swings too fast for the screen when it does in so much of its width. */
+const TOO_FAST_SHARE = 0.1;
 
 export const tangent = (fn, x, h) => (fn(x + h) - fn(x - h)) / (2 * h);
 
@@ -93,16 +101,55 @@ export function curvePieces(fn, up, from, to) {
     if (wraps) pieces.push([]); // it leaves at one end and comes back at the other
     pieces.at(-1).push([up.toX(x) - up.x0, clamp(y, -20 * high, 21 * high)]);
   };
+  let before = null;
+  let tooFast = 0;
+  const addUpTo = (x, value) => {
+    if (before) {
+      const between = pointsBetween(fn, up, before, [x, value]);
+      for (const point of between) add(...point);
+      tooFast += between.tooFast;
+    }
+    add(x, value);
+    before = [x, value];
+  };
   const addWithKnots = (x) => {
-    while (knots.length && knots[0][0] <= x) add(...knots.shift());
-    add(x, fn(x));
+    while (knots.length && knots[0][0] <= x) addUpTo(...knots.shift());
+    addUpTo(x, fn(x));
   };
   addWithKnots(lo);
   for (let i = Math.floor(lo / step + 1e-6) + 1; i * step < hi - step * 1e-6; i++) {
     addWithKnots(i * step);
   }
   addWithKnots(hi);
-  return pieces.filter((points) => points.length > 1);
+  const drawn = pieces.filter((points) => points.length > 1);
+  drawn.tooFast = tooFast > TOO_FAST_SHARE * (up.toX(hi) - up.toX(lo));
+  return drawn;
+}
+
+/**
+ * The points between two of a curve that it takes to draw what it does there. `tooFast`: the px in
+ * which it swings to and fro more often than that can show.
+ */
+function pointsBetween(fn, up, a, b) {
+  const points = [];
+  points.tooFast = 0;
+  const halve = ([x0, y0], [x1, y1]) => {
+    const looks = LOOKS.map((share) => [share, fn(mix(x0, x1, share))]);
+    const off = looks.map(([share, y]) => up.toY(y) - up.toY(mix(y0, y1, share)));
+    if (!off.some((px) => Math.abs(px) > OFF_LINE_PX)) return;
+    const wide = up.toX(x1) - up.toX(x0);
+    if (wide <= LEAST_STEP_PX) {
+      const isWave = Math.min(...off) < -OFF_LINE_PX && Math.max(...off) > OFF_LINE_PX;
+      if (isWave) points.tooFast += wide;
+      return;
+    }
+    const middle = [mix(x0, x1, 0.5), looks[0][1]];
+    halve([x0, y0], middle);
+    points.push(middle);
+    halve(middle, [x1, y1]);
+  };
+  halve(a, b);
+  return points;
 }
 
 /** The angle at which a curve passes x on screen, seen over the width of a dot. */

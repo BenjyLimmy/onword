@@ -25,6 +25,32 @@ const LOAD = [
   [8, 40],
 ];
 
+test('curves: a fast one is drawn as finely as it needs, and one that is too fast is told', () => {
+  const drawn = (fn) => {
+    let curve;
+    const film = build(() => {
+      const plot = axes({ x: [0, 4 * Math.PI], y: [-1.2, 1.2], ticks: false });
+      curve = plot.curve(fn);
+      show(plot);
+      add(curve);
+      say`One two three four.`;
+    });
+    return { film, high: film.at(film.duration, () => bodyNow(film, curve).h) };
+  };
+  const wave = drawn(Math.sin);
+  const waves = drawn((x) => Math.sin(50 * x)); // one for each of the places it is looked at first
+
+  same(problemsOf(wave.film), []);
+  same(problemsOf(waves.film), []);
+  near(waves.high, wave.high, 4);
+  const { film } = drawn((x) => Math.sin(900 * x));
+  film.frame(film.duration); // told where it is drawn
+  same(
+    film.problems.map((p) => p.what),
+    ['curve swings to and fro faster than the screen can show'],
+  );
+});
+
 test('axes: a curve is drawn while the words are said', () => {
   let line;
   const film = build(() => {

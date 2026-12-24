@@ -68,6 +68,15 @@ function changeProp(node, name, value) {
   node.change(name, value);
 }
 
+/** A picture of it would show waves that are not there. */
+function tellTooFast(node) {
+  rig.film?.problem?.(
+    `${node.title} swings to and fro faster than the screen can show`,
+    'show less of it, axes({ x: [0, 1] }), or draw a slower one',
+    node.site,
+  );
+}
+
 export const curve = part('curve', {
   holds: HOLD_AT_PLACE,
   args: ['fn'],
@@ -140,10 +149,10 @@ export const curve = part('curve', {
     const [share, alpha] = drawnShare(this, s);
     const [lo, hi] = drawnRange(s, up, this);
     const to = mix(lo, hi, share);
-    const drawLine = (fn, stroke, width) => {
-      for (const points of curvePieces(fn, up, lo > up.x[0] ? lo : undefined, to)) {
-        pen.poly(points, { stroke, width, dash: s.dashed });
-      }
+    const drawLine = (fn, stroke, width, dash = s.dashed) => {
+      const pieces = curvePieces(fn, up, lo > up.x[0] ? lo : undefined, to);
+      if (pieces.tooFast) tellTooFast(this);
+      for (const points of pieces) pen.poly(points, { stroke, width, dash });
     };
     this.drawOldCurves(s, (fn, alpha) =>
       pen.group({ alpha }, () => drawLine(fn, paler(s.tone.line, 0.35), 'bold')),
