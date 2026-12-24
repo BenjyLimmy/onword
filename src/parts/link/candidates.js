@@ -6,6 +6,10 @@ import { isFlatSide, SIDES } from './ends.js';
 const OPPOSITE = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' };
 /** Under this room between two things a straight line is short. */
 const SHORT_GAP_PX = 90;
+/** Two things so far from each other are clearly side by side. */
+const APART_PX = 30;
+/** More than a line costs that bends round all else in the picture: only what runs through something or leaves the frame is worse. */
+const FROM_BEHIND = 3000;
 
 /** The ways a line can take past what is between: a straight line or one bend, else round it. Of a loop: round which corner. */
 export function candidateWays(line) {
@@ -43,7 +47,7 @@ function everyWay(line) {
   return [
     ...swingWays(line, gaps),
     ...cornerWays(gaps),
-    ...bridgeWays(line),
+    ...bridgeWays(line, gaps),
     { kind: 'direct', extra: 1500 },
   ];
 }
@@ -93,15 +97,16 @@ function cornerWays(gaps) {
   return ways;
 }
 
-function bridgeWays(line) {
+function bridgeWays(line, gaps) {
   return ['top', 'bottom', 'right', 'left'].map((side) => {
     const isOnOtherLane = line.lane * -signOf(side) > 0;
+    const passesOneOfTheTwo = gaps[side] > APART_PX || gaps[OPPOSITE[side]] > APART_PX;
     return {
       kind: 'bridge',
       from: side,
       to: side,
       rise: riseOf(side, line),
-      extra: 320 + (isOnOtherLane ? 300 : 0),
+      extra: 320 + (isOnOtherLane ? 300 : 0) + (passesOneOfTheTwo ? FROM_BEHIND : 0),
     };
   });
 }
