@@ -1,14 +1,19 @@
 // The verbs of a link that send something along it.
 
-import { clamp, rig } from '../../part/index.js';
-import { nothing } from '../../problems.js';
+import { clamp, isOptions, known, LAST, problem, rig } from '../../part/index.js';
+import { nothing, quote } from '../../problems.js';
 import { FAIL_S, failureOf } from '../shared/failed-message.js';
 import { LEG_S, letFall, makeMessage, registerTravel, rideLegs } from '../shared/message.js';
+import { mostASecond, SIZE_NAMES, sizeOfMarks, withMore, writeTraffic } from './traffic.js';
 
 export const SEND_OPTIONS = {
   send: ['as', 'locked', 'stay', 'refused', 'lost'],
   reply: ['as', 'locked', 'stay', 'refused', 'lost'],
+  flow: ['as', 'served', 'size', 'd'],
 };
+
+/** So many marks a second set out when the author does not say how many. */
+const USUAL_RATE = 2;
 
 export const sendVerbs = {
   send(what, options) {
@@ -17,7 +22,57 @@ export const sendVerbs = {
   reply(what, options) {
     return sendAlong(this, what, options, true);
   },
+  /** Traffic from now on: marks, `rate` a second. Nobody waits for it, and .flow(0) ends it. */
+  flow(rate, options) {
+    return isOptions(rate) ? letFlow(this, undefined, rate) : letFlow(this, rate, options);
+  },
 };
+
+const isRate = (x) => Number.isFinite(x) && x >= 0;
+
+function letFlow(link, given, options) {
+  const { film } = rig;
+  const {
+    as,
+    served,
+    size,
+    d = LAST.move,
+  } = known(options, SEND_OPTIONS.flow, `${link.title}.flow()`);
+  const rate = given === null ? 0 : (given ?? (link.traffic?.rate || USUAL_RATE));
+  if (!isRate(rate) || !(served === undefined || served === null || isRate(served))) {
+    problem(
+      `${link.title}.flow() takes how many set out in a second, and { served }: how many are taken`,
+      "write .flow(2), .flow(2, { served: 1, as: 'request' }), and .flow(0) to end it",
+    );
+    return link;
+  }
+  if (size !== undefined && !SIZE_NAMES.includes(size)) {
+    problem(
+      `${link.title}.flow() has no size ${quote(size)}`,
+      "write size: 's', 'm' or 'l'; with { served } it is 'm', else 's'",
+    );
+    return link;
+  }
+  const most = mostASecond(sizeOfMarks(withMore(link.traffic, { size, served })));
+  if (rate > most) {
+    problem(
+      `${link.title}.flow(${rate}): more than ${most} a second touch each other and look like a line`,
+      `let one mark stand for several: .flow(${most}) at most, and say or write the amount`,
+    );
+  }
+  film.reveal(link);
+  if (!film.onStage(link)) return link;
+  link.passing = false;
+  const t = film.still ? film.t : Math.max(film.t, link.readyAt);
+  const turn = film.still ? 0 : d;
+  const hue = as === undefined ? link.traffic?.hues.at(-1)?.hue : as && film.hue(as);
+  if (link.flowing) link.flowing.until = t;
+  const about = { node: link, rate: Math.min(rate, most), turn, served };
+  writeTraffic(link, { ...about, t, hue, size });
+  link.flowing = film.flow(about);
+  if (!rate) link.flowing.until = t;
+  return link;
+}
 
 /** How a message ends that does not arrive, and on which leg: before the last thing, or where the line is cut, in its middle leg. */
 function failsOn(link, back, options) {

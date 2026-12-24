@@ -2,20 +2,37 @@
 
 import { clamp, isOptions, Node, part, problem, rig } from '../../part/index.js';
 import { nothing, quote } from '../../problems.js';
-import { drawWay, drawWords } from '../shared/way-drawing.js';
+import { clock } from '../../time/index.js';
+import { drawBreak, drawWay, drawWords } from '../shared/way-drawing.js';
 import { largestLoad, neededRoom, travelSizes, wishedRoom } from './cargo.js';
 import { SIDES } from './ends.js';
 import { followPlan } from './follow-plan.js';
 import { settleLinks } from './plan.js';
 import { SEND_OPTIONS, sendVerbs } from './send-verbs.js';
+import { roadOf, sizeOfMarks, waitingAt } from './traffic.js';
+import { drawRoad, drawTraffic, isRoad } from './traffic-drawing.js';
 
 /** What is asked of a link after swap() goes to the new one. */
-const PASSED_ON = ['send', 'reply', 'cut', 'mend', 'swap', 'set', 'as', 'mark'];
+const PASSED_ON = ['send', 'reply', 'flow', 'cut', 'mend', 'swap', 'set', 'as', 'mark'];
+
+/** The line over all legs, with its head. */
+function drawLine(pen, s) {
+  const n = s.ways.length;
+  s.ways.forEach((way, i) => {
+    const before = s.turn >= 0.5 ? n - 1 - i : i;
+    drawWay(pen, s, way, {
+      upTo: clamp(s.enter * n - before),
+      broken: i === s.leg ? s.broken : 0,
+      turn: s.turn,
+    });
+  });
+}
 
 const makeLink = part('link', {
   doc:
     "link(a, b, ...more, { label, dashed, as, from: 'top', to: 'left' }): a line from a to b, on to each of the others; an end may be a piece, `list.at(2)`. from, to: the sides at which it leaves and ends, where the rig chooses another; what travels then stops beside a small piece and does not cover it. " +
-    ".send(x, { as, locked, stay, refused, lost }) and .reply(x): a word or any part travels along it, in a frame on to the piece that changes next; for a reply the arrowhead is at the other end; a link that was not shown comes for it and goes when the line of the narration ends, unless stay: true. Sent in one function over different links they leave together, over the same link, or on from where the last one arrived, one after the other. refused: true: the receiver is there and says no; it hits a shut door and falls off. lost: true: it falls off half way, and nobody knows. What the function does next begins then, and the receiver does not take the words in. Nobody answers: the sender .set({ state: 'busy' }); the receiver is gone: .out(), then lost: true. .cut() breaks the line, what is sent then gets lost; .mend()",
+    ".send(x, { as, locked, stay, refused, lost }) and .reply(x): a word or any part travels along it, in a frame on to the piece that changes next; for a reply the arrowhead is at the other end; a link that was not shown comes for it and goes when the line of the narration ends, unless stay: true. Sent in one function over different links they leave together, over the same link, or on from where the last one arrived, one after the other. refused: true: the receiver is there and says no; it hits a shut door and falls off. lost: true: it falls off half way, and nobody knows. What the function does next begins then, and the receiver does not take the words in. Nobody answers: the sender .set({ state: 'busy' }); the receiver is gone: .out(), then lost: true. .cut() breaks the line, what is sent then gets lost; .mend(). " +
+    ".flow(2): small marks from now on, two a second, while other things happen; .flow(0) ends it. .flow(2, { as, served: 1 }): the receiver takes one a second, the others wait before it, in a line on a broad road that grows and shrinks by itself; link.waiting is how many. size: 's', 'm', 'l'. At a cut line or a part that is out they get lost",
   example: `const shop = box('shop'), bank = box('bank');
 const asks = link(shop, bank, { label: 'asks', as: 'request' }), answers = link(bank, shop, { label: 'answers' });
 const both = row(shop);
@@ -59,19 +76,31 @@ say\`And if the question \${() => { asks.send('19.90', { as: 'failed', lost: tru
     followPlan(this, s);
   },
   draw(pen, s) {
-    const n = s.ways.length;
-    s.ways.forEach((way, i) => {
-      const before = s.turn >= 0.5 ? n - 1 - i : i;
-      drawWay(pen, s, way, {
-        upTo: clamp(s.enter * n - before),
-        broken: i === s.leg ? s.broken : 0,
-        turn: s.turn,
-      });
-    });
+    if (isRoad(this)) {
+      drawRoad(this, pen, s);
+      drawBreak(pen, s, s.ways[s.leg]);
+    } else {
+      drawLine(pen, s);
+    }
+    drawTraffic(this, pen, s);
     if (s.label)
       pen.group({ alpha: clamp(s.enter * 2 - 1) * (s.clear ?? 1) }, () =>
         drawWords(pen, s, s.ways[s.leg], s.spot, largestLoad(this)),
       );
+  },
+  get: {
+    /** How many wait at its end now. */
+    waiting() {
+      const { film } = rig;
+      if (clock.t === Infinity) return waitingAt(this, film?.t ?? 0);
+      if (!this.plan?.length || !film?.local) return waitingAt(this, clock.t);
+      const s = Object.assign(this.read(), {
+        of: (node) => film.local(node, this),
+        outline: (node) => film.outline(node, this),
+      });
+      followPlan(this, s);
+      return waitingAt(this, clock.t, roadOf(s, sizeOfMarks(this.traffic)));
+    },
   },
   sizes: false,
   sizesWhy: 'its line and its words have one size; leave size out',
@@ -104,9 +133,16 @@ say\`And if the question \${() => { asks.send('19.90', { as: 'failed', lost: tru
       this.heir = line;
       for (const verb of PASSED_ON) this[verb] = (...given) => line[verb](...given);
       if (film.onStage(this)) film.leave(this);
+      if (this.flowing) this.flowing.until = Math.min(this.flowing.until, film.t);
       if (!film.onStage(fresh)) return line; // shown with add() once its end is there
       line.passing = false;
       film.reveal(line);
+      if (this.traffic?.rate) {
+        const { rate, served, hues, size } = this.traffic;
+        const goesOn = line.flow(rate, { served: served.at(-1)?.rate });
+        goesOn.traffic.hues = [...hues];
+        goesOn.traffic.size = size;
+      }
       return line;
     },
   },

@@ -52,6 +52,15 @@ export const MORE_VERBS = {
           lost: true,
         },
       ],
+      flow: [
+        (c, p) => c.x.flow(2, p),
+        {
+          as: 'good',
+          served: 1,
+          size: 'm',
+          d: untried('a rate changes softly: seen from the second .flow() on'),
+        },
+      ],
       cut: [(c) => c.x.cut()],
       mend: [
         (c) => {

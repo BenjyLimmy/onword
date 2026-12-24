@@ -17,7 +17,7 @@ import { bendProgress, goesRound, pathOf, START_PX } from './path.js';
 const TURN_S = 0.25;
 const MIDDLE_SPOT = { f: 0.5, side: 1 };
 
-/** Puts into `s` the `ways` of the legs, the `stops` at their ends, the `leg` with the words and their `spot`. Between two moments of the plan one way bends into the other. */
+/** Puts into `s` the `ways` of the legs, the `gaps` between them and their things, the `stops` at their ends, the `leg` with the words and their `spot`. Between two moments of the plan one way bends into the other. */
 export function followPlan(link, s) {
   s.turn = arrowTurn(link, s.t);
   const kept = link.kept?.get(link.seen.keys[link.seen.indexBegun(s.t)]);
@@ -34,9 +34,18 @@ export function followPlan(link, s) {
   s.ways = ends
     .slice(1)
     .map((end, leg) => pathNow(ends[leg], end, now?.legs[leg], next?.legs[leg], p));
+  s.gaps = s.ways.map((way, leg) => [
+    distanceTo(ends[leg].box, way[0]),
+    distanceTo(ends[leg + 1].box, way.at(-1)),
+  ]);
   s.stops = s.ways.flatMap((way) => [way[0], way.at(-1)]);
   s.leg = now?.leg ?? 0;
   placeSpot(s, now, next, p);
+}
+
+/** How far a point outside a box is from its border. */
+function distanceTo({ x, y, w, h }, [px, py]) {
+  return Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h));
 }
 
 function pathNow(a, b, way, next, p) {

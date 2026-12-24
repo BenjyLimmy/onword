@@ -69,14 +69,22 @@ function drawBroken(pen, way, style, { upTo, broken }) {
       upTo: clamp((drawn - middle - gap) / Math.max(all - middle - gap, 1)),
     });
   }
+  drawCross(pen, way, style, broken);
+}
+
+/** The cross in the gap. */
+function drawCross(pen, way, style, broken) {
   const crossed = clamp(broken * 1.6 - 0.6);
   if (!(crossed > 0)) return;
-  const [x, y] = pointAt(way, middle);
+  const [x, y] = pointAt(way, lengthOf(way) / 2);
   for (const slope of [CROSS_PX, -CROSS_PX]) {
     const line = [x - CROSS_PX, y - slope, x + CROSS_PX, y + slope];
     pen.line(...line, { ...style, dash: false, upTo: crossed });
   }
 }
+
+/** The cross alone, in the gap of a road. */
+export const drawBreak = (pen, s, way) => drawCross(pen, way, drawnThick(s), s.broken);
 
 /**
  * The line itself. `broken` 0..1 opens a gap in its middle with a cross in it. `turn` 0..1: its
