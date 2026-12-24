@@ -1,4 +1,5 @@
 // Px per unit: every state of the drawing, and the scale at which all of them fit.
+import { sizeOf } from '../../layout/index.js';
 import { LAST, rig } from '../../part/index.js';
 import { clock, setClock } from '../../time/index.js';
 import { words } from './kinds.js';
@@ -10,6 +11,7 @@ const STILL_SHARE = 0.07;
 const EDGE_ON_WAY_PX = 72;
 const MOST_PX_PER_UNIT = 4000;
 
+const within = (node) => [...node.kids, ...node.extras.target()];
 const isThere = (node) =>
   node.homes.length && node.seen.target(clock.t) > 0 && !(node.homes[0].t > clock.t);
 
@@ -31,9 +33,12 @@ const pxBoxAt = ([x, y], { w, h, dx = 0, dy = 0 }) => ({
  */
 function boxesOf(node, pen) {
   if (!node.geometry) {
-    if (!node.naturalSize || !node.kids.some(isThere)) return [];
+    // a place counts for what stands there and for what is held there
+    if (!within(node).some(isThere)) return [];
     const { x, y } = node.read();
-    return [pxBoxAt([x, y], node.naturalSize)];
+    const { w, h, pad } = sizeOf(node);
+    const [dx, dy] = [(pad.right - pad.left) / 2, (pad.bottom - pad.top) / 2];
+    return [pxBoxAt([x, y], { w, h, dx, dy })];
   }
   const geometry = node.geometry();
   const boxes = [];

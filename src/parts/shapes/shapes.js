@@ -15,7 +15,8 @@ import { COMMON_OPTIONS } from './shape-verbs.js';
  * make room waits until most of the room is there.
  */
 function delayEntries(board, centre) {
-  for (const node of board.ever) {
+  const atPlaces = [...board.ever].flatMap((node) => (node.geometry ? [] : [...node.ever]));
+  for (const node of [...board.ever, ...atPlaces]) {
     if (node.atOnce) continue;
     for (const key of node.seen.keys) {
       if (!key.to || !key.d || Math.abs(key.t - centre.t) >= 0.05) continue;

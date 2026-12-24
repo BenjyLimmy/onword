@@ -1,8 +1,9 @@
 // The part `shapes`: cutting, moving, turning, copying and measuring figures in one unit.
 import { test } from 'node:test';
-import { add, all, say, shapes, show } from 'onword';
+import { add, all, box, say, shapes, show } from 'onword';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
+import { expectInsideFrames } from '../support/movement.js';
 import { momentsBetween, textsAt, wordStart } from '../support/probe.js';
 import { expectAmong } from '../support/problems.js';
 
@@ -208,3 +209,20 @@ for (const { name, make, change, said } of MISTAKES)
 
     expectAmong(problemsOf(film), said);
   });
+
+test('shapes: the scale leaves room for what is held or stands at a place', () => {
+  const PUT = {
+    held: (place) => place.hold(box('own repo')),
+    standing: (place) => place.put(box('own repo')),
+  };
+  for (const [name, putAt] of Object.entries(PUT))
+    for (const hasShape of [true, false]) {
+      const film = build(() => {
+        const board = shapes();
+        show(board, ...(hasShape ? [board.circle(1)] : []));
+        say`One ${() => putAt(board.at(3, 1))}two three four five six.`;
+      });
+      expectInsideFrames(film);
+      same(problemsOf(film), [], `${name}, ${hasShape ? 'beside a shape' : 'alone'}:`);
+    }
+});
