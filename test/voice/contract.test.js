@@ -152,6 +152,26 @@ test('voice: what a simple voice leaves out has a default', async () => {
   same([result.guessed, result.ways, result.waited, result.rounds], [[], [], 0, undefined]);
 });
 
+test('voice: a question that sounds like a statement is told, not refused, once every line is there', async () => {
+  const flat = ['Who made them?'];
+  const { lines: spoken } = await speak(lines, terms);
+  const answer = (...last) => ({
+    TEST_VOICE_ANSWER: JSON.stringify({ lines: [spoken[0], ...last] }),
+  });
+  const heard = [];
+  const say = (line) => heard.push(line);
+  const all = answer({ ...spoken[1], flat });
+  const result = await withEnv(all, () => speak(lines, terms, { say }));
+  same([result.lines[1].flat, result.lines[1].faults], [flat, []]);
+  same(voice.unsaid(result, lines), []);
+  same(heard.filter((line) => line.includes('sounds like a statement')).length, 1);
+
+  heard.length = 0;
+  const part = { TEST_VOICE_ANSWER: JSON.stringify({ lines: [{ ...spoken[0], flat }, null] }) };
+  await withEnv(part, () => speak(lines, terms, { cached: true, say }));
+  same(heard, []);
+});
+
 test('voice: of a program that ends with a trace the line that names the error is told', async () => {
   const { message } = await failure({}, { speaker: chooseSpeaker('node /nowhere/voice.js') });
   same(message.split('\n').length, 1, message);

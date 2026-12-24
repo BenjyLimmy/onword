@@ -8,10 +8,9 @@ import types
 
 import mlx.core as mx
 import numpy as np
-import soundfile
 
+from clips import clip_for, read_clip
 from models import SPEECH, model_file
-from settings import HERE, VOICES
 from store import PROMPT, ROWS
 from tokens import VoiceTokenizer
 
@@ -23,7 +22,7 @@ FINE_CODES = 1024  # the last codes of the vocabulary are not first codes
 CODES = 16  # of a frame of 80 ms
 LEAST_FRAMES = 75
 FRAMES_PER_TOKEN = 6  # a take that is longer does not stop by itself
-REFERENCE_FRAMES = 72
+CLIP_FRAMES = 72
 FRAMES_PER_STEP = 32
 
 
@@ -93,11 +92,8 @@ class Speaker:
     def __init__(self):
         self.model = _load_model()
         self.config = self.model.config.talker_config
-        self.reference_codes = {}
-        self.references = {
-            who: mx.array(soundfile.read(HERE / voice["reference"], dtype="float32")[0])
-            for who, voice in VOICES.items()
-        }
+        self.clip_sounds = {}
+        self.clip_codes = {}
         size = self.config.vocab_size
         self.banned = mx.arange(size) >= size - FINE_CODES
         self.banned[self.config.codec_eos_token_id] = False
@@ -128,11 +124,14 @@ class Speaker:
         """The inputs of all rows, padded in front to one length; the mask; and what stands for
         "nothing more to say"."""
         prompts = []
-        for who, text, _ in rows:
-            prompt, pad, _, self.reference_codes[who] = self.model._prepare_icl_generation_inputs(
+        for who, text, seed in rows:
+            clip = clip_for(who, seed)
+            if clip not in self.clip_sounds:
+                self.clip_sounds[clip] = mx.array(read_clip(clip))
+            prompt, pad, _, self.clip_codes[clip] = self.model._prepare_icl_generation_inputs(
                 text,
-                ref_audio=self.references[who],
-                ref_text=VOICES[who]["reference_text"],
+                ref_audio=self.clip_sounds[clip],
+                ref_text=clip.text,
                 language="english",
             )
             prompts.append(prompt)
@@ -187,16 +186,17 @@ class Speaker:
         del cache, x, mask
         mx.clear_cache()
         return [
-            (self._sound(who, np.array(codes, np.int32).reshape(-1, CODES)), by_itself)
-            for (who, _, _), codes, by_itself in zip(rows, frames, ended)
+            (self._sound(clip_for(who, seed), codes), by_itself)
+            for (who, _, seed), codes, by_itself in zip(rows, frames, ended)
         ]
 
-    def _sound(self, who, codes):
-        """Codes to samples, a few frames a step, after the last frames of the reference: the same
+    def _sound(self, clip, codes):
+        """Codes to samples, a few frames a step, after the last frames of the clip: the same
         samples as in one pass, in a third of the time and memory."""
         decoder = self.model.speech_tokenizer.decoder
-        reference = np.array(self.reference_codes[who])[0].T[-REFERENCE_FRAMES:]
-        x = mx.array(np.concatenate([reference, codes]).T)[None]
+        codes = np.array(codes, np.int32).reshape(-1, CODES)
+        before = np.array(self.clip_codes[clip])[0].T[-CLIP_FRAMES:]
+        x = mx.array(np.concatenate([before, codes]).T)[None]
         decoder.reset_streaming_state()
         out = []
         for start in range(0, x.shape[2], FRAMES_PER_STEP):
@@ -205,4 +205,4 @@ class Speaker:
             out.append(np.array(samples)[0, 0])
         decoder.reset_streaming_state()
         mx.clear_cache()
-        return np.concatenate(out)[len(reference) * decoder.total_upsample :].astype(np.float32)
+        return np.concatenate(out)[len(before) * decoder.total_upsample :].astype(np.float32)

@@ -1,11 +1,12 @@
 """Everything spoken and every verdict, kept by content."""
 
-import functools
 import hashlib
 import json
 import os
 
-from settings import CONFIG, HERE, SAMPLE_RATE, VOICES
+from clips import clip_for, clip_key
+from questions import rising_ends
+from settings import CONFIG, SAMPLE_RATE, VOICES
 
 ROWS = 8  # takes spoken together
 PROMPT = 384  # prompt length all are padded to
@@ -17,17 +18,11 @@ def digest(*parts):
     return hashlib.sha256(text.encode()).hexdigest()[:20]
 
 
-@functools.cache
-def _reference_digest(who):
-    return hashlib.sha256((HERE / VOICES[who]["reference"]).read_bytes()).hexdigest()
-
-
 def take_key(piece):
     return digest(
         "take",
         CONFIG["speech_model"],
-        _reference_digest(piece["who"]),
-        VOICES[piece["who"]]["reference_text"],
+        *clip_key(clip_for(piece["who"], piece["seed"])),
         ROWS,
         PROMPT,
         piece["text"],
@@ -125,4 +120,18 @@ class Store:
         if not verdict["over"] and not is_whole:
             return None
         mids = {int(word): place for word, place in verdict.get("mids", {}).items()}
-        return dict(verdict, key=key, take=take, mids=mids)
+        verdict = dict(verdict, key=key, take=take, mids=mids)
+        asked = [] if verdict["over"] else rising_ends(piece["w"])
+        if asked != [(first, end) for first, end, _ in verdict.get("rises", [])]:
+            verdict["rises"] = self._measure(file, verdict, asked, piece["who"])
+        return verdict
+
+    def _measure(self, file, verdict, asked, who):
+        """The melody of questions in a verdict that was kept before anybody asked for it."""
+        from melody import rises
+
+        audio = read_sound(file.with_suffix(".wav"))
+        words = verdict["words"]
+        found = rises(asked, audio, words, verdict["mids"], VOICES[who]["pitch_hz"])
+        save_json(file, dict(json.loads(file.read_text()), rises=found))
+        return found

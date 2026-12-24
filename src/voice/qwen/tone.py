@@ -8,32 +8,38 @@ FAR = 2.5
 RATE = 16000
 
 
-def _windows(audio, size, step):
+def windows(audio, size, step):
     import numpy as np
 
     return np.lib.stride_tricks.sliding_window_view(audio, size)[::step]
+
+
+def likeness(frames):
+    """How much each frame is like itself some samples later, 1 at most: [frame, samples later]. It
+    is most after one period of a voice."""
+    import numpy as np
+
+    size = frames.shape[1]
+    window = np.hanning(size)
+
+    def autocorrelation(frames):
+        return np.fft.irfft(np.abs(np.fft.rfft(frames, 2 * size)) ** 2)[..., :size]
+
+    own = autocorrelation(window)
+    alike = autocorrelation((frames - frames.mean(1, keepdims=True)) * window)
+    return alike / (alike[:, :1] + 1e-9) / (own / own[0] + 1e-3)
 
 
 def pitch(audio):
     """Median pitch in Hz of 16 kHz sound, by autocorrelation."""
     import numpy as np
 
-    size = 800
     lags = slice(35, 246)  # 65 to 460 Hz
-    window = np.hanning(size)
-
-    def autocorrelation(frames):
-        return np.fft.irfft(np.abs(np.fft.rfft(frames, 2 * size)) ** 2)[..., :size]
-
-    frames = _windows(audio, size, 320)
+    frames = windows(audio, 800, 320)
     loudness = np.sqrt((frames**2).mean(1))
-    frames = frames[loudness > 0.1 * loudness.max()]
-    frames = (frames - frames.mean(1, keepdims=True)) * window
-    own = autocorrelation(window)
-    likeness = autocorrelation(frames)
-    likeness = likeness / (likeness[:, :1] + 1e-9) / (own / own[0] + 1e-3)
-    lag = likeness[:, lags].argmax(1) + lags.start
-    is_voiced = likeness[np.arange(len(likeness)), lag] > 0.5
+    alike = likeness(frames[loudness > 0.1 * loudness.max()])
+    lag = alike[:, lags].argmax(1) + lags.start
+    is_voiced = alike[np.arange(len(alike)), lag] > 0.5
     return float(np.median(RATE / lag[is_voiced])) if is_voiced.any() else 0.0
 
 
@@ -42,7 +48,7 @@ def brightness(audio):
     import numpy as np
 
     size = 512
-    frames = _windows(audio, size, 256)
+    frames = windows(audio, size, 256)
     energy = (frames**2).mean(1)
     loud = frames[energy > 0.01 * energy.max()] * np.hanning(size)
     power = (np.abs(np.fft.rfft(loud)) ** 2).mean(0)

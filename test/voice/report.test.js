@@ -1,6 +1,7 @@
 // What an author is told about words the voice does not know or cannot say.
 import { test } from 'node:test';
 import { plain, unsaid, unsure } from '../../src/voice/index.js';
+import { soundsLikeStatement } from '../../src/voice/report.js';
 import { ok, same } from '../support/assert.js';
 
 const lines = [
@@ -68,6 +69,20 @@ test('voice: a word that is said in two ways is told with both lines', () => {
   const [problem] = unsaid({ lines: [RIGHT, RIGHT], ways }, lines);
   same(problem.line, 4);
   same(problem.what, 'the voice says "TTL" in two ways: "tea tea ell" here, "title" on line 9');
+});
+
+test('voice: a question that sounds like a statement in every take is told in one line, with what helps', () => {
+  const told = (question, flat = [question]) =>
+    soundsLikeStatement({
+      script: [{ who: 'learner', line: 7, text: question }],
+      lines: [{ takes: 9, faults: [], flat }],
+    });
+  same(told('So web does everything right?'), [
+    'line 7: "So web does everything right?" sounds like a statement: its end does not rise in any of 9 takes. The best one is used. To mend it, word it as a question, "Is it ...?" or "Does it ...?", and do not end it on "right", which is heard as "..., right?"',
+  ]);
+  const [asked] = told('So is node 2 dead?');
+  ok(asked.endsWith('To mend it, use other words'), asked);
+  same(told('So both have to go?', []), []);
 });
 
 test('voice: when the film was read again, what is told goes by its lines of now', () => {

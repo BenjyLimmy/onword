@@ -10,6 +10,7 @@ from unittest import mock
 import numpy as np
 
 import voice
+from questions import rising_ends
 from support import temp_folder
 
 ONE = dict(who="narrator", text="One of them is out.", line=3)
@@ -41,6 +42,7 @@ class SilentSpeaker:
 
 
 def _find_nothing_wrong(takes, _sounds):
+    """Every word is right, and no question rises at its end."""
     return [
         dict(
             audio=audio,
@@ -49,6 +51,7 @@ def _find_nothing_wrong(takes, _sounds):
             mids={},
             open=[],
             said={},
+            rises=[[first, end, 0.0] for first, end in rising_ends(piece["w"])],
             off=0,
             far=0,
             pace=3,
@@ -138,6 +141,15 @@ class FilmsThatChange(unittest.TestCase):
         self.assertEqual(len(result["lines"]), 2)
         self.assertEqual(self.speaker.texts, {ONE["text"], TWO["text"]})
         self.assertIn("line 4: a bracket is missing", printed)
+
+    def test_a_question_that_never_rises_is_told_and_refuses_nothing(self):
+        question = dict(who="learner", text="It is quick. So both have to go?", line=9)
+        code, result, printed = self.make(self.again(ONE, question))
+        self.assertEqual(code, 0)
+        line = result["lines"][1]
+        self.assertEqual([line["faults"], line["flat"]], [[], ["So both have to go?"]])
+        self.assertEqual([line["takes"], result["lines"][0]["flat"]], [9, []])
+        self.assertIn("its question does not rise at the end", printed)
 
     def test_a_line_that_was_spoken_before_is_not_spoken_again(self):
         self.make(self.again(ONE, THREE))

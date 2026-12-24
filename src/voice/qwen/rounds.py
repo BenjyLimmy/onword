@@ -2,10 +2,11 @@
 
 import json
 
+from melody import flat
 from store import ROWS, read_sound, save_json, save_sound, take_key, verdict_key
-from takes import AGAIN, REST, piece, sentences
+from takes import AGAIN, ASKING, REST, piece, sentences
 
-KEPT = ("faults", "words", "mids", "open", "said", "off", "far")
+KEPT = ("faults", "words", "mids", "open", "said", "rises", "off", "far")
 OVER = {"over": True, "faults": [[None, None, "another take is nearer"]]}
 
 
@@ -23,6 +24,8 @@ def takes_to_speak(store, need):
         for take in need:
             if len(rows) % ROWS == 0:
                 return rows, count
+            if take["seed"] in ASKING:
+                continue
             if seed >= REST[0] and len(sentences(take["w"])) > 1:
                 continue
             more = piece(take, take["a"], take["b"], seed)
@@ -63,9 +66,15 @@ def keep_verdicts(store, need, verdicts):
         kept = {name: verdict[name] for name in KEPT}
         measured = dict(pace=round(verdict["pace"], 2), pitch=round(verdict["pitch"]))
         save_json(file, dict(kept, over=False, **measured))
-        for _, word, why in verdict["faults"] or _far_fault(verdict["far"]):
+        for _, word, why in verdict["faults"] or _far_fault(verdict["far"]) or _flat_fault(verdict):
             wrong.setdefault(id(take["line"]), {}).setdefault(word, why)
     return wrong
+
+
+def _flat_fault(verdict):
+    if not flat(verdict["rises"]):
+        return []
+    return [(0, None, "right, but its question does not rise at the end")]
 
 
 def _far_fault(far):

@@ -36,9 +36,10 @@ lines.json
             waiting "voice" ends when a newer job for the same film comes, and leaves it its place
 
 out.json
-  lines     [{ wav, duration, words: [[from, to], ...], faults, takes } or null, ...]
+  lines     [{ wav, duration, words: [[from, to], ...], faults, takes, flat } or null, ...]
             times from the start of the wav; faults: [[word, what is wrong, in how many takes]],
-            only when every take of a sentence was refused, then this is the best of them
+            only when every take of a sentence was refused, then this is the best of them; flat:
+            questions that sound like a statement in every right take, which refuses nothing
   guessed   [{ word, say, why }]       words that no list knows
   ways      [{ word, lines, heard }]   names said in two ways
   spoken    seconds of sound; rounds; waited: seconds for other films
@@ -55,7 +56,8 @@ in the cache. 4: nothing was spoken, a newer job for this film has taken the pla
 A line is spoken in one breath, so a changed line changes no other. When its first take is wrong, or
 far from the usual pitch, two more are spoken and the right one nearest to the usual voice is used;
 only when all three are wrong is the line joined from sentences, and only what no take has right is
-spoken again. One model in memory at a time; the process ends itself before it grows too large."""
+spoken again. A question that expects yes or no, or has no question word, has to rise at its end:
+when it does not, eight more takes are spoken and the nearest one that rises is used. One model in memory at a time; the process ends itself before it grows too large."""
 
 import argparse
 import json
@@ -218,7 +220,11 @@ class Session:
                 tell(f"  {_label(line)}{'again':11}{'; '.join(told[:2])}")
                 continue
             self.told.add(i)
-            how = "not right" if any(part.faults for part in parts) else "good"
+            how = "good"
+            if any(part.flat for part in parts):
+                how = "flat"
+            if any(part.faults for part in parts):
+                how = "not right"
             tell(f"  {_label(line)}{how:11}{_short(line['text'])}")
 
 

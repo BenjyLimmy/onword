@@ -2,22 +2,29 @@
 
 from typing import NamedTuple
 
+from melody import flat
+
 # The takes of the same words, asked for in these groups: of the first group with a right one the
 # take nearest to the usual voice is used.
 FIRST = (1,)
 AGAIN = (2, 3)
 REST = (4, 5, 6, 7, 8)
+# For a question whose end does not rise in the take that would be used: a take that rises is used
+# instead. Eight, because so many are spoken at once in the time of one. See clips.clip_for.
+ASKING = (9, 10, 11, 12, 13, 14, 15, 16)
 SHORT = 3  # so few words get a run-up
 
 
 class Part(NamedTuple):
-    """Words `first` to `end` of a take, as a part of a line; `faults` when no take was right."""
+    """Words `first` to `end` of a take, as a part of a line; `faults` when no take was right,
+    `flat` when a question in it sounds like a statement in every take that was."""
 
     verdict: dict | None
     first: int
     end: int
     faults: list
     takes: int
+    flat: list = []  # [(from, to)] in the words of the take
 
 
 def ends_sentence(word):
@@ -89,7 +96,8 @@ def solve(script_line, a, b, known, need):
     goes into `need`.
 
     A line in one breath sounds best, so it is tried three times before it is put together from
-    sentences. A first take that is right but far from the usual pitch competes with the next two.
+    sentences. A first take that is right but far from the usual pitch competes with the next two,
+    and one with a question that does not rise at its end with those of ASKING.
     """
     all_words = script_line["line"]["w"]
     words = all_words[a:b]
@@ -100,18 +108,29 @@ def solve(script_line, a, b, known, need):
     else:
         groups = (FIRST, AGAIN, REST) if is_one else (FIRST, AGAIN)
     tried = []
-    for group in groups:
+
+    def try_all(group):
+        """Adds the verdicts of these takes to `tried`. False: some are still missing."""
         asked = [piece(script_line, a, b, seed, group) for seed in group]
         verdicts = [known(take) for take in asked]
         missing = [take for take, verdict in zip(asked, verdicts) if verdict is None]
-        if missing:
-            need.extend(missing)
+        need.extend(missing)
+        tried.extend(verdicts)
+        return not missing
+
+    for group in groups:
+        if not try_all(group):
             return []
-        tried += verdicts
-        good = [(n, verdict) for n, verdict in enumerate(tried) if not verdict["faults"]]
-        if good and not (group is FIRST and good[0][1].get("far")):
-            n, best = min(good, key=lambda take: take[1].get("off", 0))
-            return [Part(best, 0, len(words), [], n + 1)]
+        best = _nearest(tried)
+        if best is None or (group is FIRST and tried[best].get("far")):
+            continue
+        if _flat(tried[best]):
+            if not try_all(ASKING):
+                return []
+            best = _nearest(tried)
+        still_flat = _flat(tried[best])
+        count = len(tried) if still_flat else best + 1
+        return [Part(tried[best], 0, len(words), [], count, still_flat)]
     if is_one:
         best = min(tried, key=_harm)
         return [Part(best, 0, len(words), _causes(tried, best), len(tried))]
@@ -122,12 +141,24 @@ def solve(script_line, a, b, known, need):
     return _joined(tried, spans, by_itself)
 
 
+def _flat(verdict, first=0, end=None):
+    return flat(verdict.get("rises", []), first, end)
+
+
+def _nearest(tried):
+    """The place of the take to use: right, its questions rise if they do in any right one, and
+    nearest to the usual voice. None when no take is right."""
+    good = [n for n, verdict in enumerate(tried) if not verdict["faults"]]
+    return min(good, key=lambda n: (len(_flat(tried[n])), tried[n].get("off", 0)), default=None)
+
+
 def _harm(verdict):
     return sum(1 if "pause" in why or "stop" in why else 3 for _, _, why in verdict["faults"])
 
 
 def _joined(tried, spans, by_itself):
-    """As many sentences as possible from one take; those that no take has right, by themselves."""
+    """As many sentences as possible from one take; those that no take has right, and questions that
+    rise in none, by themselves, where that is better."""
     takes = [
         (right_sentences(verdict["faults"], verdict.get("open", []), spans), verdict)
         for verdict in tried
@@ -135,13 +166,19 @@ def _joined(tried, spans, by_itself):
     takes.sort(key=lambda take: (-sum(take[0]), take[1].get("off", 0)))
     out = []
     for i, (first, end) in enumerate(spans):
-        verdict = next((verdict for right, verdict in takes if right[i]), None)
+        right = [verdict for is_right, verdict in takes if is_right[i]]
+        verdict = next((it for it in right if not _flat(it, first, end)), None)
         if verdict is None:
-            out += by_itself(first, end)
-        elif out and out[-1].verdict is verdict and out[-1].end == first:
-            out[-1] = out[-1]._replace(end=end)
+            alone = by_itself(first, end)
+            if not right or not any(part.faults or part.flat for part in alone):
+                out += alone
+                continue
+            verdict = right[0]
+        still_flat = _flat(verdict, first, end)
+        if out and out[-1].verdict is verdict and out[-1].end == first:
+            out[-1] = out[-1]._replace(end=end, flat=out[-1].flat + still_flat)
         else:
-            out.append(Part(verdict, first, end, [], len(tried)))
+            out.append(Part(verdict, first, end, [], len(tried), still_flat))
     return out
 
 

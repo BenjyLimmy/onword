@@ -3,6 +3,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { run, Stop, scratch } from '../system/index.js';
 import { NOTHING_ELSE, readAnswer } from './answer.js';
+import { soundsLikeStatement } from './report.js';
 import { chooseSpeaker } from './speaker.js';
 
 const EXIT = { good: 0, faults: 2, missing: 3, replaced: 4 };
@@ -25,8 +26,10 @@ const runVoice = ([program, words], say) =>
   }));
 
 /**
- * What a line comes back as: { who, text, wav, duration, words: [[from, to]], takes, faults }, or
- * null when it is not spoken yet. A fault is [word, what is wrong, in how many takes].
+ * What a line comes back as: { who, text, wav, duration, words: [[from, to]], takes, faults, flat },
+ * or null when it is not spoken yet. A fault is [word, what is wrong, in how many takes]; flat: the
+ * questions in it that sound like a statement. They refuse nothing, so they are told here, as soon
+ * as every line is there, also when all was spoken before.
  *
  * @param {{ who: string, text: string, line?: number }[]} lines
  * @param {object} [terms] how the film wants words to be said
@@ -60,5 +63,9 @@ export async function speak(lines, terms = {}, options = {}) {
     );
   }
   if (!WRITTEN.includes(ended.code) || !existsSync(files[1])) throw speaker.failure(ended);
-  return readAnswer(files[1], speaker, { lines, terms, isCached });
+  const answer = readAnswer(files[1], speaker, { lines, terms, isCached });
+  if (!answer.lines.includes(null)) {
+    for (const told of soundsLikeStatement(answer)) (say ?? console.log)(told);
+  }
+  return answer;
 }

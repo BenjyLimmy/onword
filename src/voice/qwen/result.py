@@ -42,12 +42,18 @@ def line_result(store, parts):
     else:
         wav, words = _join_parts(store, parts)
     duration = sound_seconds(wav)
+    flat = [
+        " ".join(shown for shown, _, _ in part.verdict["words"][first:end])
+        for part in parts
+        for first, end in part.flat
+    ]
     return dict(
         wav=str(wav),
         duration=round(duration, 4),
         words=[[round(start, 3), round(min(end, duration), 3)] for _, start, end in words],
         faults=[fault for part in parts for fault in part.faults],
         takes=max(part.takes for part in parts),
+        flat=flat,
     )
 
 

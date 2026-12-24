@@ -10,7 +10,9 @@ from cutting import cut, down, settle_times
 from ears import PADDING_S, Ear, WordEar
 from machine import free_memory, timed
 from matching import readable, same_word
+from melody import flat, rises
 from models import LETTER_EAR, SOUND_EAR
+from questions import rising_ends
 from settings import SAMPLE_RATE, VOICES
 from sound_names import ACCEPTED, rough
 from takes import right_sentences, sentences
@@ -117,6 +119,13 @@ class Take:
         voice = self.voice
         self.cut_out = cut(piece, self.raw, self.times)
         self.faults += self.cut_out.faults
+        self.rises = rises(
+            rising_ends(piece["w"]),
+            self.cut_out.audio,
+            self.cut_out.words,
+            self.cut_out.mids,
+            voice["pitch_hz"],
+        )
         count = len(self.cut_out.words)
         seconds = len(self.cut_out.audio) / SAMPLE_RATE
         self.pace = count / len(self.cut_out.audio) * SAMPLE_RATE
@@ -153,8 +162,12 @@ class Take:
         """Takes with the same value are of the same words."""
         return id(self.piece["line"]), self.piece["a"], self.piece["b"]
 
+    def is_flat(self):
+        """A question in it sounds like a statement."""
+        return bool(flat(self.rises))
+
     def rank(self):
-        return bool(self.faults), self.off, self.piece["seed"]
+        return bool(self.faults), self.is_flat(), self.off, self.piece["seed"]
 
     def verdict(self):
         return dict(
@@ -165,6 +178,7 @@ class Take:
             open=self.cut_out.runs_on,
             faults=self.faults,
             said=self.said,
+            rises=self.rises,
             off=self.off,
             far=self.far,
             pace=self.pace,
@@ -262,10 +276,14 @@ def _in_turns(takes):
 
 def _check_words_alone(takes, sounds):
     """Cuts doubtful words out and has them written down, one take of the same words after the other
-    until one is right."""
+    until one is right and its questions rise."""
     ear = None
     for turn in _in_turns(takes):
-        enough = {take.same_words() for take in takes if take.is_checked and not take.faults}
+        enough = {
+            take.same_words()
+            for take in takes
+            if take.is_checked and not take.faults and not take.is_flat()
+        }
         asked = []
         for take in turn:
             if take.same_words() in enough:

@@ -3,7 +3,7 @@
 import unittest
 
 from support import words_in
-from takes import solve
+from takes import ASKING, solve
 
 LINE = "Look here. You find Lou. That is before Nora."
 WORDS = len(LINE.split())
@@ -16,6 +16,9 @@ LOU_RUNS_ON = dict(
 LOOK_IS_WRONG = dict(faults=[(0, "Look", "heard [l ʊ]")])
 LOU_IS_WRONG = dict(faults=[(LOU, "Lou.", "heard [l iː]")])
 FAR_FROM_USUAL = dict(off=2.4, far=4.1)
+
+QUESTION = "So web does everything right?"
+FLAT = dict(rises=[[0, 5, 0.3]], off=0.2)
 
 
 def _script(*texts):
@@ -105,6 +108,64 @@ class LinesJoinedFromSentences(unittest.TestCase):
         wrong = dict(faults=[(0, "Lia.", "x")])
         _, asked = _speak(script, {(with_run_up, seed): wrong for seed in (1, 2, 3)})
         self.assertEqual(asked, [with_run_up] * 3 + ["Lia."] * 5)
+
+
+def _rising(off):
+    return dict(rises=[[0, 5, 7.5]], off=off)
+
+
+class QuestionsThatSoundLikeStatements(unittest.TestCase):
+    def ask(self, verdicts, text=QUESTION):
+        """Speaks a question whose takes get these verdicts, by seed. Returns the only part it is
+        made of, and how many takes were asked for."""
+        by_take = {(text, seed): verdict for seed, verdict in verdicts.items()}
+        [[part]], asked = _speak(_script(text), by_take)
+        return part, len(asked)
+
+    def test_one_that_rises_is_spoken_once(self):
+        part, count = self.ask({1: _rising(0.9)})
+        self.assertEqual([part.verdict["seed"], part.flat, count], [1, [], 1])
+
+    def test_of_the_takes_that_rise_the_one_nearest_to_the_usual_voice_is_used(self):
+        takes = {seed: FLAT for seed in (1, *ASKING)}
+        takes |= {10: _rising(1.8), 12: _rising(0.7), 13: LOOK_IS_WRONG | _rising(0.1)}
+        part, count = self.ask(takes)
+        self.assertEqual([part.verdict["seed"], part.flat], [12, []])
+        self.assertEqual(count, 1 + len(ASKING))
+
+    def test_when_none_rises_the_nearest_right_one_is_used_and_told(self):
+        takes = {seed: dict(FLAT, off=1.5) for seed in (1, *ASKING)} | {14: FLAT}
+        part, _ = self.ask(takes)
+        self.assertEqual([part.verdict["seed"], part.faults, part.flat], [14, [], [(0, 5)]])
+        self.assertEqual(part.takes, 1 + len(ASKING))
+
+    def test_when_every_other_take_is_wrong_the_flat_one_is_used(self):
+        part, _ = self.ask({1: FLAT} | {seed: LOOK_IS_WRONG for seed in ASKING})
+        self.assertEqual([part.verdict["seed"], part.faults, part.flat], [1, [], [(0, 5)]])
+
+    def test_a_take_that_competes_already_spares_the_others(self):
+        far_and_flat = FLAT | FAR_FROM_USUAL
+        part, count = self.ask({1: far_and_flat, 2: _rising(1.2), 3: FLAT})
+        self.assertEqual([part.verdict["seed"], count], [2, 3])
+
+    def test_one_whose_pitch_cannot_be_measured_is_left_as_it_is(self):
+        part, count = self.ask({1: dict(rises=[[0, 5, None]])})
+        self.assertEqual([part.flat, count], [[], 1])
+
+    def test_in_a_line_that_is_joined_it_is_taken_from_a_take_in_which_it_rises(self):
+        text = "Is it Lou? You find Lou."
+        runs_on = [(5, "Lou.", "heard [l iː]")]
+        flat, rising = [[0, 3, 0.1]], [[0, 3, 6.0]]
+        takes = {
+            1: dict(faults=runs_on, rises=flat, off=0.1),
+            2: dict(faults=runs_on, rises=rising, off=0.9),
+            3: dict(faults=[(0, "Is", "heard [ɪ]")], rises=flat, off=0.5),
+        }
+        by_take = {(text, seed): verdict for seed, verdict in takes.items()}
+        [parts], asked = _speak(_script(text), by_take)
+        used = [(part.verdict["seed"], part.first, part.end, part.flat) for part in parts]
+        self.assertEqual(used, [(2, 0, 3, []), (3, 3, 6, [])])
+        self.assertEqual(asked, [text] * 3)
 
 
 class SentencesThatNoTakeHasRight(unittest.TestCase):

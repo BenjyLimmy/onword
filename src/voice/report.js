@@ -76,6 +76,24 @@ function wordProblem(name, why, often, terms, text) {
   };
 }
 
+const BEGINS_WITH_ITS_VERB =
+  /^((so|and|but|then|now) )*(is|are|was|were|am|do|does|did|has|have|had|can|could|will|would|shall|should|may|might|must)(n['’]t)? /i;
+
+/** Questions whose end rises in no take, each as one line. They refuse nothing, but other words help. */
+export function soundsLikeStatement({ lines, script }) {
+  return lines.flatMap(({ flat, takes }, i) =>
+    flat.map((question) => {
+      const words = BEGINS_WITH_ITS_VERB.test(question)
+        ? 'use other words'
+        : 'word it as a question, "Is it ...?" or "Does it ...?"';
+      const nod = /\bright\W*$/i.test(question)
+        ? ', and do not end it on "right", which is heard as "..., right?"'
+        : '';
+      return `line ${script[i].line}: "${question}" sounds like a statement: its end does not rise in any of ${takes} takes. The best one is used. To mend it, ${words}${nod}`;
+    }),
+  );
+}
+
 function twoWaysProblem({ word, lines: [first, second], heard }, script) {
   return {
     line: script[first].line,
