@@ -1,11 +1,11 @@
 // make that is stopped half way leaves nothing behind.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { gone } from '../../src/system/processes.js';
 import { ok, same } from '../support/assert.js';
-import { filesUnder, onword, SMALL_FILM } from '../support/command.js';
+import { filesUnder, leftUnder, onword, SMALL_FILM } from '../support/command.js';
 import { withTempFolder } from '../support/temp-folder.js';
 
 /** A file that is being written has the pid of its process before its name. */
@@ -37,7 +37,7 @@ for (const [signal, exitCode] of [
       ok(gone(pid), 'it still runs');
       ok(!existsSync(mp4), 'an mp4 is there');
       same(filesUnder(cache).filter(isHalf), [], 'half files:');
-      same(readdirSync(path.join(cache, 'runs')), [], 'scratch:');
+      same(leftUnder(path.join(cache, 'runs')), [], 'scratch:');
       const { stdout } = spawnSync('pgrep', ['-f', cache], { encoding: 'utf8' });
       same(stdout, '', 'processes of it still run:');
     }));

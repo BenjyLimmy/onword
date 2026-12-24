@@ -50,6 +50,10 @@ export const recordOf = (cache) =>
 export const filesUnder = (folder) =>
   existsSync(folder) ? readdirSync(folder, { recursive: true }).map(String).sort() : [];
 
+/** What tells best what was left behind: the files, and the folders with nothing in them. */
+export const leftUnder = (folder) =>
+  filesUnder(folder).filter((name, _, all) => !all.some((other) => other.startsWith(`${name}/`)));
+
 /** Waits for something to become true, however slow the machine is. */
 export async function until(isTrue, what) {
   for (let waited = 0; !isTrue(); waited += 20) {
