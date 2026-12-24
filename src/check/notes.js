@@ -1,0 +1,149 @@
+// What the author has to judge: `check` tells it and does not refuse the film for it.
+import { isNamed, names } from '../film/index.js';
+import { called, lineOf } from '../problems.js';
+import { story } from './story.js';
+import { standsIn } from './where.js';
+
+const WORKS_S = 6; // a part goes on working so long while nothing has to do with it
+
+/** How much of a ruler has passed at t, from 0 to 1, or null. */
+const passedOn = (film, ruler, t) =>
+  film.at(t, () => {
+    const { now, from, to } = ruler.read();
+    return typeof now === 'number' ? (now - from) / (to - from) : null;
+  });
+
+/** Whether time passes on this ruler, at the same word, while the message is on its way. */
+function runsDuring(film, ruler, { t, d, cue }) {
+  const isMoved = film.events.some(
+    (e) =>
+      e.cue === cue &&
+      ['value', 'change'].includes(e.kind) &&
+      (e.node === ruler || !e.node) &&
+      e.t < t + d - 0.05 &&
+      e.t + e.d > t + 0.05,
+  );
+  if (!isMoved || film.at(t + d / 2, () => film.presence(ruler)) < 0.5) return false;
+  const from = passedOn(film, ruler, t);
+  return from !== null && Math.abs(passedOn(film, ruler, t + d) - from) > 0.01;
+}
+
+/** A message that seems to need all the time that passes on a ruler while it is on its way. */
+export function messagesOnTheClock(film) {
+  const list = [];
+  const rulers = film.nodes.filter((n) => n.def.name === 'ruler' && n.homes.length);
+  const messages = film.events.filter(
+    (e) => e.kind === 'journey' && e.cue && e.d > 0.1 && e.node && e.node.def.name !== 'ruler',
+  );
+  for (const message of messages) {
+    const { source: line, word } = message.cue;
+    if (!rulers.some((ruler) => runsDuring(film, ruler, message))) continue;
+    if (list.some((note) => note.line === line && note.word === word)) continue;
+    list.push({
+      line,
+      word,
+      t: message.t,
+      text: `at "${word}" time passes on the ruler while a message is on its way, as if it took so long; if it does not, move the clock at an earlier word`,
+    });
+  }
+  return list;
+}
+
+/** A question at which nothing changes and nothing is ringed, however short it is. */
+export function questionsWithoutSign(film) {
+  const rows = story(film);
+  const list = [];
+  for (const line of film.lines.slice(1)) {
+    if (line.who !== 'learner') continue;
+    const own = rows.filter((r) => r.line === line);
+    const hasSign = own.some((r) => r.told || r.pointers.length || r.running);
+    const isTold = rows.still.some((s) => s.over && s.rows.some((r) => own.includes(r)));
+    if (!own.length || hasSign || isTold) continue;
+    list.push({
+      line: line.line,
+      t: own[0].start,
+      text: `nothing changes and nothing is ringed while the learner asks "${own.map((r) => r.text).join(' ')}": let what the question is about change, or ring it with x.mark() at its word`,
+    });
+  }
+  return list;
+}
+
+/** The stretches in which a node is shown at work: [from, until][]. */
+function workOf(film, node) {
+  const { first, keys } = node.tracks.state;
+  const states = [{ t: node.homes[0].t, to: first }, ...keys];
+  return states.flatMap(({ t, to }, i) => {
+    if (to !== 'busy' || states[i - 1]?.to === 'busy') return [];
+    const next = states.slice(i + 1).find((state) => state.to !== 'busy');
+    const gone = node.gone > t ? node.gone : Infinity;
+    return [[t, Math.min(film.duration, gone, next?.t ?? Infinity)]];
+  });
+}
+
+/** When the last thing between two times is over that has to do with the node: a change, a mark or its name. */
+function lastAbout(film, node, words, [from, until]) {
+  const isAbout = (other, t) =>
+    standsIn(other, node, t) ||
+    (other.ends ?? other.stops ?? []).some(
+      (end) => standsIn(end, node, t) || standsIn(node, end, t),
+    );
+  const changes = film.events
+    .filter((e) => e.node && e.t < until && e.t + e.d > from && isAbout(e.node, e.t))
+    .map((e) => e.t + e.d);
+  const marks = film.marks
+    .filter((m) => m.from < until && m.until > from && standsIn(m.target, node, m.from))
+    .map((m) => m.until);
+  const spoken = words
+    .filter(
+      (w) => w.end > from && w.start < until && names(node).some((name) => isNamed(name, w.text)),
+    )
+    .map((w) => w.end);
+  return Math.max(from, ...changes, ...marks, ...spoken);
+}
+
+/** A part that is still at work long after the last thing that had to do with it. */
+export function stillAtWork(film) {
+  const words = film.lines.flatMap((line) => (line.who === 'narrator' ? line.words : []));
+  const workers = film.nodes.filter((n) => n.homes.length && n.tracks.state);
+  return workers.flatMap((node) =>
+    workOf(film, node).flatMap(([from, until]) => {
+      const t = lastAbout(film, node, words, [from, until]);
+      if (until - t <= WORKS_S) return [];
+      const text = `${called(node, film)} stays busy until ${until.toFixed(1)} s, and nothing has to do with it any more: still at work? if not, take the sign away with .set({ state: null })`;
+      return [{ line: lineOf(node.site), t, text }];
+    }),
+  );
+}
+
+/** The words from a cue to the next pause. */
+function wordsAfter({ words }, cue) {
+  const from = words.findIndex((w) => w.end > cue.at);
+  const to = words.findIndex((w, i) => i >= from && /[,.:;?!]$/.test(w.text));
+  return words.slice(from, to + 1);
+}
+
+/** A number that is still where it begins when the words at which it was to change are over. */
+export function lateNumbers(film) {
+  const list = [];
+  for (const { t, d, cue, node } of film.events) {
+    if (!cue || !(d > 0.5) || node?.def.name !== 'number' || t - cue.at < 0.5) continue;
+    if (film.at(t - 0.05, () => film.presence(node)) < 0.5) continue;
+    const said = wordsAfter(film.lines[cue.line], cue);
+    if (!said.length || said.at(-1).end >= t + 0.3) continue;
+    const before = film.at(t - 0.05, () => node.read()[node.def.main ?? 'value']);
+    list.push({
+      line: cue.source,
+      t,
+      text: `${called(node, film)} only begins to change when "${said.map((w) => w.text).join(' ')}" is over, and stands at ${before} until then: add it at an earlier word, or let it begin at the first number that is meant`,
+    });
+  }
+  return list;
+}
+
+export const notes = (film) =>
+  [
+    ...messagesOnTheClock(film),
+    ...questionsWithoutSign(film),
+    ...stillAtWork(film),
+    ...lateNumbers(film),
+  ].sort((a, b) => a.t - b.t);

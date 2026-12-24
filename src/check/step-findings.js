@@ -1,0 +1,164 @@
+// What is wrong with the pace from one step to the next.
+import { sendingTimes } from './steps.js';
+import { story } from './story.js';
+import { inSeconds, startOf } from './wording.js';
+
+/** The result of a step has to stand so long before the next one goes somewhere, or before a new picture takes it away. */
+const STANDS_S = 0.3;
+/** What only changes in its place may follow at once, but not begin long before the other is over. */
+const EARLY_S = 0.6;
+const LATE_S = 1; // that a change comes after its word
+const SERIES_S = 1.6; // messages closer together are a series
+
+/** Whether it is said with say.quick: then the haste is wanted. */
+const isQuick = (film, step) => !!(step?.cue && film.lines[step.cue.line].quick);
+
+/** Whether the next step comes before the result of this one can be taken in. */
+function isHurried({ next, rest, talks, moves, shows }) {
+  if (!next) return false;
+  const goesOn = talks && next.talks;
+  const hasToStand = next.moves && !goesOn && (moves || shows || next.picture);
+  return rest < (hasToStand ? STANDS_S : -EARLY_S);
+}
+
+/** Whether other words are said before the change of this word begins. */
+function isLate(film, { cue, t }) {
+  if (!cue || t - cue.at <= LATE_S) return false;
+  return film.lines[cue.line].words.some((w) => w.start > cue.at + 0.3 && w.start < t - 0.1);
+}
+
+/** The sentence in which the word of a step is said, or null. */
+function rowOf(film, { cue, word }) {
+  if (!cue || word === '(end)') return null;
+  return story(film).findLast((r) => r.line.index === cue.line && cue.at >= r.start - 0.2);
+}
+
+/** Where a sentence with several steps can be cut: at the second one. */
+function splitAt(film, [first, ...others]) {
+  const second = others.find(({ cue }) => cue && cue !== first.cue);
+  if (!second) return undefined;
+  const { cue, word } = second;
+  return { line: film.lines[cue.line].line, after: first.cue.at, at: cue.at, word };
+}
+
+/** More than one step that moves something in one sentence: one cause for rests that are too short, changes after their words and long silences. */
+function severalSteps({ film, all, silences, told }, row) {
+  const own = all.filter((step) => step.moves && rowOf(film, step) === row);
+  if (own.length < 2 || row.line.quick) return [];
+  const hurried = own.filter((step) => isHurried(step) && own.includes(step.next));
+  const late = own.filter((step) => isLate(film, step));
+  const silent = silences.filter((gap) => own.includes(gap.main));
+  const facts = [];
+  if (hurried.length) {
+    const [first] = hurried;
+    facts.push(`the result of ${startOf(first)} stands for only ${inSeconds(first.rest)}`);
+  }
+  if (late.length) {
+    const [first] = late;
+    const after = inSeconds(first.t - first.cue.at);
+    facts.push(`what ${startOf(first)} is about comes ${after} after the word`);
+  }
+  if (silent.length) {
+    facts.push(`nobody speaks for ${inSeconds(Math.max(...silent.map((gap) => gap.d)))}`);
+  }
+  if (!facts.length) return [];
+  for (const one of [...hurried, ...late, ...silent]) told.add(one);
+  const kind = hurried.length ? 'stands' : 'steps';
+  return [
+    {
+      kind: silent.length ? 'silence' : kind,
+      line: row.line.line,
+      t: own[0].t,
+      text: `${own.length} steps in one sentence, at ${own.map(startOf).join(', ')}: ${facts.join('; ')}`,
+      fix: 'one sentence for each step that moves something, or let one of them change in its place',
+      much: own.length,
+      split: splitAt(film, own),
+      at: own,
+    },
+  ];
+}
+
+/** A step whose result the next one takes away. */
+function hurriedStep({ film, told }, step) {
+  const { next, rest, line, end } = step;
+  if (!isHurried(step) || told.has(step) || isQuick(film, step) || isQuick(film, next)) return [];
+  const row = rowOf(film, step);
+  const isOneSentence = row && row === rowOf(film, next);
+  const start = startOf(step);
+  const where = line === next.line ? '' : ` (line ${line})`;
+  const then = next.picture ? 'the next picture' : `the step at ${startOf(next)}`;
+  return [
+    {
+      kind: 'stands',
+      line: next.line,
+      t: end,
+      text:
+        rest < -0.05
+          ? `the step at ${startOf(next)} begins ${inSeconds(-rest)} before that of ${start}${where} is over`
+          : `the result of ${start}${where} stands for only ${inSeconds(rest)} before ${then}`,
+      fix: isOneSentence
+        ? 'give the second its own sentence: then a second is left between the two; a quick series on purpose is say.quick`...`'
+        : 'begin the first some words earlier, or say more before the second',
+      much: rest < 0.2 ? 5 : -5,
+      ...(isOneSentence && { split: splitAt(film, [step, next]) }),
+      at: [step, next],
+    },
+  ];
+}
+
+/** What arrives and is moved on by the same function. */
+function movedOn({ film }, step) {
+  const { within, line } = step;
+  if (!within || within.stands >= STANDS_S || isQuick(film, step)) return [];
+  const text = `what arrives at ${startOf(step)} stands for only ${inSeconds(within.stands)} before the parts move`;
+  const fix = 'move the parts at a later word';
+  return [{ kind: 'stands', line, t: within.t, text, fix, at: [step] }];
+}
+
+function seriesOfMessages({ film }, step) {
+  const times = sendingTimes(step);
+  const apart = (times.at(-1) - times[0]) / (times.length - 1);
+  if (times.length < 3 || isQuick(film, step) || apart >= SERIES_S) return [];
+  return [
+    {
+      kind: 'series',
+      line: step.line,
+      t: step.t,
+      text: `${times.length} messages one after the other at ${startOf(step)}, ${inSeconds(apart)} apart: what each of them does cannot be seen`,
+      fix: 'send the first at its own word and say what it does, then the others together: over different links they leave at once; a quick series on purpose is say.quick`...`',
+      much: times.length,
+      at: [step],
+    },
+  ];
+}
+
+function lateStep({ film, told }, step) {
+  const { cue, line, t, word } = step;
+  if (!isLate(film, step) || told.has(step)) return [];
+  const isKnown = film.problems.some(
+    (p) => p.key.startsWith(`waits ${cue.word}|`) && p.line === line,
+  );
+  if (isKnown) return [];
+  return [
+    {
+      kind: 'late',
+      line,
+      t,
+      text: `what ${startOf(step)} is about begins ${inSeconds(t - cue.at)} after the word`,
+      fix: 'give it its own sentence: that waits until the step before it is over',
+      split: { line: film.lines[cue.line].line, word, at: cue.at },
+      at: [step],
+    },
+  ];
+}
+
+export const sentenceFindings = (pace) =>
+  story(pace.film).flatMap((row) => severalSteps(pace, row));
+
+export const stepFindings = (pace) =>
+  pace.all.flatMap((step) => [
+    ...hurriedStep(pace, step),
+    ...movedOn(pace, step),
+    ...seriesOfMessages(pace, step),
+    ...lateStep(pace, step),
+  ]);

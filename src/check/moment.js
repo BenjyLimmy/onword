@@ -1,0 +1,84 @@
+// Everything that is asked of one moment.
+import { called } from '../problems.js';
+import { boundsOf, itemsOf } from './drawn-items.js';
+import { reportCrossedWords, reportOverlaps, reportTextsOnTexts } from './overlap.js';
+import { noteSmallWords, reportLostSize, reportWideWords } from './size.js';
+import { isInMessage, parentAt, partOnStage } from './where.js';
+import { atTime } from './wording.js';
+
+const FRAME = { width: 1920, height: 1080 };
+const MARGIN_PX = 24;
+
+/** What can be seen at t, but for what is on its way in a message: { node, entry, items }[]. */
+function seenAt(film, t) {
+  const list = [];
+  for (const entry of film.drawn(t)) {
+    const { node, op, alpha } = entry;
+    if (alpha < 0.5 || !op || node.def.layout || isInMessage(node, t)) continue;
+    const items = itemsOf(entry).filter((item) => item.alpha >= 0.5);
+    if (items.length) list.push({ node, entry, items });
+  }
+  return list;
+}
+
+const isLoose = (node) => node.def.overlay || node.def.carrier;
+
+/** The box of every part on the stage: [part, box][]. */
+function boxesOf(resting, t) {
+  const parts = new Map();
+  for (const { node, items } of resting) {
+    if (isLoose(node)) continue;
+    const part = partOnStage(node, t);
+    if (parentAt(part, t)?.def.overlay) continue;
+    parts.set(part, [...(parts.get(part) ?? []), ...items]);
+  }
+  return [...parts].map(([part, items]) => [part, boundsOf(items)]);
+}
+
+/** Whether the whole picture is in the frame, not a part of it. */
+const isAtHome = (film, t) =>
+  film.camera.keys.length === 0 || film.at(t, () => film.camera.at(t))[2] === 1;
+
+function reportPastEdge(film, boxes, t) {
+  for (const [node, box] of boxes) {
+    const past = Math.max(
+      MARGIN_PX - box.x0,
+      MARGIN_PX - box.y0,
+      box.x1 - FRAME.width + MARGIN_PX,
+      box.y1 - FRAME.height + MARGIN_PX,
+    );
+    if (past <= 1) continue;
+    film.problem(
+      `${called(node, film)} reaches ${Math.round(past)} px past the edge ${atTime(t)}`,
+      'show fewer things beside it, or split this picture in two',
+      node.site,
+      `edge ${node.id}`,
+    );
+  }
+}
+
+/** @param small collects the words that are too small, over all moments: see noteSmallWords */
+export function checkMoment(film, t, small) {
+  const scale = film.scales?.findLast((s) => s.t <= t)?.k ?? 1;
+  const seen = seenAt(film, t);
+  for (const one of seen) noteSmallWords(film, small, one, t, scale);
+  const resting = seen.filter(({ node }) => !film.moving(node, t));
+  for (const one of resting) {
+    if (['custom', 'box'].includes(one.node.def.name)) reportWideWords(film, one, t);
+  }
+
+  const parts = boxesOf(resting, t);
+  const looseWords = resting
+    .filter(({ node }) => isLoose(node))
+    .flatMap(({ node, items }) =>
+      items.filter((item) => item.kind === 'text').map((item) => ({ ...item, node })),
+    );
+  if (isAtHome(film, t)) {
+    reportPastEdge(film, [...parts, ...looseWords.map((word) => [word.node, word])], t);
+  }
+  const told = reportOverlaps(film, parts, looseWords, t);
+  reportTextsOnTexts(film, seen, t);
+  const entries = resting.map(({ entry }) => entry);
+  reportCrossedWords(film, entries, told, t);
+  for (const [node] of parts) reportLostSize(film, node, t, scale);
+}

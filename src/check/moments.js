@@ -1,0 +1,94 @@
+// The moments of a film that are looked at: by the checks, and on the contact sheet.
+import { story } from './story.js';
+
+const LONG_CHANGE_S = 1.5; // such a change has a frame of its own
+const LONG_STILL_S = 3; // and so has a stretch without one
+const SAME_S = 0.12; // two things sent so close together are one picture
+
+const cueBefore = (film, t) => film.cues.findLast((cue) => cue.t <= t + 0.01) ?? null;
+
+/** Every cue, when its changes are over or just before the next one. */
+function afterCues({ cues }, end) {
+  return cues.map((cue, i) => {
+    const next = cues[i + 1]?.from ?? Infinity;
+    return { t: Math.min(cue.settled + 0.05, next - 0.02, end), cue };
+  });
+}
+
+/** Adds one in every message, and three in a long change. */
+function addMovements(film, list) {
+  const isFar = (t, by) => list.every((m) => Math.abs(m.t - t) > by);
+  const add = (t) => {
+    if (isFar(t, SAME_S)) list.push({ t, cue: cueBefore(film, t), during: true });
+  };
+  for (const e of film.events) {
+    if (e.kind === 'journey' && e.node?.def.overlay) add(e.t + e.d * 0.6);
+  }
+  for (const e of film.events.filter((e) => e.d >= LONG_CHANGE_S && e.kind !== 'show')) {
+    const shares = e.d >= 2 * LONG_CHANGE_S - 0.5 ? [0.22, 0.5, 0.8] : [0.5];
+    for (const share of shares) {
+      const t = e.t + e.d * share;
+      if (isFar(t, 0.3)) add(t);
+    }
+  }
+}
+
+/** The stretches without a change, also those in which nobody speaks: the storyboard does not have these. */
+function stillStretches(film, end) {
+  const { still, busy } = story(film);
+  const list = [...still];
+  let from = 0;
+  for (const [begins, ends] of [...busy, [end, end]]) {
+    const isKnown = list.some((s) => Math.abs(s.from - from) < 0.05);
+    if (begins - from > LONG_STILL_S && !isKnown) list.push({ from, to: begins, speech: 0 });
+    from = Math.max(from, ends);
+  }
+  return list.filter((s) => s.to - s.from > LONG_STILL_S || s.over);
+}
+
+/** Adds one in the middle of each long stretch without a change, unless there is one close to it. */
+function addStills(film, list, end) {
+  for (const { from, to, speech, over } of stillStretches(film, end)) {
+    const middle = (from + to) / 2;
+    const still = { length: to - from, speech, over: !!over };
+    const near = list.find((m) => Math.abs(m.t - middle) <= 1 && m.t > from && m.t < to);
+    if (near) near.still = still;
+    else list.push({ t: middle, cue: cueBefore(film, middle), still });
+  }
+}
+
+/**
+ * The first and the last frame, every cue, every message, the long changes and the long stretches without one.
+ * @returns {{ t, cue, during?, end?, still?: { length, speech, over } }[]}
+ */
+export function moments(film) {
+  const end = film.duration - 0.02;
+  const first = { t: 0, cue: null };
+  const last = { t: end, cue: null, end: true };
+  if (!film.lines.length || film.broken) return [first, last];
+  const list = afterCues(film, end);
+  addMovements(film, list);
+  addStills(film, list, end);
+  return [first, ...list, last]
+    .sort((a, b) => a.t - b.t)
+    .map((m) => ({ ...m, t: Math.round(m.t * 1000) / 1000 }));
+}
+
+/** The moments that show different pictures: of those that look the same the first, with the note of the others. */
+export function sheetFrames(film) {
+  const list = [];
+  let last = '';
+  for (const moment of moments(film)) {
+    const now = JSON.stringify(film.frame(moment.t));
+    const before = list.at(-1);
+    if (before && now === last) {
+      before.still ??= moment.still;
+      before.end ??= moment.end;
+      before.during &&= moment.during;
+    } else {
+      list.push({ ...moment });
+    }
+    last = now;
+  }
+  return list;
+}

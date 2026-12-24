@@ -1,0 +1,171 @@
+// Words that are too small, or too wide for the shape they are written on, and parts that got less room than they asked for.
+import { called } from '../problems.js';
+import { hasLetters, itemsOf } from './drawn-items.js';
+import { isGoingIn, isGrowing, parentAt, partOnStage } from './where.js';
+import { atTime } from './wording.js';
+
+const SMALLEST_PX = 36;
+const KEPT = 0.75; // a size counts as kept when so much of it is left
+
+/** Notes the words of a node that are below the smallest size, for the whole part on the stage: part -> { sizes: word -> px, t, scale }. */
+export function noteSmallWords(film, small, { node, items }, t, scale) {
+  for (const { kind, text, size } of items) {
+    if (kind !== 'text' || size >= SMALLEST_PX - 0.5) continue;
+    if (isGoingIn(film, node, t) || isGrowing(node, t)) continue;
+    const part = partOnStage(node, t);
+    if (!small.has(part)) small.set(part, { sizes: new Map(), t, scale });
+    small.get(part).sizes.set(text, size);
+  }
+}
+
+function reportSmallPicture(film, picture, parts) {
+  const names = [...new Set(parts.map(({ node }) => called(node, film)))].slice(0, 3);
+  const least = Math.min(...parts.map(({ px }) => px));
+  film.problem(
+    `this picture is drawn at ${Math.round(parts[0].scale * 100)} % because it holds so much; words in ${names.join(', ')} are ${least} px high then, below ${SMALLEST_PX}`,
+    'split it into two pictures, or take something out',
+    picture.site,
+    'small picture',
+  );
+}
+
+function reportSmallPart(film, node, { sizes, t }, least) {
+  const [first] = sizes.keys();
+  const who = called(node, film);
+  const what =
+    sizes.size === 1
+      ? `"${first}" in ${who} is`
+      : `${who}: ${sizes.size} words, "${first}" among them, are`;
+  film.problem(
+    `${what} ${least} px high ${atTime(t)}, below ${SMALLEST_PX}`,
+    'show fewer things beside it, so that it gets more room',
+    node.site,
+    `small ${node.id}`,
+  );
+}
+
+/** One message for a part, whatever the number of its words. Where the picture was made small to fit, that picture is the cause and is named instead. */
+export function reportSmallWords(film, small) {
+  const isTooFull = film.problems.some((p) => /than the frame by/.test(p.what));
+  const pictures = new Map();
+  for (const [node, found] of small) {
+    const { sizes, t, scale } = found;
+    const px = Math.round(Math.min(...sizes.values()));
+    const isBigInItself = [...sizes.values()].every((size) => size / scale >= SMALLEST_PX - 0.5);
+    if (scale >= 1 || !isBigInItself) {
+      reportSmallPart(film, node, found, px);
+    } else if (!isTooFull) {
+      const picture = film.pictures.findLast((p) => p.t <= t);
+      pictures.set(picture, [...(pictures.get(picture) ?? []), { node, px, scale }]);
+    }
+  }
+  for (const [picture, parts] of pictures) reportSmallPicture(film, picture, parts);
+}
+
+/** Whether these words of one drawing are where they were a moment before, or stay there a moment longer: not on their way. */
+export const standStill = (film, node, t, words) =>
+  [-0.06, 0.06].some((d) => {
+    const then = film
+      .drawn(t + d)
+      .filter((entry) => entry.node === node)
+      .flatMap(itemsOf);
+    return words.every((word) =>
+      then.some(
+        (x) => x.text === word.text && Math.abs(x.x0 - word.x0) + Math.abs(x.y0 - word.y0) < 0.5,
+      ),
+    );
+  });
+
+const huesOf = (item) => String(item?.fill ?? '').split('.')[0];
+
+/** How far a text sticks out of the ground it is written on, in px. Several shapes of one colour side by side are one ground. */
+function pastGround(text, below) {
+  const middle = (text.y0 + text.y1) / 2;
+  const under = (x) =>
+    below.findLast(
+      ({ kind, fill, x0, x1, y0, y1 }) =>
+        kind === 'rect' && fill && x0 <= x && x1 >= x && y0 <= middle && y1 >= middle,
+    );
+  const ground = under((text.x0 + text.x1) / 2);
+  if (!ground) return 0;
+  const isOff = [text.x0 + 4, text.x1 - 4].some((x) => huesOf(under(x)) !== huesOf(ground));
+  return isOff ? Math.max(ground.x0 - text.x0, text.x1 - ground.x1) : 0;
+}
+
+/** Words that stick out of the shape they are written on. */
+export function reportWideWords(film, { node, items }, t) {
+  for (const [i, item] of items.entries()) {
+    if (item.kind !== 'text' || !hasLetters(item.text)) continue;
+    const past = pastGround(item, items.slice(0, i));
+    if (past <= 4 || !standStill(film, node, t, [item])) continue;
+    film.problem(
+      `"${item.text}" in ${called(node, film)} is ${Math.round(past)} px wider than the shape it is written on ${atTime(t)}`,
+      node.def.name === 'box'
+        ? 'write fewer words, or give the box more room'
+        : 'make the shape wider, or write the words smaller or in two lines',
+      node.site,
+      `wide ${node.id} ${item.text}`,
+    );
+  }
+}
+
+const AXES = [
+  { at: 'x', length: 'w', flow: 'row', name: 'width', large: 'wide' },
+  { at: 'y', length: 'h', flow: 'col', name: 'height', large: 'high' },
+];
+
+/** The parts beside it, or beside what it stands in, along an axis: [part, px][], the longest first. */
+function besideIt(film, node, t, { length, flow }) {
+  const list = [];
+  let inner = node;
+  for (let up = parentAt(node, t); up; up = parentAt(up, t)) {
+    if (up.def.name === flow || (up.stacked && flow === 'col')) {
+      for (const part of up.members.target(t)) {
+        if (part === inner) continue;
+        const place = film.at(t, () => film.place(part));
+        list.push([part, place[length] * place.k]);
+      }
+    }
+    inner = up;
+  }
+  return list.sort((a, b) => b[1] - a[1]);
+}
+
+/** The axis on which there is less room for one cell more, and that room in px. */
+function shortAxis(own, cells, cell) {
+  const [across, down] = AXES.map(({ at, length }) => {
+    const starts = cells.map((c) => c[at]);
+    return own[length] * own.k - Math.max(...starts) + Math.min(...starts) - cell;
+  });
+  return across <= down ? { axis: AXES[0], spare: across } : { axis: AXES[1], spare: down };
+}
+
+/** A size that was asked for by name and could not be kept, by far: which way the room is short, and who takes it. */
+export function reportLostSize(film, node, t, scale) {
+  const { named } = node.def;
+  if (!named) return;
+  const size = node.tracks.size.target();
+  const wanted = named[size] * scale;
+  const cells = node.members.target(t);
+  if (!wanted || !cells.length) return;
+  if (cells.length > node.members.first.length) return; // a crowd that came later shares what there is
+  const placeOf = (n) => film.at(t, () => film.place(n));
+  const own = placeOf(node);
+  const places = cells.map(placeOf);
+  const cell = places[0].w * places[0].k;
+  if (cell > wanted * KEPT) return;
+  const { axis, spare } = shortAxis(own, places, cell);
+  if (spare > cell) return; // it is as small as another heap beside it, which is told
+
+  const others = besideIt(film, node, t, axis).slice(0, 3);
+  const cause = others.length
+    ? `the ${axis.name} is taken by ${others.map(([part, px]) => `${called(part, film)} ${Math.round(px)} px`).join(', ')}: put less beside it`
+    : `the frame is not ${axis.large} enough for it`;
+  const smaller = Object.keys(named).findLast((name) => named[name] * scale * 0.9 <= cell);
+  film.problem(
+    `${called(node, film)} asks for size '${size}', which is ${Math.round(wanted)} px a cell, and gets ${Math.round(cell)} px ${atTime(t)}`,
+    `${cause}, change its columns${smaller ? `, or ask for size '${smaller}'` : ', or show fewer cells'}`,
+    node.site,
+    `squeezed ${node.id}`,
+  );
+}
