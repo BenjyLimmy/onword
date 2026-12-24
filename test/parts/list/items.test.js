@@ -5,6 +5,7 @@ import { near, ok, same } from '../../support/assert.js';
 import { build, problemsOf } from '../../support/build.js';
 import { FILLER, orderDown } from '../../support/lists.js';
 import {
+  bottom,
   clearWordsAt,
   middleX,
   momentsBetween,
@@ -270,4 +271,25 @@ test('list: an option that push() does not know is told', () => {
     say`one ${() => items.push('b', { colour: 'good' })}two`;
   });
   expectAmong(toldBy(film), /colour/);
+});
+
+test('list: lists beside each other begin at one height, also the one that will grow, and stacks end at one', () => {
+  const placesOf = (options, end) => {
+    let lists;
+    const film = build(() => {
+      lists = [['3', '5'], ['7', '8'], ['2']].map((items) => list(items, { index: 1, ...options }));
+      show(row(...lists));
+      say`One two ${() => lists[1].push('9')}three four.`;
+    });
+    return [0.1, film.duration].map((t) => lists.map((one) => end(placeAt(film, one.at(1), t))));
+  };
+
+  for (const now of placesOf({}, (place) => place.y)) {
+    near(now[1], now[0], 0.5);
+    near(now[2], now[0], 0.5);
+  }
+  for (const now of placesOf({ up: true }, bottom)) {
+    near(now[1], now[0], 0.5);
+    near(now[2], now[0], 0.5);
+  }
 });

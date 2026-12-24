@@ -29,16 +29,42 @@ export function keepShape(kid, w, h) {
 
 /** Boxes of one size that stand in a row are cards, and so is a frame that is folded: all as high as the highest. */
 export function asCards(kids) {
-  const bodyHeight = (kid) =>
-    kid.h - kid.node.naturalSize.pad.top - kid.node.naturalSize.pad.bottom;
   return kids.map((kid) => {
     const size = cardSize(kid);
     if (size === null) return kid;
-    const { pad } = kid.node.naturalSize;
-    const bodies = kids.filter((k) => cardSize(k) === size).map(bodyHeight);
-    const h = Math.max(...bodies) + pad.top + pad.bottom;
-    return h === kid.h ? kid : { ...kid, h, min: [kid.min[0], h], max: [kid.max[0], h] };
+    return asHighAs(
+      kids.filter((k) => cardSize(k) === size),
+      kid,
+    );
   });
+}
+
+/**
+ * Lists beside each other begin at one height, or as stacks end at one: each gets the room of the
+ * longest, also that for what is still to come.
+ */
+export function levelLists(kids) {
+  const kindOf = ({ all, node: { def, tracks } }) =>
+    all || def.name !== 'list' || tracks.across.target()
+      ? null
+      : `${tracks.size.target()} ${tracks.up.target()}`;
+  return kids.map((kid) => {
+    const kind = kindOf(kid);
+    const alike = kind ? kids.filter((k) => kindOf(k) === kind) : [];
+    return alike.length > 1 ? asHighAs(alike, kid) : kid;
+  });
+}
+
+const bodyHeight = (kid) => {
+  const { pad } = kid.node.naturalSize;
+  return kid.h - pad.top - pad.bottom;
+};
+
+/** A kid with the height of the highest of these, not counting labels. */
+function asHighAs(kids, kid) {
+  const { pad } = kid.node.naturalSize;
+  const h = Math.max(...kids.map(bodyHeight)) + pad.top + pad.bottom;
+  return h === kid.h ? kid : { ...kid, h, min: [kid.min[0], h], max: [kid.max[0], h] };
 }
 
 /** The size by which a thing is a card, or null. */

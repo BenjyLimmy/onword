@@ -7,6 +7,7 @@ import {
   asCards,
   bodyMargins,
   keepShape,
+  levelLists,
   middleAcross,
   UNSEEN_PX,
 } from './aligned.js';
@@ -39,7 +40,7 @@ function flow(name, axis, doc, example) {
 
 /** The kids as cards and as a grid, and where the middle of each lies across the flow. */
 function alignKids(s, axis) {
-  const grid = alignedGrid(axis ? s.kids : asCards(s.kids), axis, s.lined);
+  const grid = alignedGrid(axis ? s.kids : levelLists(asCards(s.kids)), axis, s.lined);
   const { kids } = grid;
   const middleOf = (i, size) => {
     if (!grid.isMember(i)) return middleAcross(kids[i], 1 - axis, size);

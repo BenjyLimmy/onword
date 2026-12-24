@@ -184,6 +184,7 @@ test('check: an item that flies over the words of another list is named, one tha
       const lists = ['a', 'b', 'c'].map((name) =>
         list([`${name} first`, `${name} second`, `${name} third`]),
       );
+      lists[1].push('b fourth'); // stands as high as the place that comes in the third list
       show(row(...lists));
       say`One ${() => move(...lists)}two three four five six seven eight.`;
     });
