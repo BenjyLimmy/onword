@@ -10,7 +10,10 @@ export const leaving = {
       this.problem(`${x.title} is not in the picture`, 'take this remove out, or show it first');
       return x;
     }
-    for (const n of x.nodes ?? [x]) this.leave(n);
+    for (const n of x.nodes ?? [x]) {
+      if (isPaintedByWhole(n)) tellItStays(this, n);
+      else this.leave(n);
+    }
     return x;
   },
 
@@ -55,3 +58,15 @@ export const leaving = {
     this.events.push({ t, d: LAST.leave, node: x, kind: 'leave', passing: true });
   },
 };
+
+/** Words of a text, a piece of code, a place in a drawing: nothing of it is a picture of its own. */
+const isPaintedByWhole = ({ def }) => !!(def.pointsOnly || def.drawnByWhole);
+
+function tellItStays(film, piece) {
+  const { whole, def } = piece;
+  const paler = def.pointsOnly ? '' : ', or let the piece go pale: .out()'; // words have no look of their own
+  film.problem(
+    `${piece.title} is drawn by ${whole.title} and cannot leave it alone`,
+    `change what the whole ${whole.def.name} says or shows with .to()${paler}`,
+  );
+}

@@ -9,6 +9,7 @@ import { clamp, LAST, part, rig, Swap, smooth } from '../../part/index.js';
  * while its part is quiet under a focus.
  */
 export const stretch = part('stretch', {
+  drawnByWhole: true,
   args: ['text'],
   main: 'text',
   enters: 0,

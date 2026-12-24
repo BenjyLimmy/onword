@@ -230,6 +230,16 @@ function untriedVerbs(name, { verbs = {}, options = {}, inner = [] }) {
   return [...without, ...withOption];
 }
 
+for (const [name, [make]] of Object.entries({ ...PIECES, ...MORE_PIECES })) {
+  test(`silent calls: what every part can do is seen or told at a piece: ${name}`, () => {
+    const { wrong, try: attempt } = trial();
+    for (const [verb, [call]] of Object.entries(COMMON_VERBS)) {
+      tryVerb({ part: name, verb, make: () => ({ x: make() }), call, attempt });
+    }
+    same(wrong, []);
+  });
+}
+
 test('silent calls: no part, option or verb is missing in the lists above', () => {
   const missing = Object.entries(onword)
     .filter(([, x]) => x?.def?.doc)

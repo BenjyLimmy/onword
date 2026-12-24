@@ -82,6 +82,7 @@ Every function gets `(pen, s)`; `this` is the part. Coordinates are px of the pa
   - `untilShown: ['direction']`: options that may still be changed before the part is in the picture.
   - `instead: { at: '.moveTo(x, y)' }`: the verb to write in the place of an option that cannot be set.
   - `pointsOnly: 'it is a place to point at: .mark(), focus()'`: a piece without a look of its own; this sentence is told when somebody sets one.
+  - `drawnByWhole: true`: a piece that your part paints itself, as code paints its words; `remove(piece)` is then refused.
   - `ownGhost: true`: `draw` shows `s.ghost` itself, so its pieces do not go pale a second time.
 - `reads()`: how many words must be read when it enters or its `main` changes; the next line waits for them.
 - `get: { slope(s, up) }`: a number others may read, `line.slope`, also at every frame.

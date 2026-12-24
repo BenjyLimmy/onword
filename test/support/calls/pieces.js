@@ -2,7 +2,7 @@
 import * as o from 'onword';
 import { onAxes, when } from './samples.js';
 
-const { show, say, add, row, value } = o;
+const { show, say, add, value } = o;
 
 export const PIECES = {
   'axes.curve': [

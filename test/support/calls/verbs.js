@@ -2,7 +2,7 @@
 import * as o from 'onword';
 import { beside, GIVEN, untried, when } from './samples.js';
 
-const { add, box, row } = o;
+const { box } = o;
 
 /** What every part has. */
 export const COMMON_VERBS = {
