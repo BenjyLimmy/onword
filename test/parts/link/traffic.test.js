@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { all, box, link, number, row, say, show } from 'onword';
 import { near, ok, same } from '../../support/assert.js';
 import { build, everyProblem, problemsOf, refusalsOf } from '../../support/build.js';
-import { cueAt, drawnFor, placeAt, right, wordsAt } from '../../support/probe.js';
+import { cueAt, drawnFor, journeyOf, placeAt, right, wordsAt } from '../../support/probe.js';
 
 const LINE = 'three four five six seven eight nine ten eleven twelve thirteen.'; // 4.4 s
 
@@ -91,6 +91,31 @@ test('traffic: at a part that is gone all that wait get lost, and so are those t
     [0, 0],
   );
   ok(marksAt(made, made.film.duration - 1).length > 2, 'nobody comes any more');
+});
+
+test('traffic: at a part that is struck all that wait stand as long as the blow, and go with it', () => {
+  let web;
+  let requests;
+  let kill;
+  const film = build(() => {
+    const [clients, kubelet] = [box('clients'), box('kubelet')];
+    web = box('web');
+    requests = link(clients, web);
+    const tells = link(kubelet, web);
+    show(row(clients, web, kubelet), requests, tells);
+    requests.flow(2, { served: 0.5 });
+    say`One two three four five six seven eight nine ten eleven twelve thirteen ${() => {
+      kill = tells.send('kill');
+      web.set({ state: 'ghost' });
+    }}fourteen fifteen sixteen seventeen eighteen.`;
+  });
+  const [, lands] = journeyOf(kill);
+  const waiting = (t) => film.at(t, () => requests.waiting);
+  ok(waiting(lands - 0.02) >= 3, `${waiting(lands - 0.02)} wait`);
+  same(waiting(lands + 0.02), 0);
+  const seen = (u) => marksAt({ film, asks: requests }, lands + u).length;
+  ok(seen(0.4) >= 3, 'they are gone before the blow is over');
+  ok(seen(0.8) <= 2, `${seen(0.8)} are left`);
 });
 
 test('traffic: at a cut line they get lost before the gap, and go on once it is mended', () => {

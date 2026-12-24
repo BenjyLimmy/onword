@@ -4,6 +4,7 @@
 
 import { clamp, mix, rig, smooth } from '../../part/index.js';
 import { Track } from '../../time/index.js';
+import { STRUCK_S } from '../shared/contact.js';
 import { CLEAR, lengthOf } from '../shared/way-geometry.js';
 
 /**
@@ -103,13 +104,20 @@ function workDone(served, t) {
   return at + left / rate;
 }
 
-const isGone = (node, t) => (node.tracks.out?.at(t) ?? 0) > 0.5;
+/** It is out, or only an outline is left of it. */
+const isGone = ({ tracks: { out, state } }, t) =>
+  (out?.at(t) ?? 0) > 0.5 || state?.target(t) === 'ghost';
 
-/** The first moment between two at which a part is out, or null. */
+/** The first moment between two at which a part is gone, or null. */
 function goneBetween(node, from, to) {
   if (isGone(node, from)) return from;
-  const key = node.tracks.out?.keys.find((k) => k.to && k.t > from && k.t <= to);
-  return key ? key.t : null;
+  const { out, state } = node.tracks;
+  const goes = [
+    ...(out?.keys.filter((k) => k.to) ?? []),
+    ...(state?.keys.filter((k) => k.to === 'ghost') ?? []),
+  ];
+  const moments = goes.map(({ t }) => t).filter((t) => t > from && t <= to);
+  return moments.length ? Math.min(...moments) : null;
 }
 
 /** When the film is over, or how far it is written down. */
@@ -278,7 +286,10 @@ export function marksAt(link, road, t) {
     if (lost <= t) {
       // it stays where it was and pales
       const place = stands < Infinity ? placeOf(one.ahead, road, size) : road.all;
-      marks.push({ px: Math.min(gone, place), seen: 1 - smooth(clamp((t - lost) / LOST_S)), from });
+      // what waited stands as long as the blow that ended the thing before it
+      const { stands: still, goes } = stands < lost ? STRUCK_S : { stands: 0, goes: LOST_S };
+      const seen = 1 - smooth(clamp((t - lost - still) / goes));
+      marks.push({ px: Math.min(gone, place), seen, from });
     } else if (begins <= t) {
       const further = (t - begins) * size.pace;
       marks.push({ px: placeOf(0, road, size) + further, seen: 1, from });

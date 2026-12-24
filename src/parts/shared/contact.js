@@ -12,7 +12,7 @@ export const GOES_IN_S = [0.25, 0.42];
 const BECOMES_S = [0.34, 0.75];
 const BECOMES_PX_S = 520;
 /** What strikes stands where it struck for so long, and then goes together with what it ended. */
-const STRUCK_S = { stands: 0.5, goes: 0.25 };
+export const STRUCK_S = { stands: 0.5, goes: 0.25 };
 /** So deep it goes into a piece that changes and is larger than that. */
 const MOST_DEEP_PX = 150;
 /** Never smaller than this, however small the piece is that it turns into. */
