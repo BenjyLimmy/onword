@@ -139,7 +139,10 @@ function changesIn(film, e, { events, show, changed }) {
   }
   if (kind === 'value') return valueRuns(film, e);
   if (kind === 'flow') return flowText(film, e);
-  if (kind === 'camera') return [nameless('the camera moves', 5, t)];
+  if (kind === 'camera') {
+    const to = e.goal ? `goes to ${bare(e.goal, film)}` : 'goes back to the whole';
+    return [nameless(`the camera ${to}`, 5, t)];
+  }
   if (kind === 'journey' && node?.def.overlay) return [sentMessage(film, e)];
   if (isCarried(node)) return [];
   const change = partChange(film, e, events);

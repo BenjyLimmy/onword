@@ -1,5 +1,5 @@
 // Records a line of text: its words, and the signs that the fonts lack.
-import { clampShare, colourName, failUnknown, fromTheme, rounded2 } from './arguments.js';
+import { clampShare, colourName, failUnknown, fromTheme } from './arguments.js';
 import { FACES } from './fonts.js';
 import { SIGNS, stretches, stretchWidth } from './measure.js';
 import { OP_LENGTH } from './path.js';
@@ -11,6 +11,12 @@ const BEFORE_X = { left: 0, center: 0.5, right: 1 };
 
 /** How far the baseline lies below the optical middle, in shares of the text size. */
 const MIDDLE = 0.335;
+
+/** On a whole pixel of the screen. */
+function baselineOf(pen, size) {
+  const scale = pen._.scale < 2.5 ? 1 : pen._.scale;
+  return Math.round(size * MIDDLE * scale) / scale;
+}
 
 export function writeText(
   pen,
@@ -37,7 +43,7 @@ export function writeText(
   const up = upTo === undefined ? 1 : clampShare(upTo);
   if (up <= 0 || !total) return total;
   const x0 = x - total * BEFORE_X[align];
-  const y0 = base === 'line' ? y : y + Math.round(size * MIDDLE);
+  const y0 = base === 'line' ? y : y + baselineOf(pen, size);
   if (halo)
     for (const { part, dx } of parts)
       if (typeof part === 'string')
@@ -62,7 +68,7 @@ function writeParts(pen, parts, x0, y0, look, up) {
 }
 
 function pushLetters(pen, kind, s, x, y, { size, weight, font, even }, colour, up) {
-  const at = [rounded2(x), rounded2(y), rounded2(size)];
+  const at = [x, y, size].map(pen._.round);
   pen._.list.push([kind, s, ...at, weight, font, colour, up, even ? 1 : 0]);
 }
 
@@ -81,7 +87,7 @@ function drawSign(pen, c, x, y, size, weight, font, colour, upTo) {
       p[j] = x + p[j] * f;
       p[j + 1] = y + p[j + 1] * f - dy;
     }
-  return pen.path(p, { stroke: colour, width: rounded2(w), upTo });
+  return pen.path(p, { stroke: colour, width: pen._.round(w), upTo });
 }
 
 function measureParts(runs, fill, look) {

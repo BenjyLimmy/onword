@@ -43,6 +43,17 @@ export const TOOLS = {
   mix,
 };
 
+/**
+ * A line with a named width, or without one, stays as thin as it was under a close camera. Words and
+ * a width in px grow with the drawing.
+ */
+function withThinLines(given, name, near) {
+  const { at, may } = STYLES[name];
+  const style = given[at];
+  const px = may.includes('width') && WIDTH[style?.width ?? 'normal'];
+  return near === 1 || !px ? style : { ...style, width: px / near };
+}
+
 /** An arrow too short for its own head would be a dot. */
 function hasRoomForHead(points, { upTo, head, width }) {
   if (upTo === undefined || head === 'none') return true;
@@ -53,9 +64,10 @@ function hasRoomForHead(points, { upTo, head, width }) {
 function drawWith(pen, own, name, given) {
   if (name === 'part' && isOptions(given[1])) given.splice(1, 0, undefined, undefined);
   const { at, may } = STYLES[name];
-  const style = given[at];
-  const wrong = style && Object.keys(style).find((key) => !may.includes(key));
+  const wrong = Object.keys(given[at] ?? {}).find((key) => !may.includes(key));
   if (wrong) throw new Error(`pen: ${name}() has no style '${wrong}'; there is: ${may.join(', ')}`);
+  const style = withThinLines(given, name, pen.nearness ?? 1);
+  given[at] = style;
   if (style?.rotate) given[at] = { ...style, rotate: style.rotate / DEGREES };
   if (name === 'text') given[at] = { align: 'center', ...style };
   const inner = INNER[name];
@@ -112,12 +124,13 @@ export function drawPicture(node, { draw }, pen, s) {
   const { film } = rig;
   // before the picture is laid out nothing stands anywhere
   s.of ??= (part) => film.local?.(part, node) ?? NOWHERE;
-  const before = pen.drawing;
+  const { drawing, nearness } = pen;
   pen.drawing = node;
+  pen.nearness = film.nearness?.(node) ?? 1;
   try {
     draw.call(node, authorPen(pen), s, TOOLS);
   } finally {
-    pen.drawing = before;
+    Object.assign(pen, { drawing, nearness });
   }
 }
 

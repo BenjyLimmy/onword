@@ -73,6 +73,9 @@ export function emptyGroup(op) {
   else if (op[0] === 'k') op[6] = [];
 }
 
+/** One recorded group, as it is seen when all of the picture is moved and made larger. */
+export const inGroup = (op, { x, y, scale }) => ['g', x, y, scale, 0, 0, 0, 1, -1, 0, op[10], [op]];
+
 /** The box round a box that a transform [a, b, c, d, e, f] has turned and moved. */
 export function boxAround(m, [x0, y0, x1, y1]) {
   const X = [];

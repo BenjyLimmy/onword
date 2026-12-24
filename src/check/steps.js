@@ -13,9 +13,15 @@ const LATER_S = 0.3; // what begins so long after a step in its own function is 
 const isAkin = (a, b) =>
   a === b || a.within?.(b) || b.within?.(a) || (!!a.owner && a.owner === b.owner);
 
+const FLIGHT_S = 1.5; // the camera only leans closer in less
+
 /** Whether an event changes nothing that has to be taken in. */
 const isQuiet = ({ kind, t, d, passing, after }) =>
-  ['mark', 'focus', 'camera'].includes(kind) || !(t > 0 || d > 0) || passing || after;
+  ['mark', 'focus'].includes(kind) ||
+  (kind === 'camera' && d < FLIGHT_S) ||
+  !(t > 0 || d > 0) ||
+  passing ||
+  after;
 
 const isSending = (e) => e.kind === 'journey' && e.node?.def.overlay;
 

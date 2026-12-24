@@ -12,7 +12,7 @@ const MARGIN_PX = 24;
 /** What can be seen at t, but for what is on its way in a message: { node, entry, items }[]. */
 function seenAt(film, t) {
   const list = [];
-  for (const entry of film.drawn(t)) {
+  for (const entry of film.seen(t)) {
     const { node, op, alpha } = entry;
     if (alpha < 0.5 || !op || node.def.layout || isInMessage(node, t)) continue;
     const items = itemsOf(entry).filter((item) => item.alpha >= 0.5);
@@ -44,6 +44,10 @@ function boxesOf(resting, t) {
 const isAtHome = (film, t) =>
   film.camera.keys.length === 0 || film.at(t, () => film.camera.at(t))[2] === 1;
 
+/** While the camera flies, everything is on its way. */
+const isFlying = (film, t) =>
+  film.camera.keys.some((key) => key.d && t > key.t + 0.01 && t < key.t + key.d - 0.01);
+
 /** What has to be inside the picture: of a drawing of the film's own only the words, the rest may run off as a road or a sky does. */
 const kept = (resting) =>
   resting.map(({ node, items }) => {
@@ -74,7 +78,7 @@ export function checkMoment(film, t, small) {
   const scale = film.scales?.findLast((s) => s.t <= t)?.k ?? 1;
   const seen = seenAt(film, t);
   for (const one of seen) noteSmallWords(film, small, one, t, scale);
-  const resting = seen.filter(({ node }) => !film.moving(node, t));
+  const resting = isFlying(film, t) ? [] : seen.filter(({ node }) => !film.moving(node, t));
   for (const one of resting) {
     if (['custom', 'box'].includes(one.node.def.name)) reportWideWords(film, one, t);
   }

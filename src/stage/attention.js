@@ -1,28 +1,11 @@
 // What the viewer is pointed to: the mark, the focus, the camera.
 
-import { rig } from '../part/index.js';
 import { site } from '../problems.js';
-import { clamp, LAST } from '../time/index.js';
-
-/** The camera on the whole frame: x and y of its middle, and how many times closer it is. */
-export const HOME = [960, 540, 1];
+import { LAST } from '../time/index.js';
+import { closeTo, dock, fly, HOME } from './camera.js';
 
 /** A link that was swapped is spoken of by the one that stands in its place. */
 const newest = (thing) => (thing.heir ? newest(thing.heir) : thing);
-
-const MOST_ZOOM = 2.2;
-/** px that a thing may fill when the camera is close to it. */
-const FILLED = { w: 1728, h: 888 };
-
-/** The camera close to a thing, without showing what lies outside the frame. */
-function closeTo(x, times) {
-  const box = rig.film.place(x);
-  const w = box.w * box.k;
-  const h = box.h * box.k;
-  const zoom = times ?? clamp(Math.min(FILLED.w / w, FILLED.h / h), 1, MOST_ZOOM);
-  const inside = (middle, half) => clamp(middle, half / zoom, 2 * half - half / zoom);
-  return [inside(box.x + w / 2, HOME[0]), inside(box.y + h / 2, HOME[1]), zoom];
-}
 
 export const attention = {
   aim(list, x) {
@@ -69,16 +52,25 @@ export const attention = {
     for (const f of this.focuses) if (f.from < from && f.until > from) f.until = from;
   },
 
-  zoom(x, times) {
+  /** `d`: the seconds of the flight. `keep`: what stays where it is on the screen meanwhile. */
+  zoom(x, times, { d, keep = [] } = {}) {
     // without a thing, a window that was narrowed opens again
     if (!x) for (const n of this.nodes) if (n.def.zoom && this.onStage(n)) n.def.zoom.call(n);
     let around = x?.home?.parent;
     while (around && !around.def.zoom) around = around.home?.parent;
     if (around) {
+      if (d !== undefined || keep.length) {
+        this.problem(
+          `zoom() to something in ${around.title} narrows its window and moves no camera`,
+          'leave d and keep out',
+        );
+      }
       around.def.zoom.call(around, x, times);
       return;
     }
-    this.camera.key(this.t, this.still ? 0 : LAST.camera, x ? () => closeTo(x, times) : HOME);
-    this.note(null, this.t, LAST.camera, 'camera');
+    if (x) dock(this, this.t, keep, x);
+    const lasts = fly(this, this.t, x ? () => closeTo(x, times) : HOME, d);
+    this.note(null, this.t, lasts, 'camera');
+    this.events.at(-1).goal = x ?? null;
   },
 };

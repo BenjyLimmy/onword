@@ -73,8 +73,12 @@ export const focus = (...things) => {
   film.focus(list, known(options, ['hold'], 'focus()'));
 };
 
-export const zoom = (x, times) => {
-  running('zoom').zoom(x, times);
+export const zoom = (...given) => {
+  const film = running('zoom');
+  const options = isOptions(given.at(-1)) ? given.pop() : {};
+  known(options, ['d', 'keep'], 'zoom()');
+  const [x, times] = given;
+  film.zoom(x, times, { ...options, keep: partsOf([options.keep ?? []].flat()) });
 };
 
 export const value = (first) => new Value(first);

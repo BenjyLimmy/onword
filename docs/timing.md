@@ -56,7 +56,7 @@ One box with an icon is then a third of the frame wide and half of it high. Larg
 | colour, state, text or icon | 0.42 |
 | a part comes in or leaves | 0.5 |
 | a part moves to another place | 0.8, longer for a long way |
-| the camera moves (`zoom`) | 1.2 |
+| the camera moves (`zoom`) | 1.2, and longer the nearer it goes: 2.4 for a hundredfold |
 | `.to()` of a value, a state in a drawing, a count, a dot, a line, a curve, the window of axes, a plane, the present of a ruler | as long as the words up to the next cue, 0.6 to 2.4 |
 | the same between two lines | 0.8 |
 | a wave over more than eight things, a walk along things | as long as the words up to the next cue, 0.6 to 4 |

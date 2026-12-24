@@ -7,8 +7,8 @@ import { createFrame } from '../frame/index.js';
 import { solve } from '../layout/index.js';
 import { explain, lineOf, near, place as placeOf, site } from '../problems.js';
 import { NAME } from '../project.js';
-import { Stage } from '../stage/index.js';
-import { LAST, numbers, Track } from '../time/index.js';
+import { HOME, onItsWay, Stage } from '../stage/index.js';
+import { LAST, Track } from '../time/index.js';
 import { aboutDuring } from './about.js';
 import { cues } from './cues.js';
 import { journeys } from './journeys.js';
@@ -42,7 +42,9 @@ export class Film extends Stage {
   // the picture
   root = null;
   pictures = [];
-  camera = new Track([960, 540, 1], numbers);
+  camera = new Track(HOME, onItsWay);
+  /** What stays where it is on the screen, whatever the camera does: { node, from, until }. */
+  docked = [];
   marks = [];
   focuses = [];
 

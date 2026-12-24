@@ -7,11 +7,23 @@ import { atTime } from './wording.js';
 export const SMALLEST_PX = 36;
 const KEPT = 0.75; // a size counts as kept when so much of it is left
 
+/**
+ * To which the camera goes so close that it can be read is no word before, but a part of the picture.
+ */
+function noteRead(small, part, text) {
+  small.read ??= new Set();
+  small.read.add(`${part.id} ${text}`);
+}
+
 /** Notes the words of a node that are below the smallest size, for the whole part on the stage: part -> { sizes: word -> px, t, scale }. */
 export function noteSmallWords(film, small, { node, items }, t, scale) {
   for (const item of items) {
     const { kind, text, size } = item;
-    if (kind !== 'text' || size >= SMALLEST_PX - 0.5) continue;
+    if (kind !== 'text') continue;
+    if (size >= SMALLEST_PX - 0.5) {
+      if (film.camera.keys.length) noteRead(small, partOnStage(node, t), text);
+      continue;
+    }
     if (isGoingIn(film, node, t) || isGrowing(node, t)) continue;
     if (node.def.name === 'custom' && !standStill(film, node, t, [item])) continue;
     const part = partOnStage(node, t);
@@ -52,6 +64,8 @@ export function reportSmallWords(film, small) {
   const pictures = new Map();
   for (const [node, found] of small) {
     const { sizes, t, scale } = found;
+    for (const text of sizes.keys()) if (small.read?.has(`${node.id} ${text}`)) sizes.delete(text);
+    if (!sizes.size) continue;
     const px = Math.round(Math.min(...sizes.values()));
     const isBigInItself = [...sizes.values()].every((size) => size / scale >= SMALLEST_PX - 0.5);
     if (scale >= 1 || !isBigInItself) {
@@ -68,7 +82,7 @@ export function reportSmallWords(film, small) {
 export const standStill = (film, node, t, words) =>
   [-0.06, 0.06].some((d) => {
     const then = film
-      .drawn(t + d)
+      .seen(t + d)
       .filter((entry) => entry.node === node)
       .flatMap(itemsOf);
     return words.every((word) =>

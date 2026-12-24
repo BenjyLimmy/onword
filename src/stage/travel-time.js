@@ -69,7 +69,7 @@ const followers = (film, t, d) =>
 function middlesOf(film, node, withPieces) {
   if (node.homes[0].t > film.now() || film.presence(node) < 0.25) return [];
   if (node.def.layout && !node.framed) return [];
-  const box = film.place(node);
+  const box = film.isDocked(node) ? film.onScreen(film.place(node)) : film.place(node);
   if (!box.k) return [];
   const own = [node, [box.x + (box.w * box.k) / 2, box.y + (box.h * box.k) / 2]];
   return withPieces && node.def.name === 'custom' ? [own, ...drawnIn(film, node, box)] : [own];

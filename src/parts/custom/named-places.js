@@ -29,6 +29,7 @@ export const namedPlace = part('place', {
       );
     }
     const [x, y, w = 0, h = 0] = box;
+    this.isPoint = !w || !h;
     return {
       x: w ? x : x - POINT_PX / 2,
       y: h ? y : y - POINT_PX / 2,

@@ -3,7 +3,7 @@
 import { rig } from '../part/index.js';
 import { site } from '../problems.js';
 import { LAST, STAND, TRAVEL } from '../time/index.js';
-import { HOME } from './attention.js';
+import { fly, HOME } from './camera.js';
 import { secondsBetween } from './coming.js';
 import { fastest } from './travel-time.js';
 import { each, giveHome, repeated, successor, tree, within } from './tree.js';
@@ -144,7 +144,7 @@ function endAttention(film, t) {
     if (held.hold && held.until === Infinity) held.until = t;
   }
   if (film.camera.keys.length && film.camera.target() !== HOME) {
-    film.camera.key(t, LAST.camera, HOME);
+    fly(film, t, HOME);
   }
 }
 

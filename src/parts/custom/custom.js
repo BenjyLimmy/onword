@@ -85,6 +85,11 @@ const makePart = (picture, { name, states, places }) =>
       }
     },
     make() {
+      // how many times closer the camera is, read when it is drawn; a state with that name goes first
+      if (!states.zoom) {
+        const get = () => rig.film?.nearness?.(this) ?? 1;
+        Object.defineProperty(this.s, 'zoom', { get, enumerable: true });
+      }
       const kids = Object.entries(places).map(([label, at]) =>
         namedPlace(label, { where: { at } }),
       );

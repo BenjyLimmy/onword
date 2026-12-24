@@ -2,7 +2,7 @@
 
 export { mix, see } from './arguments.js';
 export { brush } from './brush.js';
-export { emptyGroup, hash, inspect, oneAfterTheOther } from './display-list.js';
+export { emptyGroup, hash, inGroup, inspect, oneAfterTheOther } from './display-list.js';
 export { loadFonts } from './fonts.js';
 export { alias, icons } from './icons.js';
 export { paint } from './paint.js';

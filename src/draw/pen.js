@@ -20,6 +20,7 @@ import {
   fromTheme,
   rounded2,
   rounded5,
+  roundedFor,
   strokeWidth,
 } from './arguments.js';
 import { emptyBox } from './display-list.js';
@@ -36,7 +37,7 @@ export const createPen = () => new Pen();
 export class Pen {
   /** An object made from this pen with Object.create() records into the same list. */
   constructor() {
-    this._ = { list: [], box: emptyBox() };
+    this._ = { list: [], box: emptyBox(), scale: 1, round: rounded2 };
   }
 
   start() {
@@ -78,7 +79,15 @@ export class Pen {
     const s = this._style(style);
     if (!s[0] && !s[1]) return this;
     const r = Math.min(fromTheme(RADIUS, 'radius', style.radius, 0), w / 2, h / 2);
-    this._.list.push(['r', rounded2(x), rounded2(y), rounded2(w), rounded2(h), rounded2(r), ...s]);
+    this._.list.push([
+      'r',
+      this._.round(x),
+      this._.round(y),
+      this._.round(w),
+      this._.round(h),
+      this._.round(r),
+      ...s,
+    ]);
     this._grow(x, y, x + w, y + h);
     return this;
   }
@@ -87,7 +96,7 @@ export class Pen {
     if (r <= 0) return this;
     const s = this._style(style);
     if (!s[0] && !s[1]) return this;
-    this._.list.push(['c', rounded2(cx), rounded2(cy), rounded2(r), ...s]);
+    this._.list.push(['c', this._.round(cx), this._.round(cy), this._.round(r), ...s]);
     this._grow(cx - r, cy - r, cx + r, cy + r);
     return this;
   }
@@ -107,8 +116,8 @@ export class Pen {
       const k = OP_LENGTH[op];
       q[i] = op;
       for (let j = 1; j < k; j += 2) {
-        const x = rounded2(p[i + j]);
-        const y = rounded2(p[i + j + 1]);
+        const x = this._.round(p[i + j]);
+        const y = this._.round(p[i + j + 1]);
         q[i + j] = x;
         q[i + j + 1] = y;
         this._grow(x - m, y - m, x + m, y + m);
@@ -164,9 +173,9 @@ export class Pen {
     this._.list.push([
       'i',
       name,
-      rounded2(x),
-      rounded2(y),
-      rounded2(size),
+      this._.round(x),
+      this._.round(y),
+      this._.round(size),
       colourName(stroke),
       fill ? colourName(fill) : 0,
       up,
@@ -186,21 +195,21 @@ export class Pen {
   group({ x = 0, y = 0, cx = 0, cy = 0, scale = 1, rotate = 0, alpha = 1, quiet, scope } = {}, fn) {
     alpha = clampShare(alpha);
     if (alpha <= 0 || scale <= 0) return this;
-    const { inner, box: b } = this._apart(fn);
+    const { inner, box: b } = this._apart(fn, scale);
     // a window past which all of its content lies shows nothing
     if (!inner.length || b[0] > b[2]) return this;
     this._.list.push([
       'g',
-      rounded2(x + cx),
-      rounded2(y + cy),
+      this._.round(x + cx),
+      this._.round(y + cy),
       rounded5(scale),
       rounded5(rotate),
-      rounded2(cx),
-      rounded2(cy),
+      this._.round(cx),
+      this._.round(cy),
       alpha,
       quiet === undefined ? -1 : clampShare(quiet),
       scope ?? 0,
-      b.map((v) => rounded2(v)),
+      b.map((v) => this._.round(v)),
       inner,
     ]);
     const co = Math.cos(rotate * Math.PI * 2) * scale;
@@ -220,15 +229,17 @@ export class Pen {
     return this;
   }
 
-  _apart(fn) {
-    const { list, box } = this._;
-    this._.list = [];
-    this._.box = emptyBox();
-    fn(this);
-    const own = { inner: this._.list, box: this._.box };
-    this._.list = list;
-    this._.box = box;
-    return own;
+  _apart(fn, larger = 1) {
+    const before = { ...this._ };
+    const scale = before.scale * larger;
+    const round = larger === 1 ? before.round : roundedFor(scale);
+    Object.assign(this._, { list: [], box: emptyBox(), scale, round });
+    try {
+      fn(this);
+      return { inner: this._.list, box: this._.box };
+    } finally {
+      Object.assign(this._, before);
+    }
   }
 
   /** Only what falls inside the rectangle is seen. */
@@ -238,11 +249,11 @@ export class Pen {
     if (!inner.length) return this;
     this._.list.push([
       'k',
-      rounded2(x),
-      rounded2(y),
-      rounded2(w),
-      rounded2(h),
-      rounded2(fromTheme(RADIUS, 'radius', radius, 0)),
+      this._.round(x),
+      this._.round(y),
+      this._.round(w),
+      this._.round(h),
+      this._.round(fromTheme(RADIUS, 'radius', radius, 0)),
       inner,
     ]);
     const x0 = Math.max(x, b[0]);

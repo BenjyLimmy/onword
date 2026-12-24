@@ -31,5 +31,5 @@ export const PARTS = {
   'How things hang together': { graph: 14.5, tree: 6.1, sequence: 18.75 },
   'Time and amounts': { value: 9, ruler: 10.5, lanes: 11, bars: 6.5, histogram: 9 },
   Mathematics: { axes: 4.7, shapes: 10.4, plane: 6.8, formula: 5.5 },
-  'A drawing of your own': { custom: 2.5 },
+  'A drawing of your own': { custom: 2.5, zoom: 5 },
 };

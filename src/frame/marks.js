@@ -42,8 +42,11 @@ export function markDrawings(view) {
   }
 
   function drawRing(mark, r, alpha, on) {
-    const group = { x: r.x, y: r.y, scale: r.k, alpha, quiet: 0, scope: scopeOf(mark.target) };
-    pen.group(group, () => ring(pen, 0, 0, r.w, r.h, styleOf(mark, on)));
+    // as wide on the screen as ever, however close the camera is
+    const near = view.nearness(mark.target);
+    const scale = r.k / near;
+    const group = { x: r.x, y: r.y, scale, alpha, quiet: 0, scope: scopeOf(mark.target) };
+    pen.group(group, () => ring(pen, 0, 0, r.w * near, r.h * near, styleOf(mark, on)));
   }
 
   const alphaOf = (mark, on) =>

@@ -198,7 +198,8 @@ export function drawings(view) {
   return { draw, drawAs, takeOver, sign };
 }
 
-const common = (window, outer) =>
+/** What two windows have in common; without an outer one the first. */
+export const common = (window, outer) =>
   outer
     ? [
         Math.max(window[0], outer[0]),

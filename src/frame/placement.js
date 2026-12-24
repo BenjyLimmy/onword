@@ -14,7 +14,7 @@ export function placement(view) {
   function place(node) {
     if (node.placedAtClock === clock.id) return node.placement;
     node.placedAtClock = clock.id;
-    node.placement = placeNow(node) ?? NOWHERE;
+    node.placement = view.docked(node, placeNow(node)) ?? NOWHERE;
     return node.placement;
   }
 

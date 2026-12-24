@@ -1,9 +1,25 @@
 // focus, mark, visit, zoom, out() and back(): what is pointed at, and for how long.
 import { test } from 'node:test';
-import { box, cells, col, focus, link, list, number, row, say, show, zoom } from 'onword';
+import {
+  box,
+  cells,
+  col,
+  custom,
+  focus,
+  link,
+  list,
+  number,
+  row,
+  say,
+  show,
+  text,
+  zoom,
+} from 'onword';
+import { itemsOf } from '../../src/check/drawn-items.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { cueAt, drawnFor, placeAt, propAt, textsAt, wordStart } from '../support/probe.js';
+import { expectAmong } from '../support/problems.js';
 
 /** How far the colours of a thing have sunk towards the ground, from 0 to 1. */
 const quietAt = (film, thing, t) => drawnFor(film, thing, t)[0]?.quiet;
@@ -194,4 +210,113 @@ test('focus: a link that was swapped is the one that stands in its place', () =>
     say`One ${() => line.swap(b, c)}two three four. ${() => focus(line)}Five six seven eight.`;
   });
   same(problemsOf(film), []);
+});
+
+/** [x, y, z] of the camera at t. */
+const cameraAt = (film, t) => film.at(t, () => film.camera.at(t));
+
+/** A picture that fills the screen, with a small town in it that is flown to and left again. */
+const flight = (options) =>
+  build(() => {
+    const world = custom({
+      w: 1920,
+      h: 1080,
+      name: 'the world',
+      places: { town: [1200, 600, 17.28, 8.88] },
+      draw(pen, s) {
+        pen.rect(0, 0, 1920, 1080, { fill: 'sunk' });
+        pen.rect(1200, 600, 17.28, 8.88, { stroke: 'ink' });
+        pen.text('the town', 1208.64, 602, { size: 40 / s.zoom });
+        pen.text('a sign', 1208.64, 607, { size: 0.5 });
+        pen.circle(1203, 607, 5 / s.zoom, { fill: 'ink' });
+      },
+    });
+    const note = text('the whole');
+    show(world, note);
+    say`One. ${() => zoom(world.at('town'), { keep: note, ...options })}Two three four five six seven eight nine ten. ${() => zoom()}Eleven twelve.`;
+  });
+
+test('zoom: a place that a drawing names fills the frame, however small it is', () => {
+  const film = flight();
+  const [{ settled }] = film.cues;
+  const [x, y, z] = cameraAt(film, settled);
+  near(x, 1208.64, 0.01);
+  near(y, 604.44, 0.01);
+  near(z, 100, 0.01);
+  same(problemsOf(film), []);
+});
+
+test('zoom: it grows by equal ratios in equal times, one point of the picture stands still, and it lasts as long as an eye needs or as the author says', () => {
+  for (const [options, lasts] of [
+    [{}, Math.log(100) * 0.52],
+    [{ d: 5 }, 5],
+  ]) {
+    const film = flight(options);
+    const [{ t, d }] = film.camera.keys;
+    near(d, lasts, 0.01);
+    const at = (share) => cameraAt(film, t + d * share);
+    near(at(0.5)[2], 10, 0.01, 'half way:');
+    near(at(0.6)[2] / at(0.5)[2], at(0.5)[2] / at(0.4)[2], 0.01);
+    // where the point is on the screen that is in the same place before and after
+    const [x1, , z1] = at(1);
+    const still = (x1 * z1 - 960) / (z1 - 1);
+    for (const share of [0.2, 0.5, 0.8]) {
+      const [x, , z] = at(share);
+      near(960 + (still - x) * z, still, 0.5, `at ${share} of the way:`);
+    }
+  }
+});
+
+test('zoom: under a close camera a line stays as thin as it was, words and shapes grow, and what is kept stays in its place', () => {
+  const film = flight();
+  const [{ settled }] = film.cues;
+  const itemsAt = (t) => film.seen(t).flatMap(itemsOf);
+  const [far, close] = [0, settled].map((t) => {
+    const items = itemsAt(t);
+    const words = (said) => items.find((item) => item.text === said);
+    const outline = items.find((item) => item.stroke === 'ink');
+    return {
+      town: words('the town').size,
+      sign: words('a sign').size,
+      dot:
+        items.find((item) => item.kind === 'circle').x1 -
+        items.find((item) => item.kind === 'circle').x0,
+      wide: outline.x1 - outline.x0,
+      line: outline.width * cameraAt(film, t)[2],
+      note: ['x0', 'y0', 'x1', 'y1'].map((side) => Math.round(words('the whole')[side])),
+    };
+  });
+  near(close.town, far.town, 0.01);
+  near(close.dot, far.dot, 0.1);
+  near(close.line, far.line, 0.01);
+  near(close.sign, 50, 0.01);
+  near(close.wide, 1728, 0.5);
+  same(close.note, far.note);
+});
+
+test('check: words that only the camera makes large enough are none before', () => {
+  const smallIn = (options) =>
+    problemsOf(flight(options)).filter((problem) => /px high/.test(problem));
+  same(smallIn(), []);
+  const film = build(() => {
+    show(
+      custom({
+        w: 1920,
+        h: 1080,
+        name: 'x',
+        draw: (pen) => pen.text('a sign', 960, 607, { size: 5 }),
+      }),
+    );
+    say`One two three.`;
+  });
+  expectAmong(problemsOf(film), /a sign.*5 px high/);
+});
+
+test('zoom: what the camera goes to cannot be kept where it is', () => {
+  const film = build(() => {
+    const a = box('a');
+    show(row(a, box('b')));
+    say`One ${() => zoom(a, 2, { keep: a })}two three four five.`;
+  });
+  expectAmong(problemsOf(film), /the camera goes to box "a", and box "a" is to stay where it is/);
 });

@@ -1,10 +1,12 @@
 // The display list of a film at any second. Nothing here measures a layout or remembers another
 // frame.
 
+import { inGroup, STAGE } from '../draw/index.js';
 import { rig } from '../part/index.js';
 import { clock, setClock } from '../time/index.js';
 import { arrivals } from './arrivals.js';
-import { drawings } from './draw-node.js';
+import { cameraNow } from './camera.js';
+import { common, drawings } from './draw-node.js';
 import { noteChanges } from './emphasis.js';
 import { flights, startFlights } from './flights.js';
 import { homeParent, inFlight } from './homes.js';
@@ -30,6 +32,7 @@ export function createFrame(film) {
   const { pen } = view;
   Object.assign(
     view,
+    cameraNow(view),
     placement(view),
     presences(view),
     markDrawings(view),
@@ -53,7 +56,7 @@ export function createFrame(film) {
     setClock(Math.max(t, 0));
     view.aloft.length = 0;
     view.top.length = 0;
-    const [cx, cy, z] = film.camera.at(clock.t);
+    const [cx, cy, z] = view.cameraNow();
     pen.group({ x: 960 - cx * z, y: 540 - cy * z, scale: z }, () => {
       drawStanding();
       if (lines) {
@@ -112,11 +115,26 @@ export function createFrame(film) {
     return all;
   }
 
+  /** The same as the camera shows it: only what is on the screen, and in px of the screen. */
+  function seen(t) {
+    const all = drawn(t);
+    setClock(t);
+    const [cx, cy, z] = view.cameraNow();
+    if (z === 1) return all;
+    const at = { x: STAGE.w / 2 - cx * z, y: STAGE.h / 2 - cy * z, scale: z };
+    return all.map(({ window, op, ...entry }) => ({
+      ...entry,
+      op: inGroup(op, at),
+      window: common([0, 0, STAGE.w, STAGE.h], window && underCamera(window, at)),
+    }));
+  }
+
   for (const name of SHARED) film[name] = view[name];
   prepare(film, { ...view, drawn });
   return {
     frame,
     drawn,
+    seen,
     place: view.place,
     presence: view.presence,
     record,
@@ -149,6 +167,13 @@ function prepare(film, view) {
   for (const settle of film.whenPlaced) settle({ place: view.place, drawn: view.drawn });
 }
 
+const underCamera = ([x0, y0, x1, y1], { x, y, scale }) => [
+  x + x0 * scale,
+  y + y0 * scale,
+  x + x1 * scale,
+  y + y1 * scale,
+];
+
 const rootsOf = (picture) => [picture.root, ...(picture.roots ?? []).map((r) => r.root)];
 
 /** What parts and the checks ask of a film. */
@@ -163,5 +188,8 @@ const SHARED = [
   'markedNow',
   'drawAs',
   'takeOver',
+  'nearness',
+  'isDocked',
+  'onScreen',
   'presence',
 ];

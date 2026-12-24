@@ -54,4 +54,23 @@ show(row(some, n));
 some.fill(() => 3 * k.now, { as: 'load' });
 say\`Two phones send six requests. \${() => k.to(5)}Five phones send fifteen, \${() => k.run(10)}and with every new phone there are three more.\`;`,
   },
+  {
+    name: 'zoom',
+    doc: `zoom(x): the camera goes straight to x and follows it when it moves; zoom() goes straight back, and so does show() of a new picture
+x         a part, a piece of one, or a place that a drawing names: pic.at('town'). A part comes at most 2.2 times nearer, a place [x, y, w, h] fills the screen, however small it is.
+zoom(x, 8)  so many times nearer.
+{ d: 3 }  the seconds of the flight. Without it 1.2 s, and a hundredfold 2.4 s: everything grows by equal ratios in equal times.
+{ keep: [map, title] }  these stay where they are on the screen, as large as they are, until the camera is back.
+In a drawing lines stay thin, words and shapes grow. s.zoom is how many times nearer the camera is: size: 40 / s.zoom keeps a word as large as it was, alpha: ease(s.zoom, 20, 60) shows it only close by.
+Inside axes it narrows the window and moves no camera.`,
+    colours: {},
+    example: `const land = custom({ w: 1920, h: 1080, name: 'the island', places: { town: [1200, 600, 17, 9] }, draw(pen, s) {
+  pen.circle(1100, 560, 400, { fill: 'green.soft', stroke: 'green' });
+  for (let i = 0; i < 12; i++) pen.rect(1201 + (i % 6) * 2.6, 601.4 + (i > 5 ? 3.8 : 0), 2, 2.4, { fill: 'surface', stroke: 'ink' });
+  pen.text('an island', 960, 400, { size: 52 / s.zoom });
+} });
+show(land);
+say\`This is an island. We \${() => zoom(land.at('town'))}go down to its only town, and count twelve houses.\`;
+say\`From there we \${() => zoom()}come back to where we were.\`;`,
+  },
 ];

@@ -22,7 +22,8 @@ export const isTooFast = (way) => rush(way) > 1;
 function placeSeen(film, node, t) {
   if (node.homes[0].t > t || film.presence(node) < 0.3) return null;
   if (node.def.layout && !node.framedAt(t)) return null;
-  const place = film.place(node);
+  // what the camera leaves where it is on the screen goes nowhere
+  const place = film.isDocked(node) ? film.onScreen(film.place(node)) : film.place(node);
   const { x, y, w, h, k } = place;
   const isOnStage = x <= 1920 && y <= 1080 && x + w * k >= 0 && y + h * k >= 0;
   return k && isOnStage ? place : null;

@@ -10,6 +10,16 @@ export const rounded2 = (v) => {
   return Math.round(v * 100) / 100 + 0;
 };
 
+/** As fine as rounded2 when it is seen: what is drawn small to be looked at closely needs more digits. */
+export const roundedFor = (scale) => {
+  if (scale < 2.5) return rounded2;
+  const parts = 100 * 10 ** Math.ceil(Math.log10(scale));
+  return (v) => {
+    if (!Number.isFinite(v)) throw new Error(`pen: a place or size is ${v}`);
+    return Math.round(v * parts) / parts + 0;
+  };
+};
+
 export const rounded5 = (v) => {
   if (!Number.isFinite(v)) throw new Error(`pen: a number is ${v}`);
   return Math.round(v * 1e5) / 1e5 + 0;
