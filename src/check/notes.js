@@ -140,10 +140,39 @@ export function lateNumbers(film) {
   return list;
 }
 
+/** Whether the picture is the same at every later word as if these changes of one track had not been. */
+function areForNothing(film, changes) {
+  const [{ track, t }] = changes;
+  const keys = changes.map(({ key }) => key);
+  const times = film.cues.map(({ settled }) => settled + 0.05).filter((time) => time > t);
+  return [...times, film.duration].every((time) => {
+    const look = () => JSON.stringify(film.frame(time));
+    return look() === track.without(keys, look);
+  });
+}
+
+/** A state of a drawing, or a value, that changes and does nothing in the whole film: is it forgotten in the drawing? */
+export function changesForNothing(film) {
+  const byTrack = Map.groupBy(film.trackChanges, ({ track }) => track);
+  return [...byTrack.values()]
+    .filter((all) => all.every(({ isUnseen }) => isUnseen) && areForNothing(film, all))
+    .map(([{ node, cue, track, t }]) => {
+      const state = node?.names.find((name) => node.tracks[name] === track);
+      const what = node ? `the state "${state}" of ${called(node, film)}` : 'a value()';
+      const mend = node ? 'use it in draw(pen, s)' : 'give the value to a part or a drawing';
+      return {
+        line: cue?.source ?? film.lines.find((line) => line.start > t)?.line ?? 0,
+        t,
+        text: `${what} changes, and nothing in the picture follows it: ${mend}, or leave it out`,
+      };
+    });
+}
+
 export const notes = (film) =>
   [
     ...messagesOnTheClock(film),
     ...questionsWithoutSign(film),
     ...stillAtWork(film),
     ...lateNumbers(film),
+    ...changesForNothing(film),
   ].sort((a, b) => a.t - b.t);

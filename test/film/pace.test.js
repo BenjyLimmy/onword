@@ -1,6 +1,6 @@
 // How long journeys take and how long a film rests after a sentence, a line, a question and a picture.
 import { test } from 'node:test';
-import { ask, box, col, link, row, say, show, value } from 'onword';
+import { ask, box, col, custom, link, row, say, show, value } from 'onword';
 import { steps } from '../../src/check/steps.js';
 import { travels } from '../../src/check/travels.js';
 import { REST, STAND, TRAVEL, travel } from '../../src/time/index.js';
@@ -157,4 +157,39 @@ test('pace: in one function the parts move a second after what arrived', () => {
   const [, landsAt] = journeyOf(sentOn(line));
 
   near(film.pictures[1].t, landsAt + STAND, 0.2);
+});
+
+test('pace: a change of which nothing is seen keeps nobody waiting, and is no step', () => {
+  const lineAfter = (change) => {
+    const film = build(() => {
+      const held = value(0);
+      const pic = custom({
+        w: 400,
+        h: 300,
+        state: { up: 0, seen: 0, held },
+        draw(pen, s) {
+          pen.rect(100, 20, 100, 60 + 180 * s.up, { fill: 'red' });
+          if (s.up > 2) pen.circle(60 + s.seen, 60 + s.held, 20, { fill: 'blue' });
+        },
+      });
+      show(pic);
+      say`This is how large it is.`;
+      change(pic, held);
+      say`So ${() => pic.to({ up: 1 })}it grows as you look.`;
+    });
+    return { start: film.lines[1].start, steps: steps(film).length };
+  };
+  const alone = lineAfter(() => {});
+
+  same(
+    lineAfter((pic) => pic.to({ seen: 1 })),
+    alone,
+  );
+  same(
+    lineAfter((_, held) => held.to(1, { d: 3 })),
+    alone,
+  );
+  const visible = lineAfter((pic) => pic.to({ up: 0.5 }));
+  ok(visible.start > alone.start + 0.5, `${visible.start} s, and ${alone.start} s without it`);
+  same(visible.steps, alone.steps + 1);
 });

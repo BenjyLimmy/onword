@@ -41,6 +41,22 @@ export class Track {
     return this;
   }
 
+  /** What `fn` finds as if these keys had never been written. */
+  without(gone, fn) {
+    const { keys } = this;
+    const forget = () => {
+      for (const one of keys) delete one.begins;
+    };
+    this.keys = keys.filter((one) => !gone.includes(one));
+    forget();
+    try {
+      return fn();
+    } finally {
+      this.keys = keys;
+      forget();
+    }
+  }
+
   /** Everything that it ever is or goes to; of what goes on, where that begins. */
   values() {
     const reached = (key, i) => (flows(key) ? this.at(key.t, this.blend, i - 1) : key.to);

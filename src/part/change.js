@@ -169,6 +169,9 @@ function changeOutOfSight(node, name, value) {
   node.tracks[name].key(Math.max(start, node.gone), 0, value);
 }
 
+/** What says whether a change is seen: only a drawing of the author's may have a state that it does not show. */
+const trackInDoubt = ({ def }, track) => (def.name === 'custom' ? track : undefined);
+
 function changeInSight(node, name, value, given) {
   const { film } = rig;
   const { cue } = film;
@@ -203,7 +206,7 @@ function changeInSight(node, name, value, given) {
   noteTurn(node, name, start, d);
   if (saysEnd(node, name, value)) node.ended = { cue, t: start };
   node.counting = node.kinds[name] === 'count';
-  film.note(node, start, d, 'change');
+  film.note(node, start, d, 'change', trackInDoubt(node, track));
   if (name === def.main) film.toRead(node, start + d);
   soundOf(node, name, value, start, d);
 }

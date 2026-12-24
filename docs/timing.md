@@ -84,7 +84,7 @@ After the last word of a sentence there is at least this much silence:
 
 The narration also waits for the picture:
 
-- A step stands for 1 s before the next one, when something travels in one of the two. `` say.quick`...` `` leaves this second out.
+- A step stands for 1 s before the next one, when something travels in one of the two. `` say.quick`...` `` leaves this second out. A change of which nothing is seen, such as a state that a drawing does not show yet, is no step: nothing waits for it.
 - The next line waits until what is moving has come to rest and new words on the screen can be read: 0.22 s for a word, 1.7 s at most.
 - `pause()` adds 1 s after the line before it, `pause(2)` adds 2 s.
 - After the last line the picture stands for 2 s.

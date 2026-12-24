@@ -1,7 +1,8 @@
 // What check notes for the author to judge: none of it refuses a film.
 import { test } from 'node:test';
-import { ask, box, col, link, number, row, ruler, say, show, value } from 'onword';
+import { ask, box, col, custom, link, number, row, ruler, say, show, value } from 'onword';
 import {
+  changesForNothing,
   lateNumbers,
   messagesOnTheClock,
   questionsWithoutSign,
@@ -116,4 +117,36 @@ test('check: time that passes on a ruler while a message is on its way is told, 
   same(together, ['four']);
   same(oneAfterTheOther, []);
   same(onlyTheMessage, []);
+});
+
+test('check: a state of a drawing that nothing ever follows gets a note, and one that counts later gets none', () => {
+  const notesWith = (radius) => {
+    const film = build(() => {
+      const pic = custom({
+        w: 300,
+        h: 300,
+        name: 'the loan',
+        state: { there: 0, large: 0 },
+        draw(pen, s) {
+          pen.rect(0, 0, 40, 40, { fill: 'red' });
+          if (s.there) pen.circle(150, 150, radius(s), { fill: 'blue' });
+        },
+      });
+      show(pic);
+      say`One ${() => pic.to({ large: 1 })}two three four five.`;
+      say`And ${() => pic.to({ there: 1 })}there it is at last.`;
+    });
+    return changesForNothing(film).map((note) => note.text);
+  };
+
+  const [forgotten, ...more] = notesWith(() => 50);
+  expectText(
+    forgotten,
+    /the state "large" of custom "the loan" changes, and nothing .* follows it/,
+  );
+  same(more, []);
+  same(
+    notesWith((s) => 50 + 50 * s.large),
+    [],
+  );
 });

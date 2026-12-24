@@ -72,6 +72,7 @@ export const lookAhead = {
       ways,
       quiet: quietPictures(this),
       steps: stepsOf(this, far, cueNumbers),
+      unseen: this.unseenChanges(before?.unseen),
       between: betweenLines(this),
       apart: this.apart,
       detours: new Map([...(this.lastRun?.detours ?? []), ...this.detours]), // what got its room asks no more
@@ -152,7 +153,9 @@ function isStillSpokenOf({ cue, left }) {
 
 /** The numbers of the cues after which something happens before the next line begins. */
 function betweenLines(film) {
-  const own = film.events.filter(({ cue, t, kind }) => !cue && t > 0 && kind !== 'flow');
+  const own = film.events.filter(
+    ({ cue, t, kind, isUnseen }) => !cue && t > 0 && kind !== 'flow' && !isUnseen,
+  );
   return new Set(own.map(({ t }) => film.cues.findLastIndex((cue) => cue.t <= t)));
 }
 
@@ -162,8 +165,8 @@ function betweenLines(film) {
  */
 function stepsOf(film, far, cueNumbers) {
   const steps = new Map();
-  for (const { cue, kind, t, d, passing, after } of film.events) {
-    if (!cue || ['mark', 'focus', 'camera'].includes(kind)) continue;
+  for (const { cue, kind, t, d, passing, after, isUnseen } of film.events) {
+    if (!cue || isUnseen || ['mark', 'focus', 'camera'].includes(kind)) continue;
     const i = cueNumbers.get(cue);
     if (!steps.has(i)) steps.set(i, { moves: false });
     const step = steps.get(i);

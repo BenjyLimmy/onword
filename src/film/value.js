@@ -77,7 +77,7 @@ export class Value {
     this.track.key(t, d, v, ease);
     if (d) {
       this.changes.push([t, t + d]);
-      film.note(null, t, d, 'value');
+      film.note(null, t, d, 'value', this.track);
       film.events.at(-1).value = this;
     }
     return this;

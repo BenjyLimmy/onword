@@ -16,6 +16,7 @@ import { lookAhead } from './look-ahead.js';
 import { messages } from './messages.js';
 import { MOST_READING_S, narration } from './narration.js';
 import { series } from './series.js';
+import { unseen } from './unseen.js';
 
 const HUES = ['blue', 'green', 'yellow', 'red', 'purple', 'teal'];
 /** Seconds to read a word on the screen. */
@@ -62,6 +63,8 @@ export class Film extends Stage {
   /** The lines that found no room to go round something: { line, leg, side }, `line`: its place in the overlays. */
   detours = new Map();
   briefStates = [];
+  /** The changes of values and of drawings, for unseen.js. */
+  trackChanges = [];
   moveSeconds = LAST.move;
 
   /** Where the recording is, in seconds. */
@@ -169,8 +172,13 @@ export class Film extends Stage {
   /**
    * Writes down that something changes: for the rests
    * between lines, the checks, and what must stay bright.
+   * `track`: what was changed, where it may be that nobody sees it.
    */
-  note(node, t, d, kind) {
+  note(node, t, d, kind, track) {
+    if (this.isUnseen(node, kind, track, t, d)) {
+      this.events.push({ t, d, node, kind, cue: this.cue, passing: true, isUnseen: true });
+      return;
+    }
     this.settled = Math.max(this.settled, t + d);
     if (!POINTING.includes(kind) && !this.still) {
       this.actionEnd = Math.max(this.actionEnd, t + d);
@@ -260,4 +268,4 @@ function arriveWithCount(film, mark) {
   }
 }
 
-Object.assign(Film.prototype, narration, cues, journeys, series, messages, lookAhead);
+Object.assign(Film.prototype, narration, cues, journeys, series, messages, lookAhead, unseen);
