@@ -35,6 +35,8 @@ film('Two copies', { terms: { kubectl: 'cube control' } }, () => { ... });
 
 A short form and the words it stands for count as the same: `you're` may be heard as "you are".
 
+Write names, ids such as `4e2` and quantities as they are usually written, not letter by letter with spaces: the built-in voice knows how to say them. Those of Kubernetes too: `512Mi` is "512 mebibytes", `100m` is "100 millicores", and `5m` is "5 millicores" only in a line that names CPU or cores.
+
 A question that expects yes or no, or has no question word, has to rise at its end, or it sounds like a statement. When it does not rise, the line is spoken eight more times, and of the right attempts that rise the one nearest to the usual voice is used. When none rises, the film is made all the same, with the best one, and `make` names the question. Then word it as a question: "Is web doing everything correctly?" rises more often than "So web does everything right?". Do not end it on "right", which is heard as "..., right?".
 
 What was spoken is kept, so a line that did not change is not spoken again. A Python library that the built-in voice fetches is under the GPL; see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
