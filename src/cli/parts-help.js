@@ -1,0 +1,50 @@
+// What `parts <name>` says beyond the documents of the parts themselves.
+import { alias, HUES, icons, WIDTH } from '../draw/index.js';
+
+const widths = Object.keys(WIDTH)
+  .map((name) => `'${name}'`)
+  .join('|');
+
+/** A line for every icon, with the other words that give the same one. */
+function iconNames() {
+  const others = (name) =>
+    Object.keys(alias).filter((word) => alias[word] === name && !icons[word]);
+  const rows = Object.keys(icons).map((name) => {
+    const also = others(name);
+    return `  ${name}${also.length ? ` (${also.join(' ')})` : ''}`;
+  });
+  return rows.join('\n');
+}
+
+const CUSTOM = `pen, in px of the part's own box, colours and widths as theme names:
+  rect(x, y, w, h, style)  circle(cx, cy, r, style)  line(x1, y1, x2, y2, style)  poly([[x, y], ...], { closed, smooth, ...style })
+  path('M0 0 L9 9', style)  arrow([[x, y], ...], style)  icon(name, x, y, size, style)
+  text(s, x, y, { size: 's'|'m'|'l'|'xl', weight, font: 'ui'|'mono'|'math', fill, align: 'left'|'center'|'right' })  y is the middle of the line
+  group({ x, y, scale, rotate, alpha }, fn)  clip(x, y, w, h, fn)  measure(s, { size, weight, font })
+style: fill, stroke, width: ${widths}, dash, radius, upTo: 0..1 draws the first part of a stroke
+colours: ink muted faint line surface sunk ground, and ${HUES.join(' ')}, each also as .soft .edge .ink`;
+
+/** Told below the document of the part with this name. */
+export const MORE = {
+  icon: () => `names, and in brackets other words that give the same one:\n${iconNames()}`,
+  custom: () => CUSTOM,
+};
+
+/** What a film can use that is not a part: told by `parts <name>` too. */
+export const HELP = [
+  {
+    name: 'value',
+    doc: `value(first): one quantity that several things show, so that they can never be out of step
+Give it for any number, place or fill: number(k), cells(9).fill(k), ax.dot(k), ruler.put(car, k), custom state; or a function of it: number(() => 3 * k.now).
+.to(v)   goes there, starting and ending softly. It lasts as long as the words up to the next change or the end of the sentence, 0.6 to 4 s; .to(v, { d: 0.3 }) takes 0.3 s.
+.run(v)  goes there at an even pace and is there when the sentence ends: for time that passes, a dot along a line.
+.now     what it is at this moment: only inside a function that is given to a part. Outside one it is the value that was written last.
+Nothing waits for it: two changes in one function begin together, the second .to of one value needs its own word. Before the first line it is simply set.
+Rounded for the viewer by the part that shows it: number(k, { digits: 0 }).`,
+    colours: { load: 'blue' },
+    example: `const k = value(2), n = number(() => 3 * k.now, { unit: 'request|requests', digits: 0 }), some = cells(30, { columns: 10, label: 'sent' });
+show(row(some, n));
+some.fill(() => 3 * k.now, { as: 'load' });
+say\`Two phones send six requests. \${() => k.to(5)}Five phones send fifteen, \${() => k.run(10)}and with every new phone there are three more.\`;`,
+  },
+];

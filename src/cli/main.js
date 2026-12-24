@@ -1,0 +1,99 @@
+// The command line: finds the command and says how it ended.
+import { COMMAND } from '../project.js';
+import { Stop } from '../system/index.js';
+import { readArguments } from './arguments.js';
+
+const USE = `${COMMAND} check <film.js>                    what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
+       --all  every remark on the pace   --story  what each sentence changes
+${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws, sounds, proves: one mp4 beside the film file
+${COMMAND} look <film.js> 12 14.5            full-size frames at these seconds, and all of them side by side
+${COMMAND} look <film.js> --from 66 --to 68  one picture with 12 frames of this stretch, for what happens in a motion
+${COMMAND} parts [name]                      what a film can show; with a name: its arguments, verbs, an example and its picture
+${COMMAND} patterns [name]                   short films to start from, and when to use each; with a name: its code and its picture
+${COMMAND} setup [--voice]                   looks for what is needed and fetches the browser; with --voice the built-in voice too
+${COMMAND} clean                             removes what no film has used for 30 days
+--night                                  check, look, make, parts and patterns in the dark theme
+--voice none | qwen | '<command>'        check, look and make: who speaks. none: a film without speech; a command: a program of your own`;
+
+const flag = { type: 'boolean' };
+const text = { type: 'string' };
+const FILM = { night: flag, voice: text };
+
+/** For each its options, how many words it takes at most, and what it does with them. A command is loaded when it is asked for; it may give back an exit code. */
+const COMMANDS = {
+  check: {
+    options: { ...FILM, all: flag, story: flag },
+    most: 1,
+    run: async (...given) => (await import('./commands/check.js')).check(...given),
+  },
+  look: {
+    options: { ...FILM, from: text, to: text },
+    most: Infinity,
+    run: async (...given) => (await import('./commands/look.js')).look(...given),
+  },
+  make: {
+    options: { ...FILM, out: text },
+    most: 1,
+    run: async (...given) => (await import('./commands/make.js')).make(...given),
+  },
+  voice: {
+    options: { voice: text },
+    most: 1,
+    run: async (...given) => (await import('./commands/voice.js')).voice(...given),
+  },
+  parts: {
+    options: { night: flag },
+    most: 1,
+    run: async (...given) => (await import('./commands/parts.js')).parts(...given),
+  },
+  patterns: {
+    options: { night: flag },
+    most: 1,
+    run: async (...given) => (await import('./commands/patterns.js')).patterns(...given),
+  },
+  setup: {
+    options: { voice: flag },
+    most: 0,
+    run: async (...given) => (await import('./commands/setup.js')).setup(...given),
+  },
+  clean: {
+    options: {},
+    most: 0,
+    run: async () => (await import('./commands/clean.js')).clean(),
+  },
+};
+
+const FAILED = 2;
+const ASKS_FOR_HELP = ['help', '--help', '-h'];
+
+async function runCommand([name, ...rest]) {
+  if (!name) throw new Stop(USE);
+  if (!Object.hasOwn(COMMANDS, name)) {
+    const what = name.startsWith('-')
+      ? `the command comes first, before ${name}`
+      : `there is no command "${name}"`;
+    throw new Stop(`${what}\n\n${USE}`);
+  }
+  const { options, most, run } = COMMANDS[name];
+  const { words, values } = readArguments(`${COMMAND} ${name}`, rest, options);
+  if (words.length > most) {
+    throw new Stop(`"${words[most]}" is one word too many for ${COMMAND} ${name}`);
+  }
+  const { night, ...others } = values;
+  return run(words, { ...others, theme: night ? 'night' : 'paper' });
+}
+
+/** Runs one command. @param {string[]} args what stands behind the name of the program @returns {Promise<number>} the exit code */
+export async function main(args) {
+  if (args.some((word, i) => ASKS_FOR_HELP.includes(word) && (i === 0 || word !== 'help'))) {
+    console.log(USE);
+    return 0;
+  }
+  try {
+    return (await runCommand(args)) ?? 0;
+  } catch (error) {
+    const isKnown = error instanceof Stop;
+    console.error(isKnown || !process.env.ONWORD_DEBUG ? error.message : error.stack);
+    return isKnown ? error.code : FAILED;
+  }
+}

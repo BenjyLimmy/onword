@@ -1,0 +1,65 @@
+// onword look: frames of a film, one by one and side by side.
+import path from 'node:path';
+import { Stop } from '../../system/index.js';
+import { chooseSpeaker } from '../../voice/index.js';
+import { filmFile, inPage, openSpoken } from '../film-file.js';
+import { savePicture } from '../pictures.js';
+import { reportProblems } from '../report.js';
+
+const FRAMES = 12; // of a stretch
+const NAMED = 6; // a file of so many frames has every second in its name
+
+const nameOf = (t) => t.toFixed(2).padStart(6, '0');
+
+/** The seconds from `from` to `to`, evenly spread. */
+function stretch(from, to, duration) {
+  const first = Number(from);
+  const last = Math.min(Number(to), duration);
+  if (!(first >= 0 && last > first)) {
+    throw new Stop(
+      `--from ${from} --to ${to}: give two seconds, the later one last; the film lasts ${duration.toFixed(1)} s`,
+    );
+  }
+  return Array.from({ length: FRAMES }, (_, i) => first + ((last - first) * i) / (FRAMES - 1));
+}
+
+/** Named by its seconds, so that the next look leaves it there. */
+function nameOfAll(times) {
+  if (times.length <= NAMED) return `look-${times.map(nameOf).join('-')}`;
+  return `look-${nameOf(times[0])}-${nameOf(times.at(-1))}-${times.length}`;
+}
+
+function secondOf(word) {
+  const second = Number(word);
+  if (second >= 0) return second;
+  throw new Stop(`"${word}" is not a second of the film: give seconds, or --from a --to b`);
+}
+
+export async function look([file, ...seconds], { from, to, theme, voice }) {
+  const speaker = chooseSpeaker(voice);
+  const { full, folder } = await filmFile(file);
+  const times = seconds.map(secondOf);
+  if ((from === undefined) !== (to === undefined)) {
+    throw new Stop('--from and --to belong together: --from 66 --to 68');
+  }
+  if (from === undefined && !times.length) throw new Stop('give seconds, or --from a --to b');
+  await inPage(async (view) => {
+    const { film } = await openSpoken(view, full, speaker);
+    if (film.failed) {
+      reportProblems(film);
+      throw new Stop('the film stopped there, so nothing was drawn', 1);
+    }
+    const save = async (name, data) => {
+      const out = path.join(folder, `${name}.png`);
+      await savePicture(out, data);
+      console.log(out);
+    };
+    if (from !== undefined) {
+      const frames = stretch(from, to, film.duration);
+      const name = `${nameOf(frames[0])}-${nameOf(frames.at(-1))}`;
+      await save(name, await view.call('tiles', frames, theme));
+    }
+    for (const t of times) await save(nameOf(t), await view.call('look', t, theme));
+    if (times.length > 1) await save(nameOfAll(times), await view.call('tiles', times, theme));
+  });
+}

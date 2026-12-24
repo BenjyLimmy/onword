@@ -1,0 +1,163 @@
+// What a command prints about a film. It starts nothing and draws nothing, so that a test can read it.
+import { twoSentences, verdict } from '../check/index.js';
+import { COMMAND } from '../project.js';
+
+const WIDTH = 130; // letters of a printed line
+const REMARKS = 5; // a longer list is not read
+
+const plural = (n, word) => `${word}${n > 1 ? 's' : ''}`;
+
+/** Lines of at most `width` letters. */
+export function wrap(text, width) {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const line = lines.at(-1);
+    if (line && line.length + 1 + word.length > width) lines.push(word);
+    else lines[lines.length - 1] = line ? `${line} ${word}` : word;
+  }
+  return lines;
+}
+
+function repairOf(problem, cut) {
+  if (cut) return 'two sentences, one for each step: replace';
+  if (problem.split) {
+    return `one sentence for each step: begin a new one at "${problem.split.word}"`;
+  }
+  return problem.fix;
+}
+
+function reportProblem(problem, i, source, say) {
+  const { line, t, what, split, other } = problem;
+  const at = t === null || t === undefined ? '' : `, ${t.toFixed(1)} s`;
+  const head = `${String(i + 1).padStart(3)}  line ${line || '?'}${at}: `;
+  const more = other ? ` (with ${other} more that come${other > 1 ? '' : 's'} of it)` : '';
+  const [first, ...rest] = wrap(`${what}${more}`, WIDTH - head.length);
+  say(`${head}${first}`);
+  for (const text of rest) say(`       ${text}`);
+  const cut = split && twoSentences(source, split);
+  say(`       mend: ${repairOf(problem, cut)}`);
+  if (!cut) return;
+  say(`         ${cut.old}`);
+  say('       by');
+  say(`         ${cut.new}`);
+}
+
+function reportRemarks(remarks, all, say) {
+  if (!remarks.length) return;
+  const shown = all ? remarks : remarks.slice(0, REMARKS);
+  const count = `${remarks.length} ${plural(remarks.length, 'remark')} on the pace`;
+  const refuse = `which do${remarks.length > 1 ? '' : 'es'} not refuse the film`;
+  const rest = shown.length < remarks.length ? `; the worst ${REMARKS} (--all: each)` : '';
+  say(`${count}, ${refuse}${rest}`);
+  for (const { line, t, text, fix } of shown) {
+    say(`     line ${line}, ${t.toFixed(1)} s: ${text}: ${fix}`);
+  }
+}
+
+/**
+ * What refuses the film, one item for one cause, the worst first, each with its repair; then, shortly, what the pace says beside that.
+ * @returns the problems
+ */
+export function reportProblems(found, source = '', { all = false, say = console.log } = {}) {
+  const { problems, remarks } = verdict(found);
+  if (problems.length) {
+    say(`${problems.length} ${plural(problems.length, 'problem')}, the worst first`);
+  }
+  for (const [i, problem] of problems.entries()) reportProblem(problem, i, source, say);
+  reportRemarks(remarks, all, say);
+  return problems;
+}
+
+/** The last line of `check`, so that nothing that cuts the output can hide it. */
+export function reportLeft(problems, file, say = console.log) {
+  const n = problems.length;
+  if (!n) {
+    say(`no problems left: ${COMMAND} make ${file}`);
+    return;
+  }
+  const lines = [...new Set(problems.map((p) => p.line))].filter(Boolean).sort((a, b) => a - b);
+  say(`${n} ${plural(n, 'problem')} left, on ${plural(n, 'line')} ${lines.join(', ') || '?'}`);
+}
+
+const STILL_SHARE = 0.75; // of the longest that is allowed: a stretch from there on is told of
+const SAID_WIDTH = 56;
+const DOES_WIDTH = 90;
+
+/** What the picture does in a sentence. */
+function doesIn({ told, running, who }) {
+  if (told) return told;
+  if (running) return '(goes on)';
+  return who === 'learner' ? '' : '-';
+}
+
+function stillNote({ speech, n, over, limit }) {
+  const since = n.length > 1 ? `, since ${n[0]}` : '';
+  return `[still for ${speech.toFixed(1)} s of speech${since}${over ? `, ${limit} is the most` : ''}]`;
+}
+
+function reportSentence(row, still, say) {
+  const { n, start, who, text, points } = row;
+  const notes = still.filter((s) => s.n.at(-1) === n).map(stillNote);
+  const said = wrap(`${who === 'learner' ? '? ' : ''}${text}`, SAID_WIDTH);
+  const does = [doesIn(row), points.length ? `> ${points.join('; ')}` : '', ...notes]
+    .filter(Boolean)
+    .flatMap((what) => wrap(what, DOES_WIDTH));
+  const head = `${String(n).padStart(3)} ${start.toFixed(1).padStart(5)}`;
+  for (let i = 0; i < Math.max(said.length, does.length); i++) {
+    const left = (said[i] ?? '').padEnd(SAID_WIDTH + 2);
+    say(`${i ? ' '.repeat(head.length) : head}  ${left}${does[i] ?? ''}`.trimEnd());
+  }
+}
+
+/** One row per sentence: when, what is said, what changes for good, what moves, what is only pointed at, and where the picture stands still too long. */
+export function reportStory({ story, still, share }, say = console.log) {
+  if (!story.length) return;
+  say('storyboard: what each sentence changes; > is only pointed at; - nothing');
+  const long = still.filter((s) => s.speech > s.limit * STILL_SHARE);
+  for (const row of story) reportSentence(row, long, say);
+  say(`the picture stands still for ${Math.round(share * 100)} % of the film`);
+}
+
+const cut = (text, width) =>
+  text.length > width ? `${text.slice(0, width - 3).trimEnd()}...` : text;
+
+const column = (text, width) => cut(text, width).padEnd(width);
+
+const paceRow = ({ t, line, start, moves, leads, stands, more }) =>
+  `${t.padStart(6)} ${line.padStart(4)}  ${column(start, 16)} ${column(moves, 46)} ${column(leads, 44)} ${stands.padStart(6)}  ${more}`.trimEnd();
+
+const PACE_HEAD = {
+  t: 's',
+  line: 'line',
+  start: 'at',
+  moves: 'goes',
+  leads: 'leads to',
+  stands: 'stands',
+  more: '',
+};
+
+/** One row per step: what starts it, what goes where and how fast, what that leads to, how long the result stands before the next step. Below it what is for the author to judge. */
+export function reportPace({ pace, small = [] }, say = console.log) {
+  if (!pace.length) return;
+  say('pace: a row for each step; stands: the seconds until the next one (! is told of above)');
+  say(paceRow(PACE_HEAD));
+  for (const step of pace) {
+    const more = [
+      step.atOnce > 1 && `${step.atOnce} ways at once`,
+      step.names.length > 1 && `new names: ${step.names.join(', ')}`,
+    ];
+    say(
+      paceRow({
+        t: step.t.toFixed(1),
+        line: String(step.line || ''),
+        start: step.start,
+        moves: step.moves || '-',
+        leads: step.leads,
+        stands: `${step.short ? '! ' : ''}${step.stands.toFixed(1)}`,
+        more: more.filter(Boolean).join('; '),
+      }),
+    );
+  }
+  if (small.length) say(`to judge (${small.length}):`);
+  for (const { line, t, text } of small) say(`  line ${line}, ${t.toFixed(1)} s: ${text}`);
+}

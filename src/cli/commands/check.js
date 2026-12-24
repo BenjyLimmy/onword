@@ -1,0 +1,53 @@
+// onword check: what refuses the film and how fast it goes, while the voice speaks.
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { COMMAND } from '../../project.js';
+import { chooseSpeaker, SIZE, unsaid, unsure } from '../../voice/index.js';
+import { filmFile, inPage, openSpoken } from '../film-file.js';
+import { saveSheet } from '../pictures.js';
+import { reportLeft, reportPace, reportProblems, reportStory } from '../report.js';
+import { speakLater } from '../waiting.js';
+
+const PROBLEMS_LEFT = 1; // exit code
+
+function headline(film, times) {
+  const words = film.lines.reduce((n, line) => n + line.text.split(/\s+/).length, 0);
+  return `"${film.title}": ${film.duration.toFixed(1)} s, ${words} words in ${film.lines.length} lines, ${film.cues.length} cues, ${film.pictures} pictures (${times})`;
+}
+
+/** Has the lines spoken that are not spoken yet, so that the voice is ready when the picture is. */
+async function speakBeside(full, folder, speaker, voice) {
+  const isLeft = voice.lines.includes(null) && !voice.refused?.length;
+  if (!speaker.call || voice.notHere || !isLeft) return;
+  await speakLater({ film: full, log: path.join(folder, 'voice.log'), voice: speaker.name });
+  console.log(`the voice is being spoken meanwhile; ${COMMAND} make waits for it`);
+}
+
+export async function check([file], { all, story, theme, voice: asked }) {
+  const speaker = chooseSpeaker(asked);
+  const { full, folder } = await filmFile(file);
+  const source = await readFile(full, 'utf8');
+  return inPage(async (view) => {
+    const { film, voice, times } = await openSpoken(view, full, speaker);
+    if (film.failed) {
+      const problems = reportProblems(film, source);
+      console.log('the film stopped there, so nothing else of it was checked');
+      reportLeft(problems, file);
+      return PROBLEMS_LEFT;
+    }
+    const found = await view.call('check');
+    found.problems.push(...unsaid(voice, film.lines, film.terms));
+    console.log(headline(film, times));
+    if (voice.notHere) {
+      console.log(`no voice yet: ${COMMAND} setup --voice fetches the built-in one, ${SIZE}`);
+    }
+    const problems = reportProblems(found, source, { all });
+    reportPace(found);
+    if (story) reportStory(found);
+    for (const doubt of unsure(voice, film.lines)) console.log(doubt);
+    console.log(`sheet: ${await saveSheet(view, folder, theme)}`);
+    if (!found.broken) await speakBeside(full, folder, speaker, voice);
+    reportLeft(problems, file);
+    return problems.length ? PROBLEMS_LEFT : 0;
+  });
+}

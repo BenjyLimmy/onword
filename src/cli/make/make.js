@@ -1,0 +1,157 @@
+// From a film file to its mp4: voice, check, frames beside sound, one file, and the proof of that file.
+import { stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { assemble, FULL, proveFile, subtitles } from '../../render/index.js';
+import { track } from '../../sound/index.js';
+import { Stop, whole } from '../../system/index.js';
+import { toldOfSilence, unsaid } from '../../voice/index.js';
+import { filmFile, open, openSpoken } from '../film-file.js';
+import { saveSheet } from '../pictures.js';
+import { refuseFor, withoutRemarks } from './refuse.js';
+import { count, printStage, stopwatch, timer } from './stages.js';
+import { drawFilm, openStudio } from './studio.js';
+import { speakRest, spokenIn } from './voice.js';
+
+async function targetOf({ full, base }, out) {
+  const target = path.resolve(out ?? path.join(path.dirname(full), `${base}.mp4`));
+  const folder = path.dirname(target);
+  await stat(folder).catch(() => {
+    throw new Stop(`there is no folder ${folder}`);
+  });
+  return target;
+}
+
+/** Opens the film and has the lines spoken that are not there yet. @returns {Promise<object | null>} the voice, with every line; null when nobody speaks */
+async function spokenFilm(view, full, speaker, lap) {
+  const { film, first, voice, times } = await openSpoken(view, full, speaker);
+  if (film.failed) await refuseFor(film, full, 'the film file cannot be read');
+  if (!film.lines.length) {
+    throw new Stop('nobody says anything in this film: it needs at least one say`...`', 1);
+  }
+  const lines = count(film.lines.length, 'line');
+  printStage('film', `${lines}, ${count(film.cues.length, 'cue')}, ${times}`, lap());
+
+  if (!speaker.call) return null;
+
+  const refuseUnsaid = (spoken) =>
+    refuseFor({ problems: unsaid(spoken, first.lines, first.terms) }, full, 'no film was made');
+  let all = voice;
+  if (voice.refused?.length) await refuseUnsaid(voice);
+  if (voice.lines.includes(null)) {
+    // what `check` says; its limits are such that the real times pass as well
+    const found = await view.call('check');
+    await refuseFor(withoutRemarks(found), full, 'nothing was spoken or drawn');
+    if (voice.notHere) throw voice.notHere;
+    all = await speakRest(first, voice, speaker, { film: full, kind: 'make' });
+    printStage('voice', spokenIn(all), lap());
+  }
+  await refuseUnsaid(all);
+  return all;
+}
+
+/** Opens the film with its real voice and checks it. */
+async function checkedFilm(view, { full, folder, voice, theme }, lap) {
+  const film = await open(view, full, voice);
+  const found = await view.call('check');
+  const sheet = await saveSheet(view, folder, theme);
+  await refuseFor(withoutRemarks(found), full, `no film was made\nsheet: ${sheet}`);
+  printStage('check', 'no problems', lap());
+  return { film, sheet };
+}
+
+const soundOf = (film, voice, frames) =>
+  track({
+    duration: frames / FULL.fps,
+    sounds: film.sounds,
+    lines: voice
+      ? film.lines.map(({ start, rests }, i) => ({ wav: voice.lines[i].wav, start, rests }))
+      : [],
+  });
+
+/** Puts picture, sound and subtitles into one file and proves it. It is not kept when anything in it is wrong. */
+function assembled(target, { film, voice, frames, picture, seen, sound, timed }) {
+  const subs = subtitles(film.lines);
+  const { title } = film;
+  return whole(target, async (part) => {
+    await timed('assemble', assemble({ picture, sound: sound.file, subs, title }, part));
+    const expected = {
+      picture,
+      frames,
+      fps: FULL.fps,
+      title,
+      subs,
+      sound: { voice: Boolean(voice) },
+    };
+    const proof = await timed('prove file', proveFile(part, expected));
+    const wrong = [...seen.wrong, ...proof.wrong];
+    if (wrong.length) {
+      throw new Error(`the mp4 is not the film, and was not kept: ${wrong.slice(0, 5).join('; ')}`);
+    }
+    return { lufs: proof.lufs, peak: proof.peak, compared: seen.count, worst: seen.worst };
+  });
+}
+
+const changedAt = async (file) => (await stat(file).catch(() => null))?.mtime;
+
+/** What is said beside an error when an mp4 made before is still in its place. */
+async function stillThere(target, before) {
+  if (!before || Number(await changedAt(target)) !== Number(before)) return '';
+  return `\n${target} is still the one made before, on ${before.toLocaleString('sv-SE').slice(0, 16)}`;
+}
+
+export async function makeFilm(file, { out, theme, speaker }) {
+  const from = performance.now();
+  const lap = stopwatch();
+  const { took, timed } = timer();
+  const own = await filmFile(file);
+  const { full, folder } = own;
+  const target = await targetOf(own, out);
+  const before = await changedAt(target);
+  if (!speaker.call) console.log(toldOfSilence(speaker));
+  const studio = await openStudio();
+  try {
+    const voice = await spokenFilm(studio.view, full, speaker, lap);
+    const job = { full, folder, voice, theme };
+    const { film, sheet } = await checkedFilm(studio.view, job, lap);
+
+    const frames = Math.round(film.duration * FULL.fps);
+    const [made, sound] = await Promise.all([
+      drawFilm(studio, { film, full, voice: voice?.lines, theme, frames, timed }),
+      timed('sound', soundOf(film, voice, frames)),
+    ]);
+    const { drawn, chunks, hashes, picture, seen } = made;
+    const drawnNow = `${frames} frames, ${drawn} drawn; ${made.made} of ${chunks.length} chunks new`;
+    printStage('picture', `${drawnNow}; and the sound`, lap());
+
+    const facts = await assembled(target, { film, voice, frames, picture, seen, sound, timed });
+    const { size } = await stat(target);
+    const loudness = voice ? `${facts.lufs} LUFS` : 'effects';
+    const proven = `${facts.compared} pictures, ${loudness}, subtitles, lengths`;
+    printStage('proof', proven, lap());
+
+    const seconds = (performance.now() - from) / 1000;
+    const record = {
+      out: target,
+      theme,
+      seconds,
+      took,
+      size,
+      ...facts,
+      frames,
+      drawn,
+      made: made.made,
+      hashes,
+      film,
+    };
+    await writeFile(path.join(folder, 'make.json'), JSON.stringify(record, null, 1));
+    const megabytes = (size / 1e6).toFixed(1);
+    console.log(
+      `${target}  ${film.duration.toFixed(1)} s, ${megabytes} MB, made in ${seconds.toFixed(1)} s\nsheet${voice ? ', with the real voice' : ''}: ${sheet}`,
+    );
+  } catch (error) {
+    error.message += await stillThere(target, before);
+    throw error;
+  } finally {
+    await studio.close();
+  }
+}

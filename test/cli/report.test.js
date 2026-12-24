@@ -1,0 +1,142 @@
+// What the commands print about a film.
+import { test } from 'node:test';
+import { ask, box, cells, say, show } from 'onword';
+import { examine } from '../../src/check/index.js';
+import { reportLeft, reportPace, reportProblems, reportStory, wrap } from '../../src/cli/report.js';
+import { ok, same } from '../support/assert.js';
+import { build } from '../support/build.js';
+
+/** The lines that a report prints. */
+function printed(report) {
+  const lines = [];
+  report((line) => lines.push(line));
+  return lines;
+}
+
+/** Three cells, one goes and comes back, and a question at which nothing is ringed. */
+function smallFilm() {
+  let pods;
+  return build(() => {
+    pods = cells(3, { label: 'web', as: 'good' });
+    show(pods);
+    say`One of the three is ${() => pods.at(2).empty()}gone now. Soon it ${() => pods.at(2).fill()}is there again.`;
+    ask`Who put it back?`;
+  });
+}
+
+const remark = (line) => ({
+  kind: 'back',
+  line,
+  t: line,
+  text: `goes back at line ${line}`,
+  fix: 'keep it',
+  refuses: false,
+  at: [],
+});
+
+test('report: a problem has its line, its second, what is wrong and the repair', () => {
+  const what = 'box "a" and list "b" overlap by 12 px at 3.2 s';
+  const problem = { line: 12, what, fix: 'move it' };
+  const lines = printed((say) =>
+    reportProblems({ problems: [problem], findings: [] }, '', { say }),
+  );
+  same(lines, [
+    '1 problem, the worst first',
+    `  1  line 12, 3.2 s: ${what}`,
+    '       mend: move it',
+  ]);
+});
+
+test('report: five remarks at most, all of them with --all', () => {
+  const found = { problems: [], findings: Array.from({ length: 9 }, (_, i) => remark(i + 1)) };
+  const short = printed((say) => reportProblems(found, '', { say }));
+  const long = printed((say) => reportProblems(found, '', { say, all: true }));
+  same(short[0], '9 remarks on the pace, which do not refuse the film; the worst 5 (--all: each)');
+  same([short.length - 1, long.length - 1], [5, 9]);
+});
+
+test('report: the last line counts what is left and names the lines, or the command that makes the film', () => {
+  const problems = [{ line: 12 }, { line: 7 }, { line: 7 }];
+  same(
+    printed((say) => reportLeft(problems, 'f.js', say)),
+    ['3 problems left, on lines 7, 12'],
+  );
+  same(
+    printed((say) => reportLeft([], 'f.js', say)),
+    ['no problems left: onword make f.js'],
+  );
+});
+
+test('report: the storyboard has a row for each sentence, with its second and what it changes', () => {
+  const lines = printed((say) => reportStory(examine(smallFilm()), say));
+  same(lines[0], 'storyboard: what each sentence changes; > is only pointed at; - nothing');
+  const rows = [
+    /^ {2}1 {3}0\.\d {2}One of the three is gone now\. +cell empties$/,
+    /^ {2}2 {3}\d\.\d {2}Soon it is there again\. +cell fills$/,
+    /^ {2}3 {3}\d\.\d {2}\? Who put it back\?$/,
+  ];
+  rows.forEach((row, i) => {
+    ok(row.test(lines[i + 1]), `row ${i + 1}: ${lines[i + 1]}`);
+  });
+  ok(/^the picture stands still for \d+ % of the film$/.test(lines.at(-1)), lines.at(-1));
+});
+
+test('report: the pace has a row for each step, and below it what is for the author to judge', () => {
+  const lines = printed((say) => reportPace(examine(smallFilm()), say));
+  const steps = lines.filter((line) => /cell (empties|fills)/.test(line));
+  same(steps.length, 2, lines.join('\n'));
+  const judge = lines.indexOf('to judge (1):');
+  ok(judge > 0 && /nothing is ringed/.test(lines[judge + 1]), lines.join('\n'));
+});
+
+test('report: a film without a cue has no pace and no storyboard', () => {
+  const empty = { story: [], still: [], share: 0, pace: [] };
+  same(
+    printed((say) => reportStory(empty, say)),
+    [],
+  );
+  same(
+    printed((say) => reportPace(empty, say)),
+    [],
+  );
+});
+
+test('report: long texts are broken between words', () => {
+  same(wrap('one two three', 7), ['one two', 'three']);
+  same(wrap('one two', 6), ['one', 'two']);
+  same(wrap('a-word-that-is-too-long b', 7), ['a-word-that-is-too-long', 'b']);
+});
+
+// biome-ignore-start lint/suspicious/noTemplateCurlyInString: text of a film file
+test('report: two sentences are proposed as text to paste', () => {
+  const source = 'say`It ${() => a.open()}opens, and the lid ${() => b.fall()}falls off.`;';
+  const finding = {
+    ...remark(1),
+    kind: 'silence',
+    refuses: true,
+    split: { line: 1, word: 'falls' },
+  };
+  const lines = printed((say) =>
+    reportProblems({ problems: [], findings: [finding] }, source, { say }),
+  );
+  same(lines.slice(-4), [
+    '       mend: two sentences, one for each step: replace',
+    '         opens, and the lid ${() => b.fall()}',
+    '       by',
+    '         opens. And the lid ${() => b.fall()}',
+  ]);
+});
+// biome-ignore-end lint/suspicious/noTemplateCurlyInString: text of a film file
+
+test('report: a box that is never shown is told with the line where it is made', () => {
+  const made = build(() => {
+    show(box('a'));
+    box('b');
+    say`One two three.`;
+  });
+  const lines = printed((say) => reportProblems(examine(made), '', { say }));
+  ok(
+    lines.some((line) => /line \d+.*"b" is made and never shown/.test(line)),
+    lines.join('\n'),
+  );
+});
