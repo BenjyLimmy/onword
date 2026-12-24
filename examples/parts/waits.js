@@ -23,7 +23,7 @@ export default film(
       });
     go(0);
     show(grid(2, ...lanes.flatMap((l, i) => [phones[i], l])));
-    say`Wait longer each time: ${() => go(1)}one second, ${() => go(2)}then two, ${() => go(3)}then four, ${() => go(4)}then eight. All of them come back together.`;
+    say`Three phones wait longer each time: ${() => go(1)}one second, ${() => go(2)}then two, ${() => go(3)}then four, ${() => go(4)}then eight. All of them come back together.`;
     say`So each one picks ${() => j.run(1)}a random moment within its wait, and the crowd is spread.`;
     const r = ruler({ from: 0, to: 20, unit: 's' });
     r.event(at('A', 4), 'last try of A', { as: 'request' });

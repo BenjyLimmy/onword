@@ -13,11 +13,11 @@ export const SNIPPETS = {
 
 /** Moving previews from second `from` to `to`; the frame at `still` is for readers who want no motion. */
 export const PREVIEWS = {
-  pod: { file: 'examples/pod.js', from: 20.3, to: 32.6, still: 27.15 },
-  message: { file: 'examples/snippets/message.js', from: 0.35, to: 6.4, still: 1.75 },
+  pod: { file: 'examples/pod.js', from: 20.7, to: 33, still: 27.5 },
+  message: { file: 'examples/snippets/message.js', from: 0.35, to: 10.1, still: 5.4 },
   pythagoras: { file: 'examples/pythagoras.js', from: 23.05, to: 37, still: 36.5 },
   https: { file: 'examples/https.js', from: 24.6, to: 36.6, still: 31.7 },
-  'binary-search': { file: 'examples/binary-search.js', from: 59, to: 71.4, still: 71 },
+  'binary-search': { file: 'examples/binary-search.js', from: 65.85, to: 77.9, still: 71 },
 };
 
 /** Drawings that are a film of one frame. */
@@ -25,7 +25,7 @@ export const DRAWINGS = { 'how-it-works': 'docs/how-it-works.js' };
 
 /** The parts in the order of docs/reference.md, each with the second of its example that is drawn. */
 export const PARTS = {
-  'Words and things': { box: 0, icon: 0, text: 2.7, number: 3.7, link: 1.7, brace: 5 },
+  'Words and things': { box: 0, icon: 0, text: 2.7, number: 3.7, link: 6.2, brace: 5 },
   'Rows, columns, grids': { row: 0, col: 0, grid: 0, over: 0 },
   'Things that hold others': { cells: 5.2, list: 6.8, table: 16.3, code: 5.6, terminal: 5 },
   'How things hang together': { graph: 14.5, tree: 6.1, sequence: 18.1 },

@@ -7,6 +7,7 @@ import { exampleFilm } from '../../src/cli/example-film.js';
 import { HELP, MORE } from '../../src/cli/parts-help.js';
 import { ok, same } from '../support/assert.js';
 import { load, problemsOf } from '../support/build.js';
+import { expectNothingTooEarly } from '../support/problems.js';
 import { withTempFolder } from '../support/temp-folder.js';
 
 /** What fits a terminal without scrolling. */
@@ -20,13 +21,14 @@ const parts = [
 ];
 
 for (const part of parts)
-  test(`parts: the example of ${part.name} is a film without a problem`, () =>
+  test(`parts: the example of ${part.name} is a film without a problem, in which nothing comes too early`, () =>
     withTempFolder(async (folder) => {
       const file = path.join(folder, `${part.name}.js`);
       writeFileSync(file, exampleFilm(part, Object.keys(onword)));
       const film = (await load(file)).build();
       const problems = problemsOf(film);
       same(film.failed ? film.problems.map((problem) => problem.what) : problems, []);
+      expectNothingTooEarly(film);
     }));
 
 test('parts: an example has at most twelve lines, and a document fits a terminal', () => {

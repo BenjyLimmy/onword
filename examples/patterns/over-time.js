@@ -18,13 +18,15 @@ export default film(
       const start = () => (1 - together.now) * after + late.now * (8 - long);
       const end = () => start() + long;
       return {
-        name,
-        line,
-        cook: () => line.span(start, end, `${long} min`, { as: 'cooking' }),
+        cook() {
+          table.add(box(name), line);
+          line.span(start, end, `${long} min`, { as: 'cooking' });
+        },
         wait: () => line.span(end, 8, 'cold', { as: 'cold' }),
       };
     });
     const [eggs, coffee, toast] = lanes;
+    const table = grid(2);
     const minutes = number(clock, { unit: 'min', digits: 0, size: 'l' });
     let cold;
     const atOnce = () => {
@@ -38,15 +40,12 @@ export default film(
       remove(...cold);
       late.to(1);
     };
-    show(
-      grid(
-        2,
-        ...lanes.flatMap(({ name, line }) => [box(name), line]),
-        minutes,
-        ruler({ ...day, ticks: [0, 2, 4, 8, 14] }),
-      ),
-    );
-    say`Eggs ${eggs.cook}take eight minutes, ${coffee.cook}coffee four, ${toast.cook}toast two. ${() => clock.run(14)}One after the other, you eat after fourteen.`;
+    eggs.cook();
+    show(table);
+    say`Eggs take eight minutes, ${coffee.cook}coffee four, ${toast.cook}toast two. ${() => {
+      table.add(minutes, ruler({ ...day, ticks: [0, 2, 4, 8, 14] }));
+      clock.run(14);
+    }}One after the other, you eat after fourteen.`;
     say`But eggs cook without you. ${atOnce}Start all three at once, ${() => clock.run(8)}and you eat after eight, because the longest one decides.`;
     say`Only the toast ${waits}was ready long before, and so was the coffee. ${later}So start them later, and everything is hot at the same moment.`;
   },

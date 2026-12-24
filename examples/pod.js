@@ -14,13 +14,15 @@ export default film(
     });
     const you = box('you', { icon: 'person' });
     const order = link(you, pods);
-    const line = row(pods, you);
-    show(line, order);
+    const line = row(pods);
+    show(line);
 
-    say`Three copies of web are running. Now you ${() => {
+    say`Three copies of web are running. ${() => {
+      line.add(you);
+      add(order);
       order.send('delete', { as: 'order' });
       pods.at(2).empty();
-    }}delete one of them.`;
+    }}Now you delete one of them.`;
     say`A few seconds later, ${() => pods.at(2).fill()}a new one is there.`;
     ask`I only deleted. So who ${() => pods.at(2).mark()}made that one?`;
 

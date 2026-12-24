@@ -43,10 +43,11 @@ export default film(
     say`A service ${() => show(copies)}runs in four copies. ${() => copies.to(6)}More visitors come, and it gets six of them. ${() => copies.at(2).empty()}Then one is lost.`;
 
     const page = cells(100, { columns: 10, label: 'one page' });
-    const clock = number(0, { unit: 'ms' });
-    say`Now one page ${() => show(row(page, clock))}asks a hundred servers. ${() => {
+    const clock = number(10, { unit: 'ms' });
+    const load = row(page);
+    say`Now one page ${() => show(load)}asks a hundred servers. ${() => {
       page.fill(100, { as: 'quick', order: 'scatter', except: 47 });
-      clock.to(10);
+      load.add(clock);
     }}Ninety-nine of them are back, ${() => {
       page.at(47).as('slow').mark();
       clock.to(1000);
@@ -54,7 +55,7 @@ export default film(
     const k = value(2);
     say`${() => {
       page.reset();
-      clock.reset();
+      clock.to(0);
     }}Load it again. ${() => {
       page.empty();
       page.fill(k, { as: 'done' });

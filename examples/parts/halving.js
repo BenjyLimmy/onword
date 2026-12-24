@@ -32,11 +32,12 @@ export default film(
       ],
       { across: true, label: 'in alphabetical order' },
     );
-    const looks = number(0, { unit: 'look|looks', size: 'l', as: 'looks' });
-    show(col(names, looks));
+    const looks = number(1, { unit: 'look|looks', size: 'l', as: 'looks' });
+    const all = col(names);
+    show(all);
     say`Twenty-four names, and you want Nora. ${() => {
       names.at(12).as('middle');
-      looks.to(1);
+      all.add(looks);
     }}Open the list in the middle: Lou comes before Nora.`;
     say`So ${() => names.keep([13, 24])}everything up to Lou can go, and twelve names are left.`;
     say`Look again ${() => {

@@ -9,13 +9,15 @@ export default film(
     const more = cells(64, { columns: 8, size: 's', as: 'left' });
     const all = col(numbers);
     const left = bars([64], { label: 'numbers left, question after question', as: 'left' });
+    const stage = row(all);
     const out = (from, to, still) => {
       numbers.at([from, to]).out();
       left.push(still);
     };
     const asked = (from, to) => numbers.at([from, to]).as('asked');
-    show(row(all, left));
+    show(stage);
     say`Guess one of sixty-four numbers. ${() => asked(33, 64)}Over thirty-two? ${() => {
+      stage.add(left);
       out(1, 32, 32);
       numbers.at([33, 64]).as('left');
     }}Yes, so half of them are out.`;

@@ -129,12 +129,17 @@ const shop = box('shop'),
   bank = box('bank');
 const asks = link(shop, bank, { label: 'asks', as: 'request' }),
   answers = link(bank, shop, { label: 'answers' });
-show(row(shop, bank), asks);
-say`The shop ${() => asks.send('19.90', { as: 'request' })}asks for the money.`;
+const both = row(shop);
+show(both);
+say`A customer pays in a shop. ${() => {
+  both.add(bank);
+  add(asks);
+}}The money is at the bank.`;
+say`So the shop ${() => asks.send('19.90', { as: 'request' })}asks for the money.`;
 say`The bank ${() => {
   add(answers);
   answers.send('paid');
-}}says yes.`;
+}}says yes, and the shop hands over the goods.`;
 say`When the line ${() => asks.cut()}is cut, the question ${() => asks.send('19.90', { as: 'lost' })}is lost.`;
 ```
 
@@ -260,10 +265,14 @@ More items than fit the frame go on in a next line; `columns: 6` says how many s
 
 ```js
 const queue = list(['job 1', 'job 2', 'job 3'], { across: true, label: 'queue', capacity: 5 });
-const done = list([], { label: 'done' });
-show(col(queue, done));
+const done = list([], { label: 'done' }),
+  both = col(queue);
+show(both);
 say`A new job joins ${() => queue.push('job 4')}at the end.`;
-say`The worker takes ${() => done.push(queue.shift())}the first one, and ${() => queue.at(1).as('next')}the next moves up.`;
+say`The worker takes ${() => {
+  both.add(done);
+  done.push(queue.shift());
+}}the first one, and ${() => queue.at(1).as('next')}the next moves up.`;
 say`It looks at ${() => queue.walk()}every job that waits.`;
 ```
 
@@ -419,10 +428,11 @@ say`The page above ${() => root.insert(2, 'ivy')}gets a signpost for the new one
 const browser = box('browser', { icon: 'browser' }),
   proxy = box('proxy'),
   server = box('server', { icon: 'server' });
-const map = row(browser, proxy, server),
+const map = row(browser),
   talk = sequence([browser, proxy, server]);
 show(map);
-say`Three machines ${() => show(talk)}talk to each other.`;
+say`Your browser visits ${() => map.add(server)}a server. ${() => map.add(proxy, { before: server })}Between them stands a proxy.`;
+say`Now watch ${() => show(talk)}what they say over time.`;
 say`The browser asks ${() => talk.message(browser, server, 'GET /')}past the one in between. Then ${() => talk.reply('page')}it gets its answer.`;
 say`A secret ${() => talk.message(browser, server, 'password', { locked: true })}goes locked. Nobody ${() => talk.note(proxy, 'cannot read it')}on the way can read it.`;
 say`And one ${() => talk.message(server, browser, 'news', { lost: true })}never arrives.`;

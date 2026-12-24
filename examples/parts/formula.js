@@ -43,15 +43,19 @@ export default film(
     say`When the gap is nothing, ${() => work.to('\\speed{6}')}that is six.`;
 
     const page = cells(100, { columns: 10, label: 'one page' });
-    const one = formula('0.99');
+    const one = formula('0.99 * 0.99');
     const left = value(1);
     const chance = number(() => 100 * 0.99 ** left.now, { unit: '%' });
     page.empty();
-    show(row(col(one, chance), page));
-    say`A page waits for every server that it asks. One server ${() => page.at(1).fill({ as: 'quick' })}is quick ninety-nine times in a hundred.`;
+    const odds = col();
+    show(row(odds, page));
+    say`A page waits for every server that it asks. One server ${() => {
+      page.at(1).fill({ as: 'quick' });
+      odds.add(chance);
+    }}is quick ninety-nine times in a hundred.`;
     say`Two are both quick ${() => {
       page.at(2).fill({ as: 'quick' });
-      one.to('0.99 * 0.99', { from: page.at(2) });
+      odds.add(one, { before: chance });
       left.set(2);
     }}a little less often.`;
     say`Every extra server ${() => {

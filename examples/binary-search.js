@@ -69,10 +69,17 @@ export default film(
       left.to(leftAfter(looks));
       halves.to(heights(looks));
     };
-    halves.to(heights(0));
-    say`Not for fifteen numbers. ${() => show(col(left, halves, row(slowMillion, fastMillion)))}So take a million.`;
-    say`One look at the middle, ${() => lookTo(1)}and half of them are out.`;
-    say`The second look ${() => lookTo(2)}throws away half of the rest.`;
+    const counters = row(fastMillion);
+    const million = col(left);
+    say`Not for fifteen numbers. ${() => show(million)}So take a million.`;
+    say`One look at the middle, ${() => {
+      million.add(counters);
+      lookTo(1);
+    }}and half of them are out.`;
+    say`The second look ${() => {
+      million.add(halves, { before: counters });
+      lookTo(2);
+    }}throws away half of the rest.`;
     say`The third ${() => lookTo(3)}does it again.`;
     say`After ten looks, ${() => lookTo(10)}fewer than a thousand are left.`;
     say`After sixteen, ${() => lookTo(16)}only fifteen are left.`;
@@ -81,7 +88,10 @@ export default film(
       left.as('found');
     }}and it needs four more looks.`;
     say`So for a million numbers, ${() => fastMillion.mark()}twenty looks are always enough.`;
-    say`One after the other, ${() => slowMillion.to(MILLION)}each look throws away a single number. That can take a million looks.`;
+    say`One after the other, ${() => {
+      counters.add(slowMillion, { before: fastMillion });
+      slowMillion.to(MILLION);
+    }}each look throws away a single number. That can take a million looks.`;
     say`In the middle, ${() => halves.mark()}each look throws away half of what is left.`;
     say`That is why ${() => fastMillion.mark()}twenty are enough.`;
     pause(1);

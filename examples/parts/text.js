@@ -6,14 +6,18 @@ export default film(
   { colours: { slow: ['red', 'slow'], quick: 'green' } },
   () => {
     const title = text('Which row is ivy?', { size: 'xl' });
-    show(title);
+    const page = col(title);
+    show(page);
     say`A question like this one looks harmless.`;
     const read = number(0, { unit: 'row read|rows read', size: 'xl' });
     const said = text('one row at a time');
     say`But the table ${() => {
-      show(col(read, said));
+      page.add(said);
       said.type();
-    }}has no order. ${() => read.to(1000000)}So the database reads every row there is, up to the very last.`;
+    }}has no order. ${() => {
+      page.setKids([read, said]);
+      read.to(1000000);
+    }}So the database reads every row there is, up to the very last.`;
     say`${() => said.to('one page at a time')}Even page by page, ${() => said.to('one page at a time is slow')}that is slow.`;
     say`With an index ${() => {
       read.as('quick').to(3);

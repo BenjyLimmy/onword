@@ -29,16 +29,21 @@ export default film('What does the lock protect?', { colours }, () => {
   const out = link(wifi, bank);
   const copy = link(wifi, stranger);
   const left = col(browser);
-  const middle = col(wifi);
-  const right = col(bank);
+  const middle = col();
+  const right = col();
   const keys = [icon('key'), icon('key')];
   const newKeys = [icon('key'), icon('key')]; // one pair for each site
   const order = '20 to 17';
   const noise = 'x9 f2 k7';
 
   // 1. Without a lock
-  show(row(left, middle, right), up, out);
-  say`You sit in a café with open Wi-Fi, and ${() => {
+  show(row(left, middle, right));
+  say`You sit in a café ${() => {
+    middle.add(wifi);
+    add(up);
+  }}with open Wi-Fi, and ${() => {
+    right.add(bank);
+    add(out);
     up.send(order);
     out.send(order);
   }}tell your bank to send 20 to account 17.`;

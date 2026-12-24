@@ -16,8 +16,12 @@ export default film(
       },
     );
     const t = terminal();
-    show(col(g, t));
-    say`Every commit points to the one before it, ${() => t.run('git log --oneline', '8d1 add a test\n4e2 add retry\nb71 read the config')}so git finds your two by going back from the newest.`;
+    const all = col(g);
+    show(all);
+    say`Every commit points to the one before it, ${() => {
+      all.add(t);
+      t.run('git log --oneline', '8d1 add a test\n4e2 add retry\nb71 read the config');
+    }}so git finds your two by going back from the newest.`;
     say`A rebase ${() => g.move('4e2', { from: 'c09', leave: true, names: ['7c5', '2fa'], as: 'fresh' })}makes two new commits at the end of main, ${() => g.row('left behind', '4e2')}and the old ones are left behind.`;
     say`But the name of your branch ${() => {
       g.row('your branch', '2fa');

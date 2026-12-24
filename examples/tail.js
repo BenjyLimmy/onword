@@ -33,16 +33,17 @@ export default film(
     ask`Who would notice one in a hundred?`;
 
     const page = cells(1, { columns: 10, label: 'one page' });
-    const clock = number(0, { unit: 'ms' });
-    say`Everybody, once ${() => show(row(page, clock))}a page needs ${() => page.to(100)}a hundred servers.`;
+    const clock = number(10, { unit: 'ms' });
+    const load = row(page);
+    say`Everybody, once ${() => show(load)}a page needs ${() => page.to(100)}a hundred servers.`;
     say`Each square ${() => page.at(1).fill({ as: 'quick' })}is one server. ${() => page.fill(99, { as: 'quick' })}The page waits for the last of them.`;
     say`This time ${() => {
       page.at(100).fill({ as: 'quick' });
-      clock.to(10);
+      load.add(clock);
     }}every answer is quick, and so is the page.`;
     say`${() => {
       page.empty();
-      clock.reset();
+      clock.to(0);
     }}Load it again. ${() => {
       page.fill(100, { as: 'quick', order: 'scatter', except: 47 });
       clock.to(10);
@@ -60,12 +61,19 @@ export default film(
       digits: 0,
       label: 'of the pages are quick',
     });
+    const odds = col();
     say`Count ${() => {
       page.empty();
       page.fill(k, { as: 'quick' });
-      show(row(page, col(eq, chance)));
-    }}the good loads. ${() => k.to(1)}One server is quick ninety-nine percent of the time.`;
-    say`${() => k.to(2)}Two at once are quick a little less often: ninety-nine percent of ninety-nine percent.`;
+      show(row(page, odds));
+    }}the good loads. ${() => {
+      k.to(1);
+      odds.add(chance);
+    }}One server is quick ninety-nine percent of the time.`;
+    say`${() => {
+      k.to(2);
+      odds.add(eq, { before: chance });
+    }}Two at once are quick a little less often: ninety-nine percent of ninety-nine percent.`;
     say`Every extra server ${() => k.to(100)}multiplies by the same number, and the chance keeps shrinking, all the way to a hundred.`;
     say`Only ${() => {
       chance.mark();

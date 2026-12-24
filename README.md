@@ -23,15 +23,16 @@ It is for developers who want to explain how something works: a protocol, an alg
 
 <!-- examples/snippets/message.js -->
 ```js
-import { box, film, link, row, say, show } from 'onword';
+import { add, box, film, link, say, show } from 'onword';
 
 export default film('A page', { colours: { request: 'blue', page: 'green' } }, () => {
   const browser = box('browser', { icon: 'browser' });
   const server = box('server', { icon: 'server' });
   const wire = link(browser, server);
-  show(row(browser, server), wire);
+  show(browser);
 
-  say`The browser ${() => wire.send('GET /', { as: 'request' })}asks for a page.`;
+  say`Your browser needs a page. ${() => add(server, wire)}A server has it.`;
+  say`The browser ${() => wire.send('GET /', { as: 'request' })}asks for the page.`;
   say`The server ${() => wire.reply('200 OK', { as: 'page' })}sends it back.`;
 });
 ```
@@ -70,7 +71,7 @@ Then take one of the files below, or a pattern from `onword patterns`, and chang
 
 | Command | Does |
 |---|---|
-| `onword check film.js` | Names the problems of a film, each with its line and a repair |
+| `onword check film.js` | Names the problems of a film, each with its line and a repair, and what is on the stage before it is spoken of |
 | `onword look film.js 12 14.5` | Draws the frames at these seconds |
 | `onword make film.js` | Speaks, checks, draws and mixes: one mp4 beside the file |
 | `onword parts [name]` | What a film can show; with a name, how to use it |
@@ -241,7 +242,7 @@ export default film('A handshake', () => {
   const talk = sequence(['you', 'server']);
   show(talk);
 
-  say`You ${() => talk.message('you', 'server', 'SYN')}say hello and wait for an answer.`;
+  say`You ${() => talk.message('you', 'server', 'SYN')}say hello to the server and wait for an answer.`;
   say`The server ${() => talk.message('server', 'you', 'SYN, ACK')}says hello as well.`;
   say`One more message ${() => talk.message('you', 'server', 'ACK')}opens the connection.`;
 });

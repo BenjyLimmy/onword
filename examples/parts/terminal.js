@@ -30,10 +30,12 @@ export default film(
     const log = terminal('web-2');
     const user = box('visitor', { icon: 'person' });
     const asks = link(user, log);
-    say`Now ${() => show(row(user, log))}somebody visits. ${() => {
+    const visit = row(user);
+    say`Now ${() => show(visit)}somebody visits. ${() => {
+      visit.add(log);
       asks.send('GET /');
       log.print('GET /  200');
-    }}Every visit leaves one line. ${() => {
+    }}Every visit leaves one line in the log. ${() => {
       asks.send('GET /cart');
       log.print('GET /cart  200').as('good');
     }}And another.`;

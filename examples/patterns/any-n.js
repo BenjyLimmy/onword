@@ -35,16 +35,16 @@ export default film('How many handshakes', { colours: { fresh: 'blue' } }, () =>
       if (last) pen.circle(...at(last), 38 * dot, { fill: 'blue', alpha: s.fresh });
     },
   });
-  const sum = formula('1', { size: 'xl' });
+  const sum = formula('1 + 2', { size: 'xl' });
   const pairs = () => (Math.round(n.now) * (Math.round(n.now) - 1)) / 2;
-  const says = col(number(pairs, { unit: 'handshake|handshakes', size: 'xl' }));
-  const guest = (k, words) => {
+  const count = number(pairs, { unit: 'handshake|handshakes', size: 'xl' });
+  const says = col();
+  const guest = (k, change) => {
     n.to(k);
-    if (k === 2) says.add(sum);
-    else sum.to(words);
+    change();
   };
   show(row(party, says));
-  say`One guest, nobody to greet. ${() => guest(2)}The second one shakes one hand. ${() => guest(3, '1 + 2')}The third shakes two, and that makes three. ${() => guest(4, '1 + 2 + 3')}The fourth shakes three, and that makes six.`;
+  say`One guest, nobody to greet. ${() => guest(2, () => says.add(count))}The second one shakes one hand. ${() => guest(3, () => says.add(sum))}The third shakes two, and that makes three. ${() => guest(4, () => sum.to('1 + 2 + 3'))}The fourth shakes three, and that makes six.`;
   say`Now ${() => party.to({ apart: 1, fresh: 0 })}let each of n guests hold out a hand to every other one. ${() => sum.to('n (n - 1)')}That makes n times n minus one hands.`;
   say`But it takes two hands ${() => {
     party.to({ apart: 0 });

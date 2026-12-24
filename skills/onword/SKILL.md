@@ -15,10 +15,10 @@ import { film, say, ask, show, add, row, col, box, cells, link, pause } from 'on
 // The viewer can say afterwards: a controller compares what is wanted with what is there, and makes what is missing.
 export default film('Why a deleted pod comes back', { colours: { running: 'green', order: 'blue' } }, () => {
   const pods = cells(3, { columns: 1, label: 'pods of web', as: 'running', icon: 'cube', size: 'xl' }), you = box('you', { icon: 'person' });
-  const order = link(you, pods), line = row(pods, you); // who acts stands beside what it acts on
-  show(line, order);
+  const order = link(you, pods), line = row(pods);
+  show(line); // one thing first: what the first sentence is about
 
-  say`Three copies of web are running. Now you ${() => { order.send('delete', { as: 'order' }); pods.at(2).empty(); }}delete one of them.`; // the message leads to the pod, then the pod goes
+  say`Three copies of web are running. ${() => { line.add(you); add(order); order.send('delete', { as: 'order' }); pods.at(2).empty(); }}Now you delete one of them.`; // who acts comes when it acts, beside what it acts on; the message leads to the pod, then the pod goes
   say`A few seconds later, ${() => pods.at(2).fill()}a new one is there.`;
   ask`I only deleted. So who ${() => pods.at(2).mark()}made that one?`; // what the question is about is ringed
 
@@ -39,7 +39,7 @@ Aim: ten commands a film.
 
 1. **Decide before any code**: the question (the title), the answer in one sentence, the few things that carry it, and one row per sentence: what is said | what causes the change | what is different from now on. A row without a difference goes out, one with two becomes two. Does the right column tell the idea with the sound off? `onword patterns` lists short films to start from (few to many, a loop that feeds itself, two cases, ...), `patterns <name>` shows the code of one.
 2. **Write the whole film in one go.** `onword parts <name>` shows a part's arguments, verbs and an example.
-3. **`onword check film.js`** prints what refuses the film, the worst first, each with its line and a repair to paste; then remarks, which do not refuse; then the pace, a row for each step; last, how many problems are left. The voice speaks meanwhile: do not wait for it, `make` does.
+3. **`onword check film.js`** prints what stands there before it is spoken of, or comes with several others: a hint, you decide; then what refuses the film, the worst first, each with its line and a repair to paste; then remarks, which do not refuse; then the pace, a row for each step; last, how many problems are left. The voice speaks meanwhile: do not wait for it, `make` does.
 4. **Mend all of it in one edit**, and check again until no problem is left. Read the pace as the viewer: what caused this, have I seen the result?
 5. **`onword make film.js`** waits for the voice, checks with its real times, draws, adds sound and subtitles, and proves one mp4 beside the film file.
 6. **Look once at the sheet**, one picture with a frame for each change; `make` prints its path. Does each frame show what is said? One edit, `make`, one look; after that mend only what contradicts the words.
@@ -61,6 +61,7 @@ Aim: ten commands a film.
 - **One step a sentence: cause, effect, rest.** A step is what one function sets going. Two verbs that both move something are two sentences; onword rests 1 s after each.
 - **Name the thing, then change it at the verb**, with words left to say while it moves: a function at the last word makes a silence. Refused: over 2 s in which nobody speaks (`pause()` is on purpose), and words that go faster than 1,500 px a second.
 - **Who talks to whom stands beside whom**, cause left, effect right. Only what goes, comes or joins travels; a state changes in place (`.as`, `.set`, `.out`, `.empty`, `.to`). What left does not come back. A new `show` only for a new subject; else `add` one thing.
+- **One thing first, each other with the sentence that needs it.** A viewer reads everything that stands on the stage, also what nobody speaks of yet, and misses what is said meanwhile. So open with what the first sentence is about, and `add` the next at the word that says what it is or what it does. It is a story: who is there, what they do, what goes wrong. `check` tells what comes when.
 - **One new name a sentence**, on the thing it belongs to, in the voice's words: one to three of them, never the sentence. At most 12 named things in a picture, better 8; the rest goes pale: `.out()`.
 - **The picture says what is true now.** What is gone, full or refused looks so and stays so; what is over is taken back at the word that ends it. Pointing (`focus`, `mark`) is never the event.
 - **Height is short.** A picture is drawn at full size up to 890 px: a box with icon and `sub` takes 290 (`beside: true` 170), a plain one 120, a line between two 100 (140 with words), a titled frame 130. So at most two boxes with the icon on top stand one above the other, three with `beside: true`, four plain.

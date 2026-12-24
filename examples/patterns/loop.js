@@ -8,11 +8,13 @@ export default film(
     const microphone = box('microphone', { sub: 'hears' });
     const amplifier = box('amplifier', { sub: 'times 2' });
     const loudspeaker = box('loudspeaker', { sub: 'plays' });
-    const ring = { microphone: 'amplifier', amplifier: 'loudspeaker', loudspeaker: 'microphone' };
-    const way = graph(ring, { direction: 'round', nodes: { microphone, amplifier, loudspeaker } });
-    const loud = bars([1], { label: 'how loud, round after round', max: 16, as: 'sound' });
-    const round = (k, as = 'sound') => {
+    const way = graph({ microphone: [] }, { direction: 'round', nodes: { microphone } });
+    const loud = bars([1, 2, 4], { label: 'how loud, round after round', max: 16, as: 'sound' });
+    const stage = row(way);
+    const goes = (k, as = 'sound') =>
       way.send(`${k}`, ['amplifier', 'loudspeaker', 'microphone'], { as });
+    const round = (k, as) => {
+      goes(k, as);
       loud.push(k, { as });
     };
     const howl = () => {
@@ -27,10 +29,21 @@ export default film(
       amplifier.as('turned');
       loudspeaker.set({ state: null, sub: 'plays' });
     };
-    show(row(way, loud));
-    say`A microphone hears a whisper. ${() => way.send('1', ['microphone', 'amplifier'], { as: 'sound' })}The amplifier makes it twice as loud. ${() => round(2)}And the microphone hears that as well, out of the loudspeaker.`;
-    say`So ${() => round(4)}it goes round again, and comes back four times as loud.`;
-    say`Each round doubles it: ${() => loud.push(8)}now it is eight times as loud.`;
+    show(stage);
+    say`A microphone hears a whisper. ${() => {
+      way.add(amplifier, { from: 'microphone' });
+      way.send('1', ['microphone', 'amplifier'], { as: 'sound' });
+    }}The amplifier makes it twice as loud.`;
+    say`The loudspeaker ${() => {
+      way.add(loudspeaker, { from: 'amplifier' });
+      way.send('2', ['amplifier', 'loudspeaker'], { as: 'sound' });
+    }}plays it. ${() => {
+      way.connect('loudspeaker', 'microphone');
+      way.send('2', ['loudspeaker', 'microphone'], { as: 'sound' });
+    }}And the microphone hears that as well.`;
+    say`So ${() => goes(4)}it goes round again, and comes back four times as loud.`;
+    say`Every round ${() => stage.add(loud)}is twice as loud as the one before.`;
+    say`The next round ${() => loud.push(8)}makes it eight times as loud.`;
     say`And again, ${howl}until the loudspeaker can do no more.`;
     say`Turn the amplifier down, ${turn}so that each round gives back only half.`;
     say`The same loop ${() => round(8)}now makes the sound smaller, every time it goes round.`;

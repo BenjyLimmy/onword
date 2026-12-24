@@ -6,15 +6,17 @@ import { examine } from '../../src/check/index.js';
 import { ok, same } from '../support/assert.js';
 import { load } from '../support/build.js';
 import { command } from '../support/in-process.js';
+import { expectNothingTooEarly } from '../support/problems.js';
 import { withTempFolder } from '../support/temp-folder.js';
 
 const text = readFileSync(new URL('../../skills/onword/SKILL.md', import.meta.url), 'utf8');
 
-test('skill: its film has no problem and no remark', () =>
+test('skill: its film has no problem and no remark, and nothing in it comes too early', () =>
   withTempFolder(async (folder) => {
     const file = path.join(folder, 'film.js');
     writeFileSync(file, /```js\n([\s\S]*?)```/.exec(text)[1]);
-    const { problems, findings } = examine((await load(file)).build());
+    const film = (await load(file)).build();
+    const { problems, findings } = examine(film);
     same(
       problems.map((problem) => problem.what),
       [],
@@ -23,6 +25,7 @@ test('skill: its film has no problem and no remark', () =>
       findings.map((finding) => finding.text),
       [],
     );
+    expectNothingTooEarly(film);
   }));
 
 test('skill: every command it names exists', async () => {

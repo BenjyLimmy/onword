@@ -15,9 +15,10 @@ export const sequence = part('sequence', {
     ".message(from, to, x, { as, locked, lost }): x is a word or a part; the arrow runs, and what is written after it waits until it has arrived. .reply(x) answers the newest message that has no answer yet (dashed). .note(a, 'remark') on a's lane. " +
     'Messages stay in their place; the newest is bright. All of them return the message, for focus, mark and { from: it }. Ten messages fit; a second sequence over the same parts keeps the lanes and starts with no messages',
   example: `const browser = box('browser', { icon: 'browser' }), proxy = box('proxy'), server = box('server', { icon: 'server' });
-const map = row(browser, proxy, server), talk = sequence([browser, proxy, server]);
+const map = row(browser), talk = sequence([browser, proxy, server]);
 show(map);
-say\`Three machines \${() => show(talk)}talk to each other.\`;
+say\`Your browser visits \${() => map.add(server)}a server. \${() => map.add(proxy, { before: server })}Between them stands a proxy.\`;
+say\`Now watch \${() => show(talk)}what they say over time.\`;
 say\`The browser asks \${() => talk.message(browser, server, 'GET /')}past the one in between. Then \${() => talk.reply('page')}it gets its answer.\`;
 say\`A secret \${() => talk.message(browser, server, 'password', { locked: true })}goes locked. Nobody \${() => talk.note(proxy, 'cannot read it')}on the way can read it.\`;
 say\`And one \${() => talk.message(server, browser, 'news', { lost: true })}never arrives.\`;

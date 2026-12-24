@@ -41,12 +41,16 @@ export default film(
 
     const yaml = code('yaml', 'kind: Deployment\nspec:\n  replicas: 3', { label: 'web.yaml' });
     const ctl = box('controller', { icon: 'loop' });
+    const order = row(yaml);
     const wish = yaml.at('replicas: 3');
     say`Some code is only a wish. ${() => {
-      show(row(yaml, ctl));
+      show(order);
       wish.as('wanted');
     }}This file wants three copies.`;
-    say`The controller ${() => link(wish, ctl).send('3', { as: 'wanted' })}reads that number. ${() => focus(wish)}Nothing else in the file matters to it.`;
+    say`The controller ${() => {
+      order.add(ctl);
+      link(wish, ctl).send('3', { as: 'wanted' });
+    }}reads that number. ${() => focus(wish)}Nothing else in the file matters to it.`;
     say`${() => yaml.to('kind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 5')}Change the file, and the wish changes with it.`;
   },
 );

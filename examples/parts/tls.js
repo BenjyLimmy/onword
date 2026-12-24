@@ -6,16 +6,17 @@ export default film(
   { colours: { open: 'blue', key: 'yellow', stranger: 'red', proven: 'green' } },
   () => {
     const browser = box('browser', { icon: 'browser' });
-    const server = box('server', { icon: 'server' });
+    const server = box('server', { icon: 'server', sub: 'which number?' });
     const resolver = box('resolver', { icon: 'database' });
     const middle = box('in between', { icon: 'person', as: 'stranger' });
     const map = row(browser, middle, server);
     const lookup = link(browser, resolver);
     const wire = link(browser, middle, server);
 
-    show(row(browser, server));
-    say`You type ${() => browser.set({ sub: 'example.com' })}example.com and press enter. But machines are ${() => server.set({ sub: 'which number?' })}reached by number.`;
-    say`So your browser asks ${() => show(col(resolver, row(browser, server)))}a resolver, a machine ${() => lookup.send('example.com?')}that looks names up. Back comes ${() => lookup.reply('104.20.23.154')}the address, ${() => server.set({ sub: '104.20.23.154' })}the server's number.`;
+    const two = row(browser);
+    show(two);
+    say`You type ${() => browser.set({ sub: 'example.com' })}example.com and press enter. But ${() => two.add(server)}a server is reached by its number.`;
+    say`So your browser asks ${() => show(col(resolver, two))}a resolver, a machine ${() => lookup.send('example.com?')}that looks names up. Back comes ${() => lookup.reply('104.20.23.154')}the address, ${() => server.set({ sub: '104.20.23.154' })}the server's number.`;
     say`Every message to it passes through ${() => show(map)}machines you do not own.`;
     say`Any of them could ${() => wire.send('password', { as: 'open' })}read your password on its way. Or they ${() => wire.reply('page', { as: 'stranger' })}change the page that comes back.`;
     ask`So why not encrypt it?`;

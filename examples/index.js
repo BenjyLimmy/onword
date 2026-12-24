@@ -19,6 +19,7 @@ export default film(
   { colours: { wanted: ['yellow', 'ivy'], index: 'blue', full: 'red' } },
   () => {
     const sql = code('sql', `SELECT * FROM users`);
+    const question = col(sql);
     const users = table(
       ['row', 'name', 'city'],
       [
@@ -36,12 +37,16 @@ export default film(
     );
     const read = number(0, { unit: 'row read|rows read' });
     show(users);
-    say`This table keeps users ${() => show(row(col(sql, read), users))}in the order they signed up. We want ${() => sql.to(`SELECT * FROM users\nWHERE name = 'ivy'`)}Ivy.`;
+    say`This table keeps users in the order they signed up.`;
+    say`A program ${() => show(row(question, users))}asks for one of them: ${() => sql.to(`SELECT * FROM users\nWHERE name = 'ivy'`)}Ivy.`;
     const at = (n) => {
       users.mark(n);
       read.to(n);
     };
-    say`The database cannot know where Ivy is, so it reads ${() => at(1)}row one, then ${() => at(2)}two, then ${() => at(3)}three.`;
+    say`The database cannot know where Ivy is, so it reads ${() => {
+      question.add(read);
+      at(1);
+    }}row one, then ${() => at(2)}two, then ${() => at(3)}three.`;
     say`At ${() => {
       at(4);
       users.at(4).as('wanted');

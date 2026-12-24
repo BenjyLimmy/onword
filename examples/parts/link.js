@@ -22,10 +22,18 @@ export default film(
     const wide = link(a, c, { label: 'reads' });
     const disk = link(c, all.at(4), { dashed: true });
     const chain = link(b, c, all.at(3), { as: 'ask' });
-    say`In a wider picture ${() => {
-      show(row(col(a, b), c, all));
-      add(one, wide, disk);
-    }}lines bend, and they still meet each thing at a right angle.`;
+    const programs = col(a);
+    const wider = row(programs, c);
+    say`Another program, the api, ${() => {
+      show(wider);
+      add(wide);
+    }}reads files. ${() => {
+      wider.add(all);
+      add(disk);
+    }}These lie on disks. ${() => {
+      programs.add(b);
+      add(one);
+    }}Below the api run its jobs, and every line meets a thing at a right angle.`;
     say`One link ${() => chain.send('job', { as: 'ask' })}may go through a thing and on to the next: from the jobs, through the files, to a disk.`;
     say`When a line ${() => wide.cut()}breaks, what is sent ${() => wide.send('file 7', { as: 'lost' })}never arrives. ${() => wide.mend()}Once it is mended, ${() => wide.send('file 7')}the file gets through.`;
   },

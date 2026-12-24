@@ -18,9 +18,11 @@ const makeLink = part('link', {
     '.send(x, { as, locked, stay }) and .reply(x): a word or any part travels along it, in a frame on to the piece that changes next; for a reply the arrowhead is at the other end; a link that was not shown comes for it and goes when the line of the narration ends, unless stay: true. Sent in one function over different links they leave together, over the same link, or on from where the last one arrived, one after the other; .cut() breaks it, what is sent then gets lost; .mend()',
   example: `const shop = box('shop'), bank = box('bank');
 const asks = link(shop, bank, { label: 'asks', as: 'request' }), answers = link(bank, shop, { label: 'answers' });
-show(row(shop, bank), asks);
-say\`The shop \${() => asks.send('19.90', { as: 'request' })}asks for the money.\`;
-say\`The bank \${() => { add(answers); answers.send('paid'); }}says yes.\`;
+const both = row(shop);
+show(both);
+say\`A customer pays in a shop. \${() => { both.add(bank); add(asks); }}The money is at the bank.\`;
+say\`So the shop \${() => asks.send('19.90', { as: 'request' })}asks for the money.\`;
+say\`The bank \${() => { add(answers); answers.send('paid'); }}says yes, and the shop hands over the goods.\`;
 say\`When the line \${() => asks.cut()}is cut, the question \${() => asks.send('19.90', { as: 'lost' })}is lost.\`;`,
   colours: { request: 'blue', lost: 'red' },
   args: ['...ends'],

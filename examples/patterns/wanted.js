@@ -41,9 +41,17 @@ export default film(
       remove(gap);
       there.to(want.now);
     };
-    show(col(row(col(wish, shelf), baker, { align: 'end' }), sum));
-    say`A bakery wants six loaves on the shelf. ${() => there.to(4)}Somebody buys two. ${() => lack(5, 6)}Two are missing, ${() => bakes('2 loaves')}so the baker brings two.`;
-    say`${() => there.to(1)}Five are sold at once. ${() => lack(2, 6)}Five are missing, ${() => bakes('5 loaves')}and five are brought.`;
+    const stock = col(shelf);
+    const shop = row(stock, { align: 'end' });
+    const all = col(shop);
+    show(all);
+    say`Six loaves lie on the shelf, ${() => stock.add(wish, { before: shelf })}as many as the bakery wants.`;
+    say`${() => there.to(4)}Somebody buys two. ${() => lack(5, 6)}Two are missing.`;
+    say`So ${() => {
+      shop.add(baker);
+      bakes('2 loaves');
+    }}the baker makes two more, and brings them.`;
+    say`${() => there.to(1)}Five are sold at once. ${() => all.add(sum)}Six wanted, one there: ${() => lack(2, 6)}five are missing, ${() => bakes('5 loaves')}and five are brought.`;
     say`On Saturday ${() => want.to(9)}the bakery wants nine. Nobody bought anything, ${() => lack(7, 9)}and still three are missing, ${() => bakes('3 loaves')}so three are brought.`;
     say`The baker ${() => there.to(5)}never asks what happened, only ${() => lack(6, 9)}what is missing.${() => bakes('4 loaves')}`;
   },

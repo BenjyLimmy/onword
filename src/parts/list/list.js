@@ -18,10 +18,10 @@ More items than fit the frame go on in a next line; columns: 6 says how many sta
 .to([...], { as }) and .sort(): what stays glides to its new place, what is new has the colour as. .swap(i, j). .walk(i, j, (n) => ...): the mark goes along until the next cue.
 .split(2) cuts after item 2 and returns the rest as a new list next to it; .split(3, 6) returns both. .keep([2, 4]): only these stay, the others leave, and the rest closes up in the middle; .at(5).out() only makes one pale. .at(2), .at('job'), .at(-1), .at([2, 4]) from 2 to 4.`,
   example: `const queue = list(['job 1', 'job 2', 'job 3'], { across: true, label: 'queue', capacity: 5 });
-const done = list([], { label: 'done' });
-show(col(queue, done));
+const done = list([], { label: 'done' }), both = col(queue);
+show(both);
 say\`A new job joins \${() => queue.push('job 4')}at the end.\`;
-say\`The worker takes \${() => done.push(queue.shift())}the first one, and \${() => queue.at(1).as('next')}the next moves up.\`;
+say\`The worker takes \${() => { both.add(done); done.push(queue.shift()); }}the first one, and \${() => queue.at(1).as('next')}the next moves up.\`;
 say\`It looks at \${() => queue.walk()}every job that waits.\`;`,
   colours: { next: 'yellow' },
   args: ['items'],

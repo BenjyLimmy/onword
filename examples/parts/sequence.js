@@ -1,5 +1,5 @@
 // sequence: the map of machines becomes lanes, and comes back.
-import { box, col, film, icon, link, row, say, sequence, show, text } from 'onword';
+import { add, box, col, film, icon, link, row, say, sequence, show, text } from 'onword';
 
 export default film(
   'A visit, message by message',
@@ -8,10 +8,14 @@ export default film(
     const browser = box('browser', { icon: 'browser' });
     const proxy = box('proxy', { icon: 'shield' });
     const server = box('server', { icon: 'server' });
-    const map = row(browser, proxy, server);
+    const map = row(browser);
     const wire = link(browser, proxy, server);
-    show(map, wire);
-    say`Three machines ${() => wire.send('hello', { as: 'asked' })}take part in every visit, and the one in the middle passes things on.`;
+    show(map);
+    say`Your browser visits ${() => map.add(server)}a server.`;
+    say`Between them ${() => {
+      map.add(proxy, { before: server });
+      add(wire);
+    }}stands a proxy. What one says to the other ${() => wire.send('hello', { as: 'asked' })}goes through it, and it passes everything on.`;
 
     const talk = sequence([browser, proxy, server]);
     say`Now watch them ${() => show(talk)}over time: every machine gets a lane, and time runs down.`;

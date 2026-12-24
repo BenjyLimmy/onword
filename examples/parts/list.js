@@ -7,9 +7,13 @@ export default film(
   () => {
     const queue = list(['job 1', 'job 2', 'job 3'], { across: true, capacity: 5, label: 'queue' });
     const done = list([], { label: 'done', as: 'done' });
-    show(col(queue, done, { align: 'start' }));
+    const both = col(queue, { align: 'start' });
+    show(both);
     say`A new job joins ${() => queue.push('job 4')}at the end of the line. ${() => queue.at(1).as('next')}The first one has waited longest.`;
-    say`So the worker takes ${() => done.push(queue.shift())}that one, and everybody moves up. ${() => {
+    say`So the worker takes ${() => {
+      both.add(done);
+      done.push(queue.shift());
+    }}that one, and everybody moves up. ${() => {
       queue.at(1).as('next');
       done.at('job 1').as(null);
     }}Now the next one is first.`;

@@ -34,7 +34,11 @@ export default film(
     const road = ruler({ from: 0, to: 36, unit: 'm' });
     const car = icon('car', { as: 'car' });
     road.put(car, () => t.now.value ** 2);
-    say`Now ${() => show(col(t, road))}a car. It starts from rest, ${() => t.to(6)}and in every second it covers more road than in the one before.`;
+    const drive = col(road);
+    say`Now ${() => show(drive)}a car on its road. It starts from rest, ${() => {
+      drive.add(t, { before: road });
+      t.to(6);
+    }}and in every second it covers more road than in the one before.`;
     const metres = (n) => `${n} m`;
     say`In the first second it went ${() => road.span(0, 1, metres)}one metre. In the sixth second ${() => road.span(25, 36, metres, { as: 'car' })}it went eleven.`;
   },
