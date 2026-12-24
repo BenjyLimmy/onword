@@ -67,7 +67,7 @@ export class Pen {
     const up = s.upTo === undefined ? 1 : clampShare(s.upTo);
     return [
       s.fill ? colourName(s.fill) : 0,
-      s.stroke && up > 0 ? colourName(s.stroke) : 0,
+      s.stroke && up > 0 && lw > 0 ? colourName(s.stroke) : 0,
       lw,
       dashOf(s.dash),
       up,

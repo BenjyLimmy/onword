@@ -2,14 +2,18 @@ import { addArc } from './path.js';
 
 const NUMBERS_OF = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, a: 7, z: 0 };
 
+/** A letter and the numbers behind it. The e in 9.2e-17, as a sine that should be 0 is written, is no letter. */
+const COMMAND = /([a-zA-Z])((?:[^a-zA-Z]|(?<=[\d.])[eE](?=[-+]?\d))*)/g;
+const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
+
 /** The outlines that the `d` of an SVG path describes, as steps of the pen. */
 export function parse(d) {
   // `turn`: the last point that drew a curve towards it, for one that goes on smoothly
   const pen = { out: [], x: 0, y: 0, sx: 0, sy: 0, turn: null };
-  for (const [, op, rest] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+  for (const [, op, rest] of d.matchAll(COMMAND)) {
     const count = NUMBERS_OF[op.toLowerCase()];
     if (count === undefined) throw new Error(`pen: path command '${op}'`);
-    const numbers = (rest.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
+    const numbers = (rest.match(NUMBER) ?? []).map(Number);
     if (count) draw(pen, op, numbers, count);
     else close(pen);
   }

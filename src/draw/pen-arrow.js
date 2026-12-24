@@ -11,6 +11,7 @@ export function drawArrow(pen, points, style) {
   const { head = 'end', ...st } = { stroke: 'ink', ...style, fill: undefined };
   const up = st.upTo === undefined ? 1 : clampShare(st.upTo);
   const lw = strokeWidth(st.width);
+  if (!lw) return pen;
   if (up <= 0 || points.length < 2) return pen;
   const whole = pathThrough(points, { ...st, radius: fromTheme(RADIUS, 'radius', st.radius, 0) });
   const total = pathLengths(whole).total;

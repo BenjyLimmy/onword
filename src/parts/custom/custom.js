@@ -10,7 +10,7 @@ import { heardAt, knownSound } from './sounds.js';
 
 /** Names of `s` that get their values from here. */
 const OWN_NAMES =
-  't w h k px as hue tone ink out off ghost state label size called kids enter outline of'.split(' ');
+  't w h k px as hue tone ink out off state label size called kids enter outline of'.split(' ');
 
 const isFollowed = (v) => v?.isValue || typeof v === 'function';
 

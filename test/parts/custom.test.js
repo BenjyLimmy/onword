@@ -364,6 +364,20 @@ test('custom: a state with a name that onword fills in itself is refused', () =>
   );
 });
 
+test('custom: a state may be called ghost, and is what its author says', () => {
+  let drawing;
+  const film = build(() => {
+    drawing = wheel({ state: { ghost: 0.2, spoke: 0, turn: 0 } });
+    show(drawing);
+    say`One ${() => drawing.to({ ghost: 1 })}two three four.`;
+  });
+  same(film.problems, []);
+  same(
+    [0, film.duration].map((t) => propAt(film, drawing, 'ghost', t)),
+    [0.2, 1],
+  );
+});
+
 /** The rectangles of a display list that are drawn as a mark is, with a line and no fill: { w, h, radius }[]. */
 const marksIn = (list) =>
   list.flatMap((op) => {

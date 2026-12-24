@@ -25,6 +25,20 @@ test('pen: an arrow that is shorter than its head is not drawn, whether it is th
   same(drawnFor(12, { head: 'none' }), 1, 'a line without a head may be as short as it likes:');
 });
 
+test('pen: a stroke that is 0 wide is no stroke, whatever is drawn', () => {
+  const style = { stroke: 'ink', width: 0 };
+  const points = [
+    [0, 0],
+    [90, 0],
+  ];
+  const pen = createPen();
+  pen.line(0, 0, 90, 0, style).rect(0, 0, 9, 9, style).circle(9, 9, 9, style);
+  pen.poly(points, style).arrow(points, style);
+  same(pen.finish(), []);
+  const [face] = pen.rect(0, 0, 9, 9, { ...style, fill: 'blue' }).finish();
+  same(face.slice(6, 8), ['blue', 0], 'its fill stays:');
+});
+
 test('link: the arrow of a line that comes has its head only when there is room for it', () => {
   const film = build(() => {
     const [a, b] = [box('a'), box('b')];

@@ -18,7 +18,8 @@ export function readNow(node) {
   readColours(node, parent);
   goOutWithOthers(node, parent);
   if (parent && isSpokenForBy(node, parent)) s.state ??= ofAllPieces(parent.read().state);
-  s.ghost = share(s.state, 'ghost');
+  // a drawing may have a state of its own that is called so
+  if (!node.tracks.ghost) s.ghost = share(s.state, 'ghost');
   s.off = share(s.state, 'off');
   s.wentOut = s.out; // without its ghost, for what stands in it
   if (!node.def.ownGhost) s.out = Math.max(s.out, s.ghost);
