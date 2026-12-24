@@ -82,13 +82,18 @@ function isPassing(film, a, b, t) {
   return !areTogether(t - PASSING_S / 2) || !areTogether(t + PASSING_S / 2);
 }
 
-/** Whether a shape that is drawn between two texts, by a drawing of the film's own, hides the lower one. */
-const isHidden = (a, b, between) =>
-  a.node.def.name === 'custom' &&
-  between.some(
-    (item) =>
-      (item.node === a.node || item.node === b.node) && isSolid(item) && shareIn(item, a) > 0.9,
+/** Whether a drawing of the film's own puts a shape between two texts, so that nothing of the lower one is seen where the upper one lies. */
+function isHidden(a, b, between) {
+  const shared = {
+    x0: Math.max(a.x0, b.x0),
+    y0: Math.max(a.y0, b.y0),
+    x1: Math.min(a.x1, b.x1),
+    y1: Math.min(a.y1, b.y1),
+  };
+  return between.some(
+    (item) => item.node.def.name === 'custom' && isSolid(item) && shareIn(item, shared) > 0.9,
   );
+}
 
 /** A focused piece is written over its quiet self, and a stretch over what it is a part of. */
 const mayMeet = (film, a, b, t) =>
@@ -105,8 +110,8 @@ export function reportTextsOnTexts(film, seen, t) {
   for (const [i, a] of texts.entries()) {
     for (const b of texts.slice(i + 1)) {
       if (mayMeet(film, a, b, t)) continue;
-      if (isHidden(a, b, items.slice(a.at + 1, b.at))) continue;
       if (!collide(film, a, b, t)) continue;
+      if (isHidden(a, b, items.slice(a.at + 1, b.at))) continue;
       film.problem(
         `"${a.text}" and "${b.text}" lie on each other in ${called(a.part, film)} ${atTime(t)}`,
         'move or remove one of them',

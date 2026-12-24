@@ -67,6 +67,12 @@ export function hash(list) {
 
 const hex = (v) => (v >>> 0).toString(16).padStart(8, '0');
 
+/** Takes out what a group or a window holds: nothing of it is painted, nothing of it is seen by who asks later. */
+export function emptyGroup(op) {
+  if (op[0] === 'g') op[11] = [];
+  else if (op[0] === 'k') op[6] = [];
+}
+
 /** The box round a box that a transform [a, b, c, d, e, f] has turned and moved. */
 export function boxAround(m, [x0, y0, x1, y1]) {
   const X = [];

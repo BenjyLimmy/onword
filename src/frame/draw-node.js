@@ -1,5 +1,5 @@
 // Draws a thing and all that stands in it.
-import { badge } from '../draw/index.js';
+import { badge, emptyGroup } from '../draw/index.js';
 import { CAPTION, captionScale, captionSide } from '../layout/index.js';
 import { PX, share, standsIn } from '../part/index.js';
 import { clock, setClock } from '../time/index.js';
@@ -11,6 +11,24 @@ export function drawings(view) {
   const { film, pen } = view;
 
   function draw(node, alpha) {
+    if (view.taken.has(node) && view.playing !== node) return;
+    const { list } = pen;
+    const from = list.length;
+    drawAll(node, alpha);
+    if (!view.playing) view.recorded.set(node, { list, from, to: list.length });
+  }
+
+  /** A drawing plays this part from here on: in this frame it is not seen in its own place. */
+  function takeOver(node) {
+    if (!view.isRecording) return;
+    for (const one of node.nodes ?? [node]) {
+      view.taken.add(one);
+      const own = view.recorded.get(one);
+      if (own) for (let i = own.from; i < own.to; i++) emptyGroup(own.list[i]);
+    }
+  }
+
+  function drawAll(node, alpha) {
     // it is not there yet, but some of what stands in it is
     if (alpha < 0.004) {
       if (node.ferry && clock.t < node.ferry && node.homes[0].t <= clock.t) drawKids(node, 0);
@@ -154,14 +172,15 @@ export function drawings(view) {
       drawTogether(node, at);
       return;
     }
-    const { watch } = view;
+    const { watch, playing } = view;
     view.watch = null; // the checks see it as part of what it is drawn in
+    view.playing = node;
     setClock(clock.t);
     node.placedAtClock = clock.id;
     node.placement = at;
     draw(node, 1);
     setClock(clock.t);
-    view.watch = watch;
+    Object.assign(view, { watch, playing });
   }
 
   /** Several pieces keep their places among each other. */
@@ -176,7 +195,7 @@ export function drawings(view) {
     }
   }
 
-  return { draw, drawAs, sign };
+  return { draw, drawAs, takeOver, sign };
 }
 
 const common = (window, outer) =>

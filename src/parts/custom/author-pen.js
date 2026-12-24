@@ -1,7 +1,8 @@
 // The pen of an author: a wrong style is told, every stroke may be pale, a turn is in degrees, and
 // text has its middle where circles, icons and formulas have theirs.
 import { WIDTH } from '../../draw/index.js';
-import { clamp, mix, smooth } from '../../part/index.js';
+import { clamp, isOptions, mix, Node, rig, smooth } from '../../part/index.js';
+import { quote } from '../../problems.js';
 import { writeMaths } from '../shared/maths-words.js';
 import { HEAD } from '../shared/way-drawing.js';
 import { lengthOf } from '../shared/way-geometry.js';
@@ -25,6 +26,7 @@ const STYLES = {
     may: ['size', 'weight', 'font', 'fill', 'align', 'base', 'digits', 'halo', 'upTo', 'alpha'],
   },
   write: { at: 3, may: WORDS },
+  part: { at: 3, may: ['scale', 'rotate', 'alpha', 'copy'] },
   group: { at: 0, may: ['x', 'y', 'cx', 'cy', 'scale', 'rotate', 'alpha', 'quiet', 'scope'] },
   clip: { at: 5, may: ['radius'] },
 };
@@ -49,6 +51,7 @@ function hasRoomForHead(points, { upTo, head, width }) {
 }
 
 function drawWith(pen, own, name, given) {
+  if (name === 'part' && isOptions(given[1])) given.splice(1, 0, undefined, undefined);
   const { at, may } = STYLES[name];
   const style = given[at];
   const wrong = style && Object.keys(style).find((key) => !may.includes(key));
@@ -62,7 +65,7 @@ function drawWith(pen, own, name, given) {
   }
   if (name === 'arrow' && style && !hasRoomForHead(given[0], style)) return own;
 
-  const run = () => (name === 'write' ? writeMaths(pen, ...given) : pen[name](...given));
+  const run = () => drawIt(pen, name, given);
   let width;
   if (name === 'group' || style?.alpha === undefined) {
     width = run();
@@ -75,9 +78,52 @@ function drawWith(pen, own, name, given) {
   return givesWidth(name) ? (width ?? 0) : own;
 }
 
+function drawIt(pen, name, given) {
+  if (name === 'write') return writeMaths(pen, ...given);
+  if (name === 'part') return drawPart(pen, ...given);
+  return pen[name](...given);
+}
+
+/**
+ * Draws a real part of the picture with its middle at x, y, or where it stands. The part itself is
+ * not drawn meanwhile, unless this is a copy of it.
+ */
+function drawPart(pen, node, x, y, { scale = 1, rotate = 0, copy = false } = {}) {
+  const { film } = rig;
+  if (!(node instanceof Node)) {
+    throw new Error(`pen: part() draws a part of the film, not ${quote(node)}`);
+  }
+  if (!pen.drawing || !film.place(node).k) return;
+  const alpha = film.presence(node);
+  const stands = film.local(node, pen.drawing);
+  const { w, h, k } = film.place(node);
+  const own = (k / film.place(pen.drawing).k) * scale;
+  const middle = { x: x ?? stands.x + stands.w / 2, y: y ?? stands.y + stands.h / 2 };
+  if (!copy) film.takeOver(node);
+  pen.group({ ...middle, rotate, alpha }, () =>
+    film.drawAs(node, { x: (-w * own) / 2, y: (-h * own) / 2, w, h, k: own }),
+  );
+}
+
+const NOWHERE = { x: 0, y: 0, w: 0, h: 0, a: 0 };
+
+/** Draws a picture of the author's with everything that `s` and the pen have for it. */
+export function drawPicture(node, { draw }, pen, s) {
+  const { film } = rig;
+  // before the picture is laid out nothing stands anywhere
+  s.of ??= (part) => film.local?.(part, node) ?? NOWHERE;
+  const before = pen.drawing;
+  pen.drawing = node;
+  try {
+    draw.call(node, authorPen(pen), s, TOOLS);
+  } finally {
+    pen.drawing = before;
+  }
+}
+
 const pens = new WeakMap();
 
-export function authorPen(pen) {
+function authorPen(pen) {
   if (pens.has(pen)) return pens.get(pen);
   const own = Object.create(pen);
   for (const name of Object.keys(STYLES)) own[name] = (...given) => drawWith(pen, own, name, given);

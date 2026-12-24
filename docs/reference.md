@@ -739,7 +739,11 @@ say`And one ${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.`;
 
 `custom({ w, h, name, state, places, draw(pen, s, { ease, mix }) })`: a drawing of the film's own. name: what messages and the storyboard call it.
 
+w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(road, web)` puts web on the road. What is drawn may run off the screen, its words may not.
+
 state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is, `.to({ angle: 2 }, { d: 3 })` in 3 s; a `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
+
+s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h }` of a real part of the picture in px of the drawing, also while it moves. `pen.part(web)` draws that part in the drawing.
 
 What draws nothing keeps a place free: lines go through it.
 

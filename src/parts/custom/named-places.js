@@ -1,8 +1,8 @@
 // The named places of a drawing: marks, braces, links and terms find them.
-import { brush, createPen, inspect } from '../../draw/index.js';
+import { inspect } from '../../draw/index.js';
 import { holderAt, part } from '../../part/index.js';
 import { quote } from '../../problems.js';
-import { authorPen, TOOLS } from './author-pen.js';
+import { drawPicture } from './author-pen.js';
 
 const POINT_PX = 12;
 const MARGIN_PX = 14;
@@ -72,10 +72,12 @@ const isOtherPartIn = (box, film, pic) =>
 /**
  * Says that a mark stands on a place of the drawing where nothing is drawn, as long as it is there.
  */
-export function tellEmptyPlaces(film, setClock, pic, { draw, w, h }) {
+export function tellEmptyPlaces(film, setClock, pic, picture) {
+  const { w, h } = picture;
   const isFilledAt = (place, t) => {
     setClock(t);
-    const pen = brush(createPen(), film.tints);
+    const pen = film.pen();
+    pen.start();
     const s = { ...pic.read(), w, h };
     const rect = place.def.rect.call(place, pen, place.read(), s);
     const { x, y, k } = film.place(pic);
@@ -85,7 +87,7 @@ export function tellEmptyPlaces(film, setClock, pic, { draw, w, h }) {
       w: rect.w + 2 * MARGIN_PX,
       h: rect.h + 2 * MARGIN_PX,
     };
-    draw.call(pic, authorPen(pen), s, TOOLS);
+    drawPicture(pic, picture, pen, s);
     if (isDrawnIn(box, pen, w, h)) return true;
     const inPicture = { x: x + box.x * k, y: y + box.y * k, w: box.w * k, h: box.h * k };
     return isOtherPartIn(inPicture, film, pic);

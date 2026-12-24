@@ -16,7 +16,17 @@ import { shown } from './showing.js';
 export function createFrame(film) {
   // what the files of this folder share: the pen, what is drawn after all that rests, and each
   // other's functions
-  const view = { film, pen: film.pen(), aloft: [], top: [], words: null };
+  const view = {
+    film,
+    pen: film.pen(),
+    aloft: [],
+    top: [],
+    words: null,
+    /** What a drawing of the film's own plays in this frame, and what each thing has drawn. */
+    taken: new Set(),
+    recorded: new Map(),
+    isRecording: false,
+  };
   const { pen } = view;
   Object.assign(
     view,
@@ -27,7 +37,18 @@ export function createFrame(film) {
     flights(view),
   );
 
-  function record(t, lines = true) {
+  function record(t, lines) {
+    view.isRecording = true;
+    try {
+      recordAll(t, lines);
+    } finally {
+      view.isRecording = false;
+      view.taken.clear();
+      view.recorded.clear();
+    }
+  }
+
+  function recordAll(t, lines = true) {
     rig.film = film;
     setClock(Math.max(t, 0));
     view.aloft.length = 0;
@@ -141,5 +162,6 @@ const SHARED = [
   'ringed',
   'markedNow',
   'drawAs',
+  'takeOver',
   'presence',
 ];

@@ -1,6 +1,6 @@
 // What check sees inside a drawing of the film's own: words that lie on each other, are crossed or too wide, and marks on nothing.
 import { test } from 'node:test';
-import { box, custom, row, say, show } from 'onword';
+import { box, col, custom, row, say, show, text } from 'onword';
 import { ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { expectAmong, expectText } from '../support/problems.js';
@@ -39,6 +39,29 @@ test('check: of two texts of one drawing the lower one may be hidden by a shape 
     'nothing between them:',
   );
   same(timesNamed(frameOnTop), 1, 'only a frame round them:');
+});
+
+test('check: under a glass that a drawing lays over a real part nothing collides, without the ground of the glass it does', () => {
+  const problemsUnder = (ground) => {
+    const film = build(() => {
+      const [first, second] = [text('first words'), text('second words')];
+      const glass = custom({
+        w: 1920,
+        h: 1080,
+        name: 'glass',
+        draw(pen, s) {
+          const { x, y, w, h } = s.of(second);
+          if (ground) pen.rect(x - 99, y, w + 198, h, { fill: 'ground' });
+          pen.part(first, x + w / 2, y + h / 2, { copy: true });
+        },
+      });
+      show(col(first, second), glass);
+      say`One two three four five.`;
+    });
+    return problemsOf(film).filter((problem) => /lie on each other/.test(problem));
+  };
+  same(problemsUnder(true), []);
+  same(problemsUnder(false).length, 1);
 });
 
 test('check: inside a custom drawing, a word that its own line crosses', () => {

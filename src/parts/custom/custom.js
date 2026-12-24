@@ -1,8 +1,9 @@
 // The part `custom`: a drawing of the film's own, for the one picture no part can show.
 import { oneAfterTheOther, STAGE } from '../../draw/index.js';
+import { FRAME as FITS } from '../../layout/index.js';
 import { clamp, LAST, part, problem, rig } from '../../part/index.js';
 import { NAME } from '../../project.js';
-import { authorPen, givesWidth, INNER, TOOLS } from './author-pen.js';
+import { drawPicture, givesWidth, INNER, TOOLS } from './author-pen.js';
 import { namedPlace, tellEmptyPlaces } from './named-places.js';
 
 /** Names of `s` that get their values from here. */
@@ -30,8 +31,9 @@ function drawsNothing(pic, { draw, w, h }) {
       return givesWidth(name) ? 0 : pen;
     };
   const pen = new Proxy({}, { get: drawer });
+  const of = (part) => rig.film.local(part, pic);
   try {
-    draw.call(pic, pen, { ...pic.read(), w, h }, TOOLS);
+    draw.call(pic, pen, { ...pic.read(), w, h, of }, TOOLS);
   } catch {
     return false;
   }
@@ -97,7 +99,7 @@ const makePart = (picture, { name, states, places }) =>
     draw(pen, s) {
       const { list } = pen;
       const before = list.length;
-      picture.draw.call(this, authorPen(pen), s, TOOLS);
+      drawPicture(this, picture, pen, s);
       oneAfterTheOther(list.slice(before));
     },
     objects: { to: Infinity }, // states
@@ -129,7 +131,9 @@ const makePart = (picture, { name, states, places }) =>
   });
 
 const DOC = `custom({ w, h, name, state, places, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
+w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. What is drawn may run off the screen, its words may not.
 state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is, .to({ angle: 2 }, { d: 3 }) in 3 s; a value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
+s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.
 What draws nothing keeps a place free: lines go through it.
 places: { radius: (s) => [x, y, w, h], tip: [x, y] }: pic.at('radius') can be marked, braced, linked; add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r.
 pen.write('pi r^2', x, y, { size, fill }) writes in the face of formula, its middle at x, y. Any style may have alpha: 0..1. ease(x, a, b): 0 before a, 1 after b, softly in between. mix(a, b, u).`;

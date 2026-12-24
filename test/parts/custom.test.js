@@ -1,10 +1,19 @@
 // The part `custom`: a drawing of the author, with places and states of its own.
 import { test } from 'node:test';
 import { add, box, brace, custom, formula, link, row, say, show, value } from 'onword';
+import { inspect } from '../../src/draw/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem, problemsOf } from '../support/build.js';
 import { facesAt } from '../support/faces.js';
-import { drawnFor, middleX, placeAt, propAt, right } from '../support/probe.js';
+import {
+  drawnFor,
+  middleX,
+  placeAt,
+  propAt,
+  right,
+  sameBackwards,
+  textsAt,
+} from '../support/probe.js';
 import { expectAmong, expectText } from '../support/problems.js';
 
 const [WHEEL_W, WHEEL_H] = [600, 500];
@@ -170,6 +179,54 @@ test('custom: a turn is in degrees, and a text has its middle at its point unles
   const at = (text) => drawing.find((item) => item.text === text);
   for (const text of ['middle', 'pale']) near(((at(text).x0 + at(text).x1) / 2 - x) / k, 300, 0.1);
   near((at('begins').x0 - x) / k, 300, 0.1);
+});
+
+test('custom: s.of tells where a real part stands, and pen.part draws it there or elsewhere; the part itself is gone meanwhile, unless it is a copy', () => {
+  let web;
+  const film = build(() => {
+    web = box('web');
+    const play = custom({
+      w: 1920,
+      h: 1080,
+      name: 'play',
+      state: { go: 0, twin: 0 },
+      draw(pen, s) {
+        const { x, y, w, h } = s.of(web);
+        pen.rect(x, y, w, h, { stroke: 'red' });
+        if (s.go > 0) pen.part(web, 300, 900, { scale: 2 });
+        if (s.twin > 0) pen.group({ y: -300 }, () => pen.part(web, { copy: true }));
+      },
+    });
+    show(row(web, box('db')), play);
+    say`One. ${() => play.to({ go: 1 })}Two three four. ${() => play.set({ go: 0, twin: 1 })}Three four five.`;
+  });
+
+  const { x, y, w, h, k } = film.at(0, () => ({ ...film.place(web) }));
+  const outline = inspect(film.frame(0)).find((item) => item.stroke === 'red' && !item.fill);
+  same(
+    [outline.x0, outline.y0, outline.x1, outline.y1].map(Math.round),
+    [x, y, x + w * k, y + h * k].map(Math.round),
+  );
+  const middlesOfWeb = (t) =>
+    textsAt(film, t)
+      .filter(({ text }) => text === 'web')
+      .map((item) => [Math.round((item.x0 + item.x1) / 2), Math.round((item.y0 + item.y1) / 2)]);
+  const [home] = middlesOfWeb(0);
+  const [{ settled: gone }, { settled: back }] = film.cues;
+  same(middlesOfWeb(0).length, 1);
+  same(
+    middlesOfWeb(gone).map(([at]) => at),
+    [300],
+  );
+  same(middlesOfWeb(back), [home, [home[0], home[1] - 300]]);
+  same(drawnFor(film, web, gone), [], 'the part in its own place:');
+  same(problemsOf(film), []);
+  sameBackwards(film);
+});
+
+test('custom: pen.part says what it cannot draw', () => {
+  const said = problemsWith({ draw: (pen) => pen.part('web', 9, 9) });
+  expectAmong(said, /part\(\) draws a part of the film, not 'web'/);
 });
 
 test('custom: one without draw, and a place that is neither a point nor a box, are told', () => {

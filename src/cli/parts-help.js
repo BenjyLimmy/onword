@@ -24,6 +24,8 @@ const CUSTOM = `pen, in px of the part's own box, colours and widths as theme na
   text(s, x, y, { size, weight, font: 'ui'|'mono'|'math', fill, align })  its middle at x, y, as of circle and icon; align: 'left' begins at x, 'right' ends there
   group({ x, y, scale, rotate, alpha }, fn)  moves, sizes, turns and fades what fn draws; rotate in degrees, clockwise, about 0, 0 of the group or cx, cy
   clip(x, y, w, h, fn)  measure(s, { size, weight, font }): how wide a text is
+  part(web, x, y, { scale, rotate, alpha, copy })  a real part, its middle at x, y, or without them where it stands; goes, turns and is cut with group and clip.
+    Meanwhile web is not seen in its own place; copy: true leaves it there
 size: ${inPx(TEXT)} px, or a number; words that are read need ${SMALLEST_PX} at least
 style: fill, stroke, width: ${inPx(WIDTH)} px, or a number, dash, radius, upTo: 0..1 draws the first part of a stroke
 colours: ink muted faint line surface sunk ground, and ${HUES.join(' ')}, each also as .soft .edge .ink`;
