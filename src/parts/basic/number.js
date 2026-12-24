@@ -5,7 +5,7 @@ import { decimalsUpTo, decimalsWorthShowing, digits } from '../shared/numbers.js
 import { keepDigits, restingDigits } from '../shared/readings.js';
 import { roundWords } from '../shared/rings.js';
 import { settleWidths, widthNow } from '../shared/steady-width.js';
-import { UNSEEN_DIGITS, writeLetters } from './text-lines.js';
+import { isOnLines, UNSEEN_DIGITS, writeLetters } from './text-lines.js';
 
 /** '%' and '°' stand close to the value. */
 const isAttachedUnit = (unit) => /^[%\u00b0\u00d7]/.test(unit);
@@ -73,7 +73,8 @@ say\`Ask a hundred, \${() => n.to(100)}and it is quick once in three.\`;`,
     const whole = room + style.gap + widestUnit(pen, s);
     const right = (s.w - whole) / 2 + room;
     const base = s.h / 2 + s.px * 0.34;
-    const onLine = { base: 'line', upTo: s.typed };
+    const halo = isOnLines(this) ? 'ground' : undefined;
+    const onLine = { base: 'line', upTo: s.typed, halo };
     pen.text(shown, right, base, { ...valueStyle(s), ...onLine, align: 'right', fill });
     if (unit)
       pen.text(unit, right + style.gap, base, {
