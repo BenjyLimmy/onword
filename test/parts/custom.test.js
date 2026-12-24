@@ -259,7 +259,7 @@ test('custom: one without draw, and a place that is neither a point nor a box, a
   expectAmong(problemsWith({}), /custom\(\) needs draw/);
   expectAmong(
     problemsWith({ places: { tip: [1, 2, 3] }, draw: fullSquare }),
-    /the place 'tip' is \[1, 2, 3\]/,
+    /the place 'tip' is \[1, 2, 3\].*a circle \{ x, y, r \}/,
   );
 });
 
@@ -362,6 +362,34 @@ test('custom: a state with a name that onword fills in itself is refused', () =>
     film.problems[0]?.what,
     /^the state "t" of a custom\(\) has a name that onword fills in itself/,
   );
+});
+
+/** The rectangles of a display list that are drawn as a mark is, with a line and no fill: { w, h, radius }[]. */
+const marksIn = (list) =>
+  list.flatMap((op) => {
+    if (op[0] === 'g') return marksIn(op[11]);
+    const [kind, , , w, h, radius, fill, line] = op;
+    return kind === 'r' && line === 'ink' && !fill ? [{ w, h, radius }] : [];
+  });
+
+test('custom: the mark of a place that is a circle is a ring round it, also where a function gives the circle', () => {
+  const film = build(() => {
+    const drawing = wheel({
+      places: {
+        rim: { x: HUB_X, y: HUB_Y, r: RADIUS },
+        hub: (s) => ({ x: HUB_X + s.turn, y: HUB_Y, r: 40 }),
+        box: [HUB_X - RADIUS, HUB_Y - RADIUS, 2 * RADIUS, 2 * RADIUS],
+      },
+    });
+    show(drawing);
+    say`One ${() => drawing.mark('rim')}two three four. Five ${() => drawing.mark('hub')}six seven eight. Nine ${() => drawing.mark('box')}ten.`;
+  });
+  same(problemsOf(film), []);
+  const [rim, hub, box] = film.cues.map(({ t }) => marksIn(film.frame(t + 0.9))[0]);
+  same([rim.radius, hub.radius], [rim.w / 2, hub.w / 2]);
+  near(rim.w - hub.w, 2 * (RADIUS - 40), 1);
+  same(box.w, rim.w);
+  ok(box.radius < box.h / 4, `a box gets a ring: ${JSON.stringify(box)}`);
 });
 
 test('custom: a line goes straight through one that draws nothing, and round one that draws', () => {

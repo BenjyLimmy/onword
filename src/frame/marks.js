@@ -146,13 +146,19 @@ const onTheWay = (from, to, p) => ({
 
 const isFramed = (mark) => mark.target.def.framed || mark.target.framed;
 
+/** The pen makes no corner rounder than half of the box: a ring round a circle is one. */
+function radiusOf(mark) {
+  if (mark.target.isRound) return Infinity;
+  return isFramed(mark) ? RADIUS.l : RADIUS.s;
+}
+
 function styleOf(mark, on) {
   // the colour of words on the face of the box they stand in
   const face = (mark.target.nodes?.[0] ?? mark.target).ground;
   return {
     p: mark.before ? 1 : on,
     off: offOf(mark),
-    radius: isFramed(mark) ? RADIUS.l : RADIUS.s,
+    radius: radiusOf(mark),
     colour: face ?? 'ink',
     rim: !face,
   };

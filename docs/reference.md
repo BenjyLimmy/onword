@@ -753,7 +753,7 @@ state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, softly at b
 
 s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h }` of a real part of the picture in px of the drawing, also while it moves. `pen.part(web)` draws that part in the drawing.
 
-`places: { radius: (s) => [x, y, w, h], tip: [x, y] }`: `pic.at('radius')` can be marked, braced, linked. `pic.at('tip').put(web)` stands a real part there; it goes where the place goes, in its usual size, or as small as `[x, y, w, h]`.
+`places: { radius: (s) => [x, y, w, h], tip: [x, y], wheel: { x, y, r } }`: `pic.at('radius')` can be marked, braced, linked; the mark of a circle is a ring. `pic.at('tip').put(web)` stands a real part there; it goes where the place goes, in its usual size, or as small as `[x, y, w, h]`.
 
 `pen.write('pi r^2', x, y, { size, fill })` writes in the face of formula, its middle at x, y. Any style may have `alpha: 0..1`. `ease(x, a, b)`: 0 before a, 1 after b, softly in between. `mix(a, b, u)`.
 

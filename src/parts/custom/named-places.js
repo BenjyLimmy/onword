@@ -1,6 +1,6 @@
 // The named places of a drawing: marks, braces, links and terms find them.
 import { inspect } from '../../draw/index.js';
-import { holderAt, Node, part, rig } from '../../part/index.js';
+import { holderAt, isOptions, Node, part, rig } from '../../part/index.js';
 import { nothing, quote } from '../../problems.js';
 import { text } from '../basic/text.js';
 import { drawPicture } from './author-pen.js';
@@ -10,6 +10,16 @@ const POINT_PX = 12;
 const MARGIN_PX = 14;
 /** A mark is looked at for so many seconds at most. */
 const LONGEST_LOOK = 6;
+
+/** The box [x, y, w, h] of a place, which may be given as a point [x, y] or as a circle; undefined when it is none of them. */
+function boxOf(at) {
+  if (isOptions(at)) {
+    const { x, y, r } = at;
+    return boxOf([x - r, y - r, 2 * r, 2 * r]);
+  }
+  const isBox = Array.isArray(at) && [2, 4].includes(at.length) && at.every(Number.isFinite);
+  return isBox ? at : undefined;
+}
 
 /** Nothing is seen of it: it only has a box. */
 export const namedPlace = part('place', {
@@ -24,14 +34,16 @@ export const namedPlace = part('place', {
   size: () => ({ w: 1, h: 1 }),
   rect(_pen, s, up) {
     const { at } = s.where;
-    const box = typeof at === 'function' ? at(up) : at;
-    if (!Array.isArray(box) || ![2, 4].includes(box.length) || !box.every(Number.isFinite)) {
+    const given = typeof at === 'function' ? at(up) : at;
+    const box = boxOf(given);
+    if (!box) {
       throw new Error(
-        `the place '${s.label}' is ${quote(box)}: write [x, y] or [x, y, w, h], or a function of the state that gives it`,
+        `the place '${s.label}' is ${quote(given)}: write [x, y], [x, y, w, h] or a circle { x, y, r }, or a function of the state that gives it`,
       );
     }
     const [x, y, w = 0, h = 0] = box;
     this.isPoint = !w || !h;
+    this.isRound = !this.isPoint && isOptions(given);
     return {
       x: w ? x : x - POINT_PX / 2,
       y: h ? y : y - POINT_PX / 2,
