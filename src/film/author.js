@@ -1,0 +1,81 @@
+// The functions that an author calls in the body of a film.
+
+import { flat, isOptions, known, Node, rig } from '../part/index.js';
+import { nothing, quote } from '../problems.js';
+import { Value } from './value.js';
+
+function running(verb) {
+  if (rig.film) return rig.film;
+  const error = new Error(`${verb} is outside the film: move it into the function given to film()`);
+  throw Object.assign(error, { author: true });
+}
+
+/** The parts among what was given; the rest is told. */
+const partsOf = (things) =>
+  flat(things).filter((x) => {
+    if (x === nothing || x?.isNothing) return false;
+    if (x instanceof Node) return true;
+    if (isOptions(x)) {
+      known(x, [], 'this');
+    } else {
+      rig.film.problem(
+        `${quote(x)} is not a part`,
+        typeof x === 'string' ? `write text(${quote(x)})` : 'give parts',
+      );
+    }
+    return false;
+  });
+
+/** The parts, and the options when the last argument holds some. */
+const partsAndOptions = (things) =>
+  isOptions(things.at(-1)) ? [partsOf(things.slice(0, -1)), things.at(-1)] : [partsOf(things), {}];
+
+const voice = (name, who) => {
+  const speak = (strings, ...values) => running(name).line(who, strings, values);
+  // a series in which one change follows the other without a rest
+  speak.quick = (strings, ...values) => running(name).line(who, strings, values, true);
+  return speak;
+};
+
+export const say = voice('say', 'narrator');
+export const ask = voice('ask', 'learner');
+export const pause = (seconds) => {
+  running('pause').pause(seconds);
+};
+
+export const show = (...things) => {
+  const film = running('show');
+  const list = partsOf(things);
+  if (list.length) {
+    film.show(list);
+  } else if (!flat(things).length) {
+    film.problem('show() with nothing in it', "give it what the picture holds: show(box('web'))");
+  }
+};
+
+export const add = (...things) => {
+  const film = running('add');
+  const [list, options] = partsAndOptions(things);
+  known(options, ['from', 'copy', 'side'], 'add()');
+  film.wave(list, (x) => film.add(x, options));
+  return list[0];
+};
+
+export const remove = (...things) => {
+  const film = running('remove');
+  for (const x of partsOf(things)) film.remove(x);
+  return things[0];
+};
+
+export const focus = (...things) => {
+  const film = running('focus');
+  const [list, options] = partsAndOptions(things);
+  known(options, ['hold'], 'focus()');
+  film.focus(list, options);
+};
+
+export const zoom = (x, times) => {
+  running('zoom').zoom(x, times);
+};
+
+export const value = (first) => new Value(first);
