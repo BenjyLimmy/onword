@@ -1,6 +1,6 @@
 // What check remarks on the pace of a film: silences, results without time, what is too fast, what goes and comes back.
 import { test } from 'node:test';
-import { add, box, col, custom, grid, link, pause, row, say, show, value } from 'onword';
+import { add, box, col, custom, grid, link, list, pause, row, say, show, value } from 'onword';
 import { findings } from '../../src/check/pace-findings.js';
 import { travels } from '../../src/check/travels.js';
 import { ok, same } from '../support/assert.js';
@@ -55,6 +55,50 @@ test('pace: a long silence between two lines is named, but not one with a pause(
 
   ok(kindsIn(silent).includes('silence'), 'the silence is not named');
   ok(!kindsIn(paused).includes('silence'), 'a pause is on purpose');
+});
+
+test('pace: a long silence after the last sentence is named, but not the rest at the end or a pause()', () => {
+  const silenceWhen = (ending) => {
+    const film = build(() => {
+      const [a, b] = [box('a'), box('b')];
+      const line = link(a, b);
+      show(row(a, b), line);
+      say`One two three four.`;
+      ending({ a, line });
+    });
+    return { film, found: findingIn(film, 'silence') };
+  };
+  const send = (line, count) => () => {
+    for (let i = 0; i < count; i++) line.send('ask');
+  };
+
+  const { film, found } = silenceWhen(({ line }) => say`They come ${send(line, 6)}all the time.`);
+  const seconds = film.duration - film.lines.at(-1).words.at(-1).end;
+  expectText(
+    found?.text,
+    /^nobody speaks for \d+\.\d s after the last sentence: 6 messages one after the other at "all"/,
+  );
+  ok(found.text.includes(` ${seconds.toFixed(1)} s after`), `${seconds} s: ${found.text}`);
+  same([found.refuses, found.line], [true, film.lines.at(-1).line]);
+
+  const allowed = {
+    'the rest at the end': () => say`And that is all.`,
+    'a change after the last word': ({ a }) => say`And it is good. ${() => a.as('good')}`,
+    'one message after the last word': ({ line }) => say`And it goes. ${send(line, 1)}`,
+    'new words to read': ({ a }) =>
+      say`And these are ${() => a.hold(list(['one of the reasons', 'and another reason', 'and the last of the reasons']))}why.`,
+    'a new picture': () => say`And that is all. ${() => show(row(box('c'), box('d')))}`,
+    'a pause': () => {
+      say`And that is all.`;
+      pause(6);
+    },
+    'a pause after messages': ({ line }) => {
+      say`They come ${send(line, 6)}all the time.`;
+      pause();
+    },
+  };
+  for (const [name, ending] of Object.entries(allowed))
+    same(silenceWhen(ending).found?.text, undefined, name);
 });
 
 test('pace: a thing that goes away and comes back is named', () => {

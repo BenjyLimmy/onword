@@ -94,7 +94,7 @@ These limits are about time. `check` names the line, and a repair, for each.
 
 | Refused | Limit |
 |---|---|
-| nobody speaks, and `pause()` did not ask for it | more than 2 s, or 2.6 s when a new picture comes in that silence or the picture makes room in it |
+| nobody speaks, and `pause()` did not ask for it | more than 2 s, or 2.6 s when a new picture comes in that silence, when the picture makes room in it, or after the last sentence, where the 2 s for which the last picture stands are not counted |
 | the picture stands still while the narrator speaks | more than 8 s of speech |
 | something with words on it goes too fast | more than 1,500 px a second |
 | something without words goes too fast | more than 4,000 px a second |

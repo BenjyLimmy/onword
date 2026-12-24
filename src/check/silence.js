@@ -6,18 +6,29 @@ import { inPixels, inSeconds, startOf, travellerOf } from './wording.js';
 
 const WORDS_A_SECOND = 3.1;
 
-/** How long nobody may speak between two sentences. */
-function mostBetween(film, { t, d, before, after }, all) {
-  const isSpoken = heard(film, after.line) && heard(film, before.line);
+/** Whether the picture makes room in this silence, for what the sentence after it brings. */
+const isMakingRoom = (film, after) =>
+  !!after && film.apart.has(`${after.line.index}|${after.line.words.indexOf(after.words[0])}`);
+
+/** How long the film rests on its last picture, once nothing moves in it any more. */
+const restAtEnd = (film) => film.duration - Math.max(film.lineFrom, film.settled);
+
+/** How long nobody may speak between two sentences, or from the last one to the end of the film. */
+function mostSilent(film, { t, d, before, after }, all) {
+  const isSpoken = heard(film, before.line) && (!after || heard(film, after.line));
   const isBeforePicture =
-    film.apart.has(`${after.line.index}|${after.line.words.indexOf(after.words[0])}`) ||
-    all.some((step) => step.picture && step.t > t && step.t < t + d);
+    isMakingRoom(film, after) || all.some((step) => step.picture && step.t > t && step.t < t + d);
+  // at the end no sentence waits: what the last one is about may come to rest
+  const hasMore = isBeforePicture || !after;
   return (
-    (isSpoken ? SILENT.spoken : SILENT.estimated) + (isBeforePicture ? SILENT.picture : 0) + 0.02
+    (isSpoken ? SILENT.spoken : SILENT.estimated) +
+    (hasMore ? SILENT.picture : 0) +
+    (after ? 0 : restAtEnd(film)) +
+    0.02
   );
 }
 
-/** The step that takes most of the time between two sentences. */
+/** The step that takes most of the time in a silence. */
 function mainStep(steps, from, to) {
   const share = (step) => Math.min(step.end, to) - Math.max(step.t, from);
   return steps.reduce((a, b) => (a && share(a) >= share(b) ? a : b), null);
@@ -25,16 +36,18 @@ function mainStep(steps, from, to) {
 
 /**
  * The silences that are too long, but for those on purpose.
- * @returns {{ before, after, t, d, during, main }[]} before, after: the rows of the storyboard round it; during: the steps in it; main: the one that takes the time, or null
+ * @returns {{ before, after, t, d, during, main }[]} before, after: the rows of the storyboard round it, no `after` at the end of the film; during: the steps in it; main: the one that takes the time, or null
  */
 export function longSilences(film, all) {
   const rows = story(film);
   return rows
-    .slice(1)
-    .map((after, i) => ({ before: rows[i], after, t: rows[i].end, d: after.start - rows[i].end }))
+    .map((before, i) => {
+      const after = rows[i + 1];
+      return { before, after, t: before.end, d: (after?.start ?? film.duration) - before.end };
+    })
     .filter((gap) => {
-      const isWanted = gap.before.line !== gap.after.line && gap.before.line.pause > 0;
-      return !isWanted && gap.d > mostBetween(film, gap, all);
+      const isWanted = gap.before.line !== gap.after?.line && gap.before.line.pause > 0;
+      return !isWanted && gap.d > mostSilent(film, gap, all);
     })
     .map((gap) => {
       const end = gap.t + gap.d;
@@ -52,8 +65,12 @@ function earlierWord(row, { d }, main, all) {
 
 /** Why it is silent, and the repair. */
 function causeOf(film, gap, all) {
-  const { before, during, main } = gap;
-  if (!main) return ['', 'let the picture change earlier, or say the sentence at once'];
+  const { before, after, during, main } = gap;
+  if (!main)
+    return [
+      '',
+      `let the picture change earlier, or say ${after ? 'the sentence at once' : 'more'}`,
+    ];
   const { cue, line } = main;
   const isOfRow = cue && before.line.index === cue.line && cue.at < gap.t;
   const row = isOfRow ? before : null;
@@ -95,9 +112,10 @@ function causeOf(film, gap, all) {
 /** @returns {{ text: string, fix: string }} */
 export function silenceText(film, gap, all) {
   const [why, fix] = causeOf(film, gap, all);
-  const next = gap.after.words.slice(0, 3).map((w) => w.text);
+  const next = gap.after?.words.slice(0, 3).map((w) => w.text);
+  const where = next ? `before "${next.join(' ')}"` : 'after the last sentence';
   return {
-    text: `nobody speaks for ${inSeconds(gap.d)} before "${next.join(' ')}"${why ? `: ${why}` : ''}`,
+    text: `nobody speaks for ${inSeconds(gap.d)} ${where}${why ? `: ${why}` : ''}`,
     fix: `${fix}. A silence on purpose is pause()`,
   };
 }

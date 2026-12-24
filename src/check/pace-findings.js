@@ -44,7 +44,7 @@ const silenceFindings = ({ film, all, silences, told }) =>
     .filter((gap) => !told.has(gap))
     .map((gap) => ({
       kind: 'silence',
-      line: gap.after.line.line,
+      line: (gap.after ?? gap.before).line.line,
       t: gap.t,
       ...silenceText(film, gap, all),
       much: gap.d / 2,
