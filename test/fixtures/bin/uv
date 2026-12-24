@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands before the real uv in the PATH of the tests, so that the program starts the voice of the tests.
+exec node "$(dirname "$0")/../voice.js" "$@"
