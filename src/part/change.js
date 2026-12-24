@@ -179,7 +179,7 @@ function changeInSight(node, name, value, given) {
   const framing = name === 'label' && def.layout && !track.target() !== !value;
   if (cue && kind.room && !framing) cue.shrinks ||= givesRoom(node, name, value);
 
-  const asked = (given.t ?? film.t) - (framing ? film.early(cue, []) : 0);
+  const asked = (given.t ?? film.reachedAt(node)) - (framing ? film.early(cue, []) : 0);
   let start = Math.max(asked, node.readyAt);
   let d = given.d ?? (framing ? LAST.move : kind.d);
   const message = messageWith(node, name, value);

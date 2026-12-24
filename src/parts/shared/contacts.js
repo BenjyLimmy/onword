@@ -113,7 +113,7 @@ function changesIn(film, m, isMeant, t, cue) {
   const changed = mine.flatMap((node) =>
     Object.entries(node.tracks).flatMap(([name, { keys }]) =>
       keys
-        .filter((key) => key.by === cue && isNow(key.t))
+        .filter((key) => key.by === cue && isNow(key.blow ?? key.t))
         .map((key) => ({ node, kind: 'changes', name, key })),
     ),
   );
@@ -148,7 +148,8 @@ function strike(film, m, { node, kind, name, key }) {
   if (kind === 'changes' && isOpenDrawing(node) && !OF_ALL_PARTS.has(name))
     return strikeDrawing(node, name, key);
   const d = struckSeconds(kind, name);
-  if (!key?.d || !d) return;
+  // another message of the same function may have struck it in this moment
+  if (!key?.d || !d || key.blow !== undefined) return;
   const event = film.events.find((e) => e.node === node && e.t === key.t && e.d === key.d);
   if (event) event.d = d;
   key.d = d;

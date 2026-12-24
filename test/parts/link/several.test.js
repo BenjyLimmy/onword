@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { box, col, link, list, row, say, show } from 'onword';
 import { near, ok, same } from '../../support/assert.js';
 import { build, everyProblem } from '../../support/build.js';
-import { journeyOf, placeAt, textsAt } from '../../support/probe.js';
+import { journeyOf, placeAt, propAt, textsAt } from '../../support/probe.js';
 
 const WORDS = ['red', 'blue', 'gold'];
 
@@ -91,4 +91,35 @@ test('several: a change of the same thing in between is not overtaken', () => {
   const [, last] = journeyOf(sent.at(-1));
   const [old] = box.ever;
   ok(placeAt(film, old, last - 0.1).here > 0.9, 'what was taken out first is gone too early');
+});
+
+/** Two are ended by a message each, sent in one function; so many boxes stand before the second one. */
+function filmOfTwoKills(between) {
+  const made = {};
+  made.film = build(() => {
+    const from = box('kubelet');
+    made.goals = [box('web-1', { as: 'good' }), box('web-2', { as: 'good' })];
+    const lines = made.goals.map((goal) => link(from, goal));
+    const [near, far] = made.goals;
+    show(row(near, from, ...Array.from({ length: between }, (_, i) => box(`${i}`)), far), lines);
+    say`One two ${() => {
+      made.sent = lines.map((line) => line.send('kill', { as: 'bad' }));
+      for (const goal of made.goals) goal.set({ state: 'ghost' });
+    }}three four five six seven eight nine ten eleven.`;
+  });
+  made.lands = made.sent.map((message) => journeyOf(message)[1]);
+  return made;
+}
+
+test('several: of messages on their way together each strikes, and when it arrives', () => {
+  for (const between of [0, 3]) {
+    const { film, sent, goals, lands } = filmOfTwoKills(between);
+    same(Math.abs(lands[0] - lands[1]) > 0.1, between > 0, 'when they arrive');
+    sent.forEach((message, i) => {
+      same(message.meets.how, 'strikes');
+      const looks = [-0.03, 0.03, 0.45].map((u) => propAt(film, goals[i], 'as', lands[i] + u));
+      same(looks, ['green', 'red', 'red']);
+      same(propAt(film, goals[i], 'state', lands[i] + 0.9), 'ghost');
+    });
+  }
 });

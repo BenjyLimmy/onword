@@ -98,6 +98,17 @@ export const messages = {
   },
 
   /**
+   * When what is done to this thing now happens: at once. But of several messages that were on their
+   * way together each has its effect where it arrives, and does not wait for the last one.
+   */
+  reachedAt(node) {
+    const { volley } = this;
+    if (!volley || volley.cue !== this.cue || volley.end !== this.t) return this.t;
+    const own = this.landed.filter(({ to, t }) => t >= volley.start && meet(to, node));
+    return own.length ? Math.min(this.t, Math.max(...own.map(({ t }) => t))) : this.t;
+  },
+
+  /**
    * `act` brings something with these words into the box. When a message has brought the words, that
    * is so from its arrival on, also where others were on their way before the author came to it:
    * send('a'), send('b'), push('a'), push('b').
