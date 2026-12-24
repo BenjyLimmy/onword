@@ -27,6 +27,7 @@ export const cues = {
     cue.turns = [];
     cue.ways = [];
     cue.on = new Set();
+    cue.whenDone = [];
     cue.settled = cue.t;
     cue.from = cue.t;
 
@@ -42,6 +43,8 @@ export const cues = {
         this.crash(error, cue.source);
       }
     }
+    // the parts say now what these functions made of them, and nothing later yet
+    for (const look of cue.whenDone) look();
     const step = lastRun?.steps.get(i);
     if (step) {
       this.step = {

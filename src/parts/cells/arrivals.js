@@ -58,6 +58,8 @@ export function spreadArrivals(node, more, few) {
   const row = isCrowd ? outwards(node, more, few) : more;
   const lasts = film ? Math.max(0, film.long(film.t) - ARRIVAL_DELAY - 0.4) : 0;
   row.forEach((cell, i) => {
+    // it comes out of a message, which has a way to go while there is room made
+    if (film?.flights.some(({ to }) => to === cell)) return;
     for (const key of cell.seen.keys) {
       if (key.d) key.t += ARRIVAL_DELAY;
     }

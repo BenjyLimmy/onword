@@ -6,6 +6,8 @@ import { giveHome, successor } from './tree.js';
 
 /** Between the first and the last of several things that come one after the other. */
 const MOST_STAGGER_S = 0.4;
+/** What comes off a line has its pace already: its highest one, as a multiple of the mean, and that only at its start. */
+const FROM_A_LINE = 1.5;
 /** A line that began to leave so shortly ago stays. */
 const HARDLY_LEFT_S = 1.5;
 /** What comes round words begins when these are nearly at their place, and ends so long after. */
@@ -86,6 +88,13 @@ export const coming = {
     this.toRead(node, node.ready);
     if (d) this.sound('arrive', t);
     node.def.entered?.call(node, t);
+  },
+
+  /** The author speaks of a piece that was only the place of some words so far: it comes into the film now. */
+  askedFor(piece) {
+    piece.isOnlyPlace = false;
+    this.events = this.events.filter((e) => e.node !== piece);
+    this.note(piece, this.t, 0, 'enter');
   },
 
   /**
@@ -209,7 +218,7 @@ function comeInPieces(film, x, sources, start, copy) {
  */
 function comeInOnePiece(film, x, sources, start, d, copy) {
   const there = sources.filter((s) => isThere(film, x, s));
-  const seats = there.map((s) => sameWordsIn(x, s));
+  const seats = there.map((s) => (s.def.letters ? wordsIn(x, s.text) : null));
   const isWhole = seats.includes(x);
   const stays = !isWhole && seats.some(Boolean) ? AROUND_S : 0;
   there.forEach((s, i) => {
@@ -231,19 +240,24 @@ function firstOf(list, fn) {
   return null;
 }
 
-/** The words of a source in what it becomes: x itself, a piece of it, or null. */
-function sameWordsIn(x, source) {
-  const words = source.def.letters && source.text;
+/**
+ * These words in a thing: x itself, a piece of it, or null. What it gives has `letters`. A piece that
+ * is made for this only says where the words stand: it is none of the things of the film.
+ */
+export function wordsIn(x, words) {
   if (!words) return null;
-  if (x.def.layout) return firstOf(x.kids, (kid) => sameWordsIn(kid, source));
+  if (x.def.layout) return firstOf(x.kids, (kid) => wordsIn(kid, words));
   if (x.def.letters && x.text === words) return x;
+  const known = new Set(x.ever);
   const piece = x.def.find?.call(x, words);
-  return piece?.def?.letters ? piece : null;
+  if (!piece?.def?.letters) return null;
+  if (piece !== x && !known.has(piece)) piece.isOnlyPlace = true;
+  return piece;
 }
 
 /** The highest speed of what flies into x. */
 function fastestInto(film, x) {
-  const flights = film.flights.filter((f) => f.to === x && f.start && !f.dir);
+  const flights = film.flights.filter((f) => f.to === x && f.start);
   return Math.max(
     0,
     ...flights.map((f) =>
@@ -261,5 +275,5 @@ function speedOf(flight, end) {
   const { start } = flight;
   const across = end.x + (end.w * end.k) / 2 - start.x - (start.w * start.k) / 2;
   const down = end.y + (end.h * end.k) / 2 - start.y - (start.h * start.k) / 2;
-  return (Math.hypot(across, down) * TRAVEL.peak) / flight.d;
+  return (Math.hypot(across, down) * (flight.dir ? FROM_A_LINE : TRAVEL.peak)) / flight.d;
 }

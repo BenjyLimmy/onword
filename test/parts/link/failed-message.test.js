@@ -84,7 +84,10 @@ test('link: what is lost falls off in the middle of a line that stays whole; the
   same(lineAt(film, line, lands).broken, 0);
   const [setsOut, arrives] = journeyOf(next);
   ok(setsOut >= lands + 0.7, 'the next one sets out while it still falls');
-  ok(right(placeAt(film, next, arrives - 0.05)) >= placeAt(film, b, 0).x - 6, 'it does not arrive');
+  ok(
+    right(placeAt(film, next, arrives - 0.001)) >= placeAt(film, b, 0).x - 6,
+    'it does not arrive',
+  );
   same(problemsOf(film), []);
   sameBackwards(film);
 });

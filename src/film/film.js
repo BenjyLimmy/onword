@@ -56,6 +56,7 @@ export class Film extends Stage {
   ways = [];
   /** What a part can only work out from where things stand. */
   whenPlaced = [];
+  landed = [];
   paces = new Map();
   apart = new Map();
   /** The lines that found no room to go round something: { line, leg, side }, `line`: its place in the overlays. */
@@ -87,7 +88,6 @@ export class Film extends Stage {
   /** Something was sent or shown since the last line, or in this cue. */
   went = false;
   /** What was sent last and has landed; and what was sent together with it. */
-  landed = null;
   volley = null;
   /** The most that a change may take while a mark goes from thing to thing. */
   visitPace = Infinity;
@@ -222,6 +222,8 @@ export class Film extends Stage {
   }
 
   finish() {
+    this.nodes = this.nodes.filter((node) => !node.isOnlyPlace);
+    this.events = this.events.filter(({ node }) => !node?.isOnlyPlace);
     const readBy = Math.min(this.readableAt, this.lineFrom + MOST_READING_S);
     this.duration = Math.max(this.lineFrom, this.settled, readBy) + LAST.hold;
     joinSuccessive(this.marks, this.lines.at(-1)?.end, (a, b) => a.owner === b.owner);

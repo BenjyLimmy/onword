@@ -5,9 +5,12 @@ import { nothing } from '../../problems.js';
 import { failureOf } from '../shared/failed-message.js';
 import {
   chipWidth,
+  isThere,
   LEG_S,
   LOCKED_PX,
   letFall,
+  letIn,
+  letPartIn,
   makeMessage,
   registerTravel,
   rideLegs,
@@ -19,6 +22,8 @@ import { neededNode } from './lookup.js';
 import { node } from './node.js';
 import { edgeBetween } from './structure-verbs.js';
 
+/** A part that was sent stands at its goal for so long. */
+const PART_STANDS_S = 0.8;
 /** The room a part takes that is sent. */
 const LOAD_PX = { w: 260, h: 170 };
 
@@ -80,8 +85,12 @@ export const sendVerbs = {
     const failed = rides.filter(({ m }) => m.fails).sort((a, b) => a.over - b.over);
     for (const { m, over } of failed) letFall(m, over, () => remove([m]));
     const arrived = rides.filter(({ m }) => !m.fails);
-    const isKept = arrived.some((ride) => ride.isPart);
-    if (arrived.length) film.later(isKept ? 0.8 : 0, () => remove(arrived.map(({ m }) => m)));
+    for (const { m, over, isPart } of arrived) {
+      if (isPart) {
+        letPartIn(m, over + PART_STANDS_S, () => remove([m]));
+        isThere(m, over);
+      } else letIn(m, over, () => remove([m]));
+    }
     film.sound('send', film.t);
     const sent = rides.map(({ m, isPart }) => (isPart ? (m.kids[0] ?? x) : m));
     return isSeveral ? sent : sent[0];

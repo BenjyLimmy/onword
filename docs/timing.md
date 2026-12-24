@@ -25,7 +25,9 @@ Changes in one cue start together. After a journey, the next change in the same 
 
 - until the journey has arrived, for a change of something that is there;
 - 0.4 s longer, for the next journey; 0.74 s after a message that was refused or got lost, which falls first;
-- 1 s longer, for a new part or a new picture.
+- 1 s longer, for a new picture, and for a part that goes to another place, unless the message came to one of the two: then it is what the message brings about, and the second of rest comes after it.
+
+A message has arrived when its front touches the receiver. In the 0.8 s after that it goes in, turns into what the function puts there, or stands before what it has ended. Nobody waits for that. What it ends is another thing after 0.08 s, where such a change usually takes 0.42 s.
 
 `{ lands: true }` turns this round: what is sent sets out early enough to arrive at its word.
 

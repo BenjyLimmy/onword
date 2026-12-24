@@ -42,7 +42,7 @@ test('time: a change that has to wait too long for a message names the message, 
       say`one ${() => line.send('B')}two ${() => c.set({ sub: 'x' })}three ${() => line.send('C')}four five six seven`;
     });
   const shortWay = filmWith(10);
-  const longWay = filmWith(400);
+  const longWay = filmWith(700);
 
   same(shortWay.problems, []);
   expectText(

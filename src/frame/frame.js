@@ -8,7 +8,7 @@ import { arrivals } from './arrivals.js';
 import { cameraNow } from './camera.js';
 import { common, drawings } from './draw-node.js';
 import { noteChanges } from './emphasis.js';
-import { flights, startFlights } from './flights.js';
+import { askAt, flights, startFlights } from './flights.js';
 import { homeParent, inFlight } from './homes.js';
 import { joinMarks, markDrawings } from './marks.js';
 import { placement } from './placement.js';
@@ -164,7 +164,8 @@ function prepare(film, view) {
   for (const def of new Set(film.nodes.map((node) => node.def))) def.settle?.(film, setClock);
   startFlights(film, view);
   // what a part could not know before the layout: where a word stands
-  for (const settle of film.whenPlaced) settle({ place: view.place, drawn: view.drawn });
+  const letters = (node, t) => askAt(view, node, 'letters', t);
+  for (const settle of film.whenPlaced) settle({ place: view.place, drawn: view.drawn, letters });
 }
 
 const underCamera = ([x0, y0, x1, y1], { x, y, scale }) => [

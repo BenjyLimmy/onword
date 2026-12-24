@@ -1,4 +1,5 @@
 // Reads the links of a built film, and what is sent on them.
+import { inspect } from '../../src/draw/index.js';
 import { momentsBetween, placeAt } from './probe.js';
 
 /**
@@ -21,3 +22,15 @@ export const lastPlaceOf = (film, message) =>
   momentsBetween(0, film.duration, 0.03)
     .map((t) => placeAt(film, message, t))
     .findLast((place) => place.here > 0.9);
+
+/**
+ * What is seen of a message at t, without what a side hides: from `x0` to `x1`, and `share`, how much
+ * of its colour is there: 0 while it is inside a thing.
+ */
+export const seenAt = (film, message, t) => {
+  const entry = film.drawn(t).find(({ node }) => node === message);
+  const face = (entry ? inspect([entry.op]) : [])
+    .filter(({ alpha, x0, x1 }) => alpha > 0.02 && x1 - x0 > 0.5)
+    .toSorted((a, b) => b.x1 - b.x0 - (a.x1 - a.x0))[0];
+  return face ? { x0: face.x0, x1: face.x1, share: face.alpha } : { x0: 0, x1: 0, share: 0 };
+};

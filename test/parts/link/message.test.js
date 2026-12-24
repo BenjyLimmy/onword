@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { box, cells, col, link, list, row, say, show } from 'onword';
 import { near, ok, same } from '../../support/assert.js';
 import { build, problemsOf } from '../../support/build.js';
-import { overlapPx } from '../../support/places.js';
+import { seenAt } from '../../support/links.js';
 import {
   journeyOf,
   middleX,
@@ -49,7 +49,7 @@ test('send: to a frame it goes on to the piece in it that changes next, and not 
       aim: sent.aim,
       boxes,
       places: boxes.map((node) => placeAt(film, node, arrival)),
-      end: placeAt(film, sent, arrival - 0.01),
+      end: placeAt(film, sent, arrival - 0.001),
     };
   };
 
@@ -87,7 +87,7 @@ test('message: to a thing that is only an outline, in a frame, it goes as far as
     });
     same(problemsOf(film), []);
 
-    const last = journeyOf(sent)[1] - 0.02;
+    const last = journeyOf(sent)[1] - 0.001;
     near(right(placeAt(film, sent, last)), placeAt(film, outline, last).x, 3, `${name}: it ends`);
 
     const isWholeOnBorder = (t) => {
@@ -102,10 +102,8 @@ test('message: to a thing that is only an outline, in a frame, it goes as far as
 
     for (const message of [sent, answer])
       for (const t of momentsBetween(...journeyOf(message)))
-        near(
-          overlapPx(placeAt(film, message, t), placeAt(film, outline, t)),
-          0,
-          1.5,
+        ok(
+          seenAt(film, message, t).x1 <= placeAt(film, outline, t).x + 1.5,
           `${name}: "${message.text}" lies on it at ${t.toFixed(2)}`,
         );
   }
@@ -123,7 +121,7 @@ test('message: to a piece it lands on that very piece', () => {
   });
 
   const [, arrival] = journeyOf(sentOn(line));
-  const landed = placeAt(film, sentOn(line), arrival - 0.001);
+  const landed = placeAt(film, sentOn(line), arrival + 0.45);
   const cell = placeAt(film, heap.at(4), arrival);
   near(middleX(landed), middleX(cell), 3);
   near(middleY(landed), middleY(cell), 3);

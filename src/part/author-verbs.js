@@ -142,7 +142,10 @@ export const authorVerbs = {
     const find = (...k) => (this.def.find ?? byTextOrPlace).call(this, ...k);
     let found = find(...key);
     if (!isPiece(found) && isFromEnd(key)) found = find(...countedFromStart(key, find));
-    if (found instanceof Node) return found;
+    if (found instanceof Node) {
+      if (found.isOnlyPlace) rig.film.askedFor(found);
+      return found;
+    }
     if (isPiece(found)) return found.length === 1 ? found[0] : this.span(found);
     const keys = (this.def.keys ?? keysOfKids).call(this);
     problem(

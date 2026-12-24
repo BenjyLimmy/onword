@@ -2,7 +2,10 @@
 
 import { clamp, linear, mix, Node, panel, part, rig, smooth } from '../../part/index.js';
 import { fastest } from '../../stage/index.js';
+import { CONTACT_S, GOES_IN_S } from './contact.js';
+import { watchContacts } from './contacts.js';
 import { drawDoor, FADE_S, FAIL_S, FALL_S, fallAt, shareLeft } from './failed-message.js';
+import { easeHit } from './hit.js';
 import { messagePlace } from './message-path.js';
 import { lengthOf, pointAt } from './way-geometry.js';
 import { CHIP } from './way-words.js';
@@ -10,6 +13,9 @@ import { CHIP } from './way-words.js';
 /** Seconds that a leg takes at least, and to pass a thing in the middle. */
 export const LEG_S = 0.9;
 const PASS_S = 0.5;
+
+/** On a single leg it goes at its highest pace up to its end: that is as hard to follow as a pace so many times as high for a moment. */
+const EVEN = 1.2;
 
 /** For so many legs, of which each takes `one`. */
 export const rideSeconds = (legs, one) => legs * one + (legs - 1) * PASS_S;
@@ -40,11 +46,18 @@ export const message = part('message', {
   enter: 'draw',
   enters: 0.2,
   leaves() {
-    return this.fails ? FADE_S : 0.16;
+    if (this.fails) return FADE_S;
+    return 0;
   },
   carrier: true,
-  hidden: ['locked', 'go', 'fall', 'label'],
-  props: { text: 'text', locked: 'fixed', go: ['number', 0], fall: ['number', 0] },
+  hidden: ['locked', 'go', 'into', 'fall', 'label'],
+  props: {
+    text: 'text',
+    locked: 'fixed',
+    go: ['number', 0],
+    into: ['number', 0],
+    fall: ['number', 0],
+  },
   size(pen, s) {
     if (!s.kids?.length) return { w: s.locked ? LOCKED_PX : chipWidth(pen, s.text), h: CHIP };
     const [load] = s.kids;
@@ -59,17 +72,23 @@ export const message = part('message', {
     const {
       at: [x, y],
       k,
+      hides = [],
     } = this.stops
-      ? messagePlace(this, up, legs, i, p, w, h)
+      ? messagePlace(this, up, legs, i, p, w, h, s.into)
       : { at: placeOnLegs(legs, i, p, w, h), k: mix(0.45, 1, visibleShare(s.go)) };
     this.fallen = s.fall > 0 ? fallAt(this.failure, s.fall, freeSide(up)) : ON_ITS_WAY;
     this.corner = [x - (w * k) / 2 + this.fallen.x, y - (h * k) / 2 + this.fallen.y];
+    this.window = windowBefore(hides, this.corner, k);
     return { x: this.corner[0], y: this.corner[1], w: w * k, h: h * k, k };
   },
   /** A part that is sent looks the same all the way, also over the thing in the middle. */
   inside(s) {
     if (this.fails) return shareLeft(s.fall);
-    return this.load && this.stops ? 1 : visibleShare(s.go);
+    if (this.load && this.stops) return s.into > 0 ? this.there : 1;
+    return visibleShare(s.go);
+  },
+  clip() {
+    return this.load ? windowOf(this) : null;
   },
   arrange(_pen, s) {
     return s.kids.map((load) => {
@@ -80,19 +99,46 @@ export const message = part('message', {
   draw(pen, s) {
     if (this.failure?.door) drawDoorOf(this, pen, s);
     if (this.kids.length || this.load) return;
-    // it grows, and is never pale: the line would show through it
-    const alpha = this.stops ? (this.there ?? 1) * shareLeft(s.fall) : visibleShare(s.go);
-    const scale = mix(0.7, 1, this.tight ? 1 : (s.enter ?? 1));
+    const there = isHandedOn(this) ? 1 : (this.there ?? 1);
+    const alpha = this.stops ? there * shareLeft(s.fall) : visibleShare(s.go);
     const rotate = this.fallen?.tips;
-    pen.group({ alpha, cx: s.w / 2, cy: s.h / 2, scale, rotate }, () => {
-      const look = s.hue ? { deep: 6 } : { deep: 0, tone: PLAIN_TONE };
-      const mid = panel(pen, s, 0, 0, s.w, s.h, { radius: 18, ...look });
+    const drawFace = () => {
+      const face = s.hue ? { deep: 6 } : { deep: 0, tone: PLAIN_TONE };
+      const mid = panel(pen, s, 0, 0, s.w, s.h, { radius: 18, ...face });
       const ink = s.hue ? s.tone.text : 'ground';
       if (s.locked) pen.icon('lock', mid.x, mid.y, 46, { stroke: ink });
       else pen.text(s.text, mid.x, mid.y, { ...LETTERS, fill: ink, align: 'center' });
+    };
+    const look = { alpha, cx: s.w / 2, cy: s.h / 2, rotate };
+    const window = windowOf(this);
+    pen.group(look, () => {
+      if (window) pen.clip(window.x, window.y, window.w, window.h, drawFace);
+      else drawFace();
     });
   },
 });
+
+/** What takes over the message lets it fly on: from then on it does not stand where its link has it. */
+const isHandedOn = ({ handed }) => !!handed && rig.film.now() >= handed;
+const windowOf = (m) => (isHandedOn(m) ? null : m.window);
+
+/** As far as nothing stands out of a window. */
+const FAR_PX = 4000;
+
+/** What is seen of a message beside the sides that hide it, in its own px; null where that is all of it. */
+function windowBefore(hides, corner, k) {
+  if (!hides.length) return null;
+  const from = [-FAR_PX, -FAR_PX];
+  const to = [FAR_PX, FAR_PX];
+  for (const { flat, sign, px } of hides) {
+    const axis = flat ? 0 : 1;
+    const at = (px - corner[axis]) / k;
+    if (sign > 0) to[axis] = Math.min(to[axis], at);
+    else from[axis] = Math.max(from[axis], at);
+  }
+  const [w, h] = [0, 1].map((axis) => Math.max(0, to[axis] - from[axis]));
+  return { x: from[0], y: from[1], w, h };
+}
 
 /** The side of a line running down at which its words do not stand: 1 right, -1 left. */
 function freeSide({ label, spot, ways, leg }) {
@@ -138,10 +184,10 @@ function placeBetweenLegs(way, next, p, w, h) {
   return middle.map((v, axis) => mix(outside[axis], v, depth));
 }
 
-/** It comes out from behind one thing and goes in behind another: it is under way at both ends, only a little slower there. */
-const easeRide = (p) => mix(p, smooth(p), 0.6);
-/** What is refused does not slow down before the door: it hits it. */
-const easeHit = (p) => mix(p, p ** 1.5, 0.65);
+/** Share of a leg in which it gathers pace. It comes to a thing with all of it, and is slower only inside. */
+const START = 0.3;
+const PACE = 1 / (1 - START / 2);
+const easeRide = (p) => (p < START ? (PACE * p * p) / (2 * START) : PACE * (p - START / 2));
 
 /** Moves a message leg by leg from station `from` to `to` in `d` seconds, of which a leg takes `one` for every PASS_S inside a thing. */
 export function rideLegs(m, from, to, start, d, one) {
@@ -156,6 +202,7 @@ export function rideLegs(m, from, to, start, d, one) {
     const isLast = i === legs - 1;
     at = isLast ? to : at + way;
     m.change('go', at, { t, d: one * pace, ...(isLast ? last : ease) });
+    m.lastLeg = one * pace;
     t += one * pace;
     if (isLast) return;
     at += way;
@@ -178,6 +225,30 @@ export function makeMessage(owner, what, options) {
   return { m, isPart };
 }
 
+/** From the end of its way on a message that arrives goes in, or becomes something. Nobody waits for that. */
+export function letIn(m, t, remove) {
+  const { film } = rig;
+  film.later(t - film.t, () => m.change('into', CONTACT_S, { d: CONTACT_S, ease: linear }));
+  film.later(t - film.t + CONTACT_S, remove);
+  isThere(m, t);
+}
+
+/** Its way is over at t. What the function that sent it does then to its goal says what becomes of it. */
+export function isThere(m, t) {
+  const { film } = rig;
+  m.met = { t, cue: film.cue, goal: m.goal?.node ?? m.stops.at(-1) };
+  watchContacts(film, m);
+}
+
+/** A part that was sent, and that nobody has taken over by then, goes in at t. */
+export function letPartIn(m, t, remove) {
+  const { film } = rig;
+  const [, d] = GOES_IN_S;
+  m.tracks.into.keys = m.tracks.into.keys.filter((key) => key.t < t);
+  film.later(t - film.t, () => m.change('into', d, { t, d, ease: linear }));
+  film.later(t - film.t + d, remove);
+}
+
 /** What does not arrive falls when its way is over, at t. The narration waits as long as for what arrives; but nothing else sets out in this function before it is gone. */
 export function letFall(m, t, remove) {
   const { film } = rig;
@@ -192,6 +263,9 @@ export function registerTravel(owner, m, one, go, legs, what) {
     rideSeconds(legs, one),
     (t, d) => go(t, d, one),
     what,
-    (t, d) => fastest(rig.film, t, d, { on: [m].flat() }),
+    (t, d) => {
+      const on = [m].flat();
+      return (on[0].load || legs > 1 ? 1 : EVEN) * fastest(rig.film, t, d, { on });
+    },
   );
 }

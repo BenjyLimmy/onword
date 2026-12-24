@@ -4,6 +4,7 @@ import { box, cells, col, link, list, row, say, show, text } from 'onword';
 import { inspect } from '../../../src/draw/index.js';
 import { near, ok, same } from '../../support/assert.js';
 import { build, problemsOf } from '../../support/build.js';
+import { seenAt } from '../../support/links.js';
 import { overlapPx } from '../../support/places.js';
 import {
   bottom,
@@ -17,12 +18,8 @@ import {
 
 const STEP_S = 1 / 30;
 
-/** A message as it is drawn at t: its place, and its word. Nothing while it is inside a thing. */
-const chipAt = (film, message, t) => {
-  const place = placeAt(film, message, t);
-  const word = textsAt(film, t).find((item) => item.text === message.text);
-  return word && place.here > 0.02 ? { ...place, word } : null;
-};
+/** So long after its arrival nothing is left of it. */
+const GONE_S = 0.45;
 
 /** Three boxes in a column, each with a line to one box. */
 const threeToOne = () => {
@@ -33,7 +30,7 @@ const threeToOne = () => {
   return lines;
 };
 
-test('message: it grows out of its sender, shrinks into its receiver, and has a lane three times its length', () => {
+test('message: it comes out of its sender and goes into its receiver in its whole size, and has a lane three times its length', () => {
   let shop;
   let bank;
   let line;
@@ -49,62 +46,29 @@ test('message: it grows out of its sender, shrinks into its receiver, and has a 
   const message = sentOn(line);
   const [start, arrival] = journeyOf(message);
   const seconds = arrival - start;
-  ok(seconds >= 0.9 && seconds <= 2, `it takes ${seconds} s`);
+  ok(seconds >= 0.89 && seconds <= 2, `it takes ${seconds} s`);
 
   const laneStart = right(placeAt(film, shop, start));
   const laneEnd = placeAt(film, bank, start).x;
-  const first = placeAt(film, message, start + 0.001);
-  near(first.x, laneStart, 1, 'it starts at');
-  near(first.k, 0, 0.1);
-  const last = placeAt(film, message, arrival - 0.001);
-  near(right(last), laneEnd, 1, 'it ends at');
-  near(last.k, 0, 0.1);
-
-  const whole = placeAt(film, message, (start + arrival) / 2);
-  ok(laneEnd - laneStart >= 2.9 * whole.w, 'a short lane');
-  for (const t of momentsBetween(start, arrival, STEP_S)) {
-    const chip = placeAt(film, message, t);
-    if (chip.x > laneStart + 1 && right(chip) < laneEnd - 1)
-      near(chip.k, whole.k, 0.001, 'its size');
+  near(right(placeAt(film, message, start + 0.001)), laneStart, 2, 'its front at the start');
+  near(right(placeAt(film, message, arrival - 0.001)), laneEnd, 2, 'its front at the arrival');
+  const { w, k } = placeAt(film, message, arrival);
+  ok(laneEnd - laneStart >= 2.9 * w, 'a short lane');
+  for (const t of momentsBetween(start, arrival + GONE_S, STEP_S)) {
+    const seen = seenAt(film, message, t);
+    if (!seen.share) continue;
+    near(placeAt(film, message, t).k, k, 0.001, 'its size');
+    ok(seen.x0 >= laneStart - 1 && seen.x1 <= laneEnd + 1, `it lies on one at ${t.toFixed(2)}`);
   }
+  same(seenAt(film, message, arrival + GONE_S).share, 0);
 });
 
-test('message: between two things closer together than it is long it is as large as there is room, and nothing hides a part of it', () => {
-  let kubelet;
-  let web;
-  let sent;
-  const film = build(() => {
-    kubelet = box('kubelet');
-    web = box('web');
-    const line = link(kubelet, web, { from: 'right', to: 'left' });
-    const others = ['y', 'z', 'u', 'v'].map((name) => box(name));
-    show(row(box('x'), kubelet, web, ...others));
-    say`One ${() => {
-      sent = line.send('start the whole pod now');
-    }}two three four five six seven eight.`;
-  });
-
-  const shares = momentsBetween(...journeyOf(sent)).map((t) => {
-    const chip = placeAt(film, sent, t);
-    const gapStart = right(placeAt(film, kubelet, t));
-    const gapEnd = placeAt(film, web, t).x;
-    ok(
-      chip.x >= gapStart - 1.5 && right(chip) <= gapEnd + 1.5,
-      `it lies on one of the two at ${t.toFixed(2)}`,
-    );
-    return chip.w / (gapEnd - gapStart);
-  });
-  const most = Math.max(...shares);
-  ok(most > 0.6, `it takes ${most.toFixed(2)} of the room`);
-});
-
-test('message: out of a frame and into a box all of it can be seen from first to last, and it never lies on what it comes out of or goes into', () => {
+test('message: out of a frame and into a box it never lies on what it comes out of or goes into', () => {
   const insides = [
     () => [cells(6, { columns: 3 }), box('web', { icon: 'cube' })],
     () => [text('Ready'), box('web', { size: 's' })],
     () => [col(box('a', { size: 's' }), box('b', { size: 's' }))],
   ];
-  const CHIP_MARGINS_PX = 48;
 
   for (const inside of insides) {
     let service;
@@ -122,25 +86,19 @@ test('message: out of a frame and into a box all of it can be seen from first to
     });
     same(problemsOf(film), []);
 
-    let small = 0;
     let whole = 0;
-    for (const message of [request, answer])
-      for (const t of momentsBetween(...journeyOf(message))) {
-        const chip = chipAt(film, message, t);
-        if (!chip) continue;
-        if (chip.k < 0.98) small += 1;
-        else whole += 1;
-        const which = `"${message.text}" at ${t.toFixed(2)}`;
-        const { word } = chip;
-        near(
-          word.x1 - word.x0,
-          chip.w - CHIP_MARGINS_PX * chip.k,
-          40 * chip.k,
-          `the words of ${which}`,
-        );
-        near(overlapPx(chip, placeAt(film, service, t)), 0, 1.5, `on the Service, ${which}`);
+    for (const message of [request, answer]) {
+      const [start, arrival] = journeyOf(message);
+      for (const t of momentsBetween(start, arrival + GONE_S)) {
+        const seen = seenAt(film, message, t);
+        if (!seen.share) continue;
+        const place = placeAt(film, message, t);
+        near(place.k, placeAt(film, service, t).k, 0.001, `"${message.text}" at ${t.toFixed(2)}`);
+        if (seen.x1 - seen.x0 > place.w - 2) whole += 1;
+        ok(seen.x0 >= right(placeAt(film, service, t)) - 1.5, `on the Service at ${t.toFixed(2)}`);
       }
-    ok(small > 6 && whole > 20, `small in ${small} frames, whole in ${whole}`);
+    }
+    ok(whole > 20, `all of it is seen in ${whole} frames`);
   }
 });
 

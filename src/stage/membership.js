@@ -16,8 +16,9 @@ export const membership = {
     const gone = old.filter((x) => !list.includes(x));
     const isOn = this.onStage(box);
     const { layout } = box.def;
-    // parts that go somewhere wait until what has just arrived was seen
-    if (isOn && layout && added.some((x) => this.onStage(x) && !x.def.overlay)) this.beat();
+    // parts that go somewhere wait until what has just arrived was seen, unless it is what makes them go
+    const goes = added.filter((x) => this.onStage(x) && !x.def.overlay);
+    if (isOn && layout && goes.length && !this.isAnswering([box, ...goes])) this.beat();
     const t = isOn
       ? timeOfChange(this, box, added, gone)
       : Math.max(this.t - this.early(this.cue, []), box.gone, 0);
@@ -167,11 +168,11 @@ function settleInTurn(film, box, coming, { list, staying, t, options }) {
   });
 }
 
-/** What a message has just brought here comes out of it. */
+/** What comes in as a message arrives here is what that has turned into. */
 function howItComes(film, box, x, visible, options) {
   if (typeof options.from === 'function') return { ...options, from: options.from(x) };
-  const { card, main } = x.def;
-  if (visible || options.from || !card || !main) return options;
-  const from = film.delivered(box, x.tracks[main].target());
+  // what says itself where it is (`rect`) is written there, as a line in a terminal
+  if (visible || options.from || x.def.overlay || x.def.rect) return options;
+  const from = film.delivered(box);
   return from ? { ...options, from } : options;
 }

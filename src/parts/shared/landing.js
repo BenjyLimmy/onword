@@ -1,4 +1,4 @@
-// Where a message ends at a thing: behind its side, on it, or at a piece inside a frame.
+// Where a message comes to a thing, and where in it: behind its side, on it, or at a piece inside a frame.
 
 import { clamp, holderAt, rig, standsIn } from '../../part/index.js';
 import { clock } from '../../time/index.js';
@@ -26,6 +26,8 @@ const DOOR_PX = 6;
 const DOOR_PAST_CORNER_PX = 8;
 /** From the corner of a thing to where a message goes in. */
 const OFF_CORNER_PX = 26;
+/** So far beyond its side a message goes on over a thing that cannot hide it. */
+const OVER_PX = 34;
 
 /** `flat`: it goes to the side; `sign`: 1 to the right or down. */
 function headingOf([dx, dy]) {
@@ -37,7 +39,7 @@ function headingOf([dx, dy]) {
 const pointOf = ({ flat }, along, across) => (flat ? [along, across] : [across, along]);
 
 /**
- * The way inside a frame from the line to the piece in it that changes next: `cut` px before the tip it leaves the line, goes on to the front of that piece, and in behind it.
+ * The way inside a frame from the line to the piece in it that changes next: `cut` px before the tip it leaves the line and goes on to the front of that piece, and from there in behind it.
  * Nothing when the line leads there anyway, or when something stands between.
  */
 export function pathToAim(m, node, up, way, turned, dir, w, h) {
@@ -62,17 +64,15 @@ export function pathToAim(m, node, up, way, turned, dir, w, h) {
   const frontPoint = pointOf(heading, front, level);
   if (isInTheWay(node, up, aim, [leaves, frontPoint], { x: 0, y: 0, w, h })) return null;
 
-  const grows = Math.min(m.grows, 2 * half);
-  const path = [leaves];
-  if (!hides || grows > half) path.push(frontPoint);
-  if (hides) path.push(pointOf(heading, px + sign * (grows - half), level));
+  const path = [leaves, frontPoint];
+  const deep = hides ? half : Math.min(half, extentAlong(r, heading)[1] / 2);
   return {
-    at: path.at(-1),
-    k: 1,
+    front: frontPoint,
     path,
     cut,
     long: lengthOf(path),
-    edge: hides ? { ...heading, px, r, grows } : null,
+    at: pointOf(heading, px + sign * deep, level),
+    edge: hides ? { ...heading, px, r } : null,
   };
 }
 
@@ -88,8 +88,8 @@ function isInTheWay(node, up, aim, path, box) {
 }
 
 /**
- * The place at `node` where a message ends that comes from the tip of its way, `dir` pointing in. `edge`: the side of the thing into which it shrinks;
- * `k`: how small it is there, where it goes on into a thing without a side; `long`: how far that is from the tip.
+ * How a message comes to `node` from the tip of its way, `dir` pointing in: with its `front` at the side of the thing,
+ * `long` px behind the tip, and from there on to the place `at` inside it. `edge`: the side behind which it goes; without one it goes over the thing.
  * On a piece (a cell, a row of a list) it lands on the very piece. In a frame it goes on to the thing that stands there, if that is as large as the message.
  * `outside`: it stays before the thing; `clear`: it stays before a piece.
  */
@@ -98,24 +98,27 @@ export function landingPlace(m, node, up, [x, y], dir, w, h, outside, clear) {
   const { flat, sign } = heading;
   const [half, size] = flat ? [w / 2, h] : [h / 2, w];
   const [tip, level] = pointOf(heading, x, y);
-  const place = (at, more) => ({
-    at,
-    k: 1,
-    edge: null,
-    long: Math.hypot(at[0] - x, at[1] - y),
-    ...more,
-  });
-  const touching = () => place(pointOf(heading, tip - sign * half, level), { long: -half });
+  const place = (px, at, edge = null) => {
+    const long = (px - tip) * sign - half;
+    return { front: pointOf(heading, tip + sign * long, level), long, at, edge };
+  };
+  const touching = () => {
+    const { front, long } = place(tip);
+    return { front, long, at: front, edge: null, stays: true };
+  };
   const behind = (r) => {
-    // a long word takes no longer than a short one to grow out of a thing, or to shrink into it
-    const grows = m.load ? 2 * half + 3 : Math.min(m.grows, 2 * half);
     const px = sideMet(r, heading);
-    const end = px + sign * (grows - half);
     const [from, long] = extentAcross(r, heading);
     const corner = Math.min(OFF_CORNER_PX, long / 2);
-    const at = pointOf(heading, end, clamp(level, from + corner, from + long - corner));
-    const past = (end - tip) * sign;
-    return place(at, { edge: { ...heading, px, r, grows }, ...(past < 0 && { long: past }) });
+    const inside = clamp(level, from + corner, from + long - corner);
+    return place(px, pointOf(heading, px + sign * (half + 1), inside), { ...heading, px, r });
+  };
+  const over = (r) => {
+    const [, long] = extentAlong(r, heading);
+    const px = sideMet(r, heading);
+    const deep = Math.min(long / 2, half + OVER_PX);
+    const [, across] = pointOf(heading, ...middle(r));
+    return place(px, pointOf(heading, px + sign * deep, long / 2 > deep ? level : across));
   };
 
   const [, frame, folded] = rig.film.behind(node);
@@ -126,18 +129,14 @@ export function landingPlace(m, node, up, [x, y], dir, w, h, outside, clear) {
     // on an empty cell it is put down; words it does not cover
     const holder = outerFramedPart(node);
     const isPutDown = m.load || !hasWords(node) || holder === node;
-    return isPutDown ? place(middle(own)) : behind(up.outline(holder));
+    return isPutDown ? over(own) : behind(up.outline(holder));
   }
   if (outside) return touching();
   if (node.def.layout) {
     const hiding = hidingBox(node, up, { ...heading, level, size });
-    if (hiding || node.framed) return behind(hiding ?? own);
-    const [, long] = extentAlong(own, heading);
-    const deep = sign * Math.min(long / 2, half + 34);
-    return place(pointOf(heading, sideMet(own, heading) + deep, level), { k: 0.4 });
+    return hiding || node.framed ? behind(hiding ?? own) : over(own);
   }
-  if (FACELESS.has(node.def.name)) return place(middle(own), { k: 0.3 });
-  return behind(up.outline(node));
+  return FACELESS.has(node.def.name) ? over(own) : behind(up.outline(node));
 }
 
 /** The place at the side of `node` where a message is stopped that is refused, and in `door` where that side is. */
@@ -154,19 +153,21 @@ export function placeAtDoor(node, up, [x, y], dir, w, h) {
   const room = Math.max(0, long / 2 + DOOR_PAST_CORNER_PX - half);
   const middleOfDoor = clamp(level, from + long / 2 - room, from + long / 2 + room);
   const [doorX, doorY] = pointOf(heading, side, middleOfDoor);
+  const at = pointOf(heading, end, level);
   return {
-    at: pointOf(heading, end, level),
-    k: 1,
+    front: at,
+    at,
     edge: null,
     long: (end - tip) * sign,
     door: { flat, half, x: doorX, y: doorY },
   };
 }
 
-/** A cell, a row of a list: it stands in a part, not in a layout. */
+/** A cell, a row of a list: it stands in a part, not in a layout, nor at a place of a drawing. */
 function isPiece(node) {
   const parent = holderAt(node);
-  return !!parent && !parent.def.layout && !parent.def.overlay && parent.def.name !== 'graph';
+  if (!parent || parent.def.layout || parent.def.overlay || parent.def.isSeat) return false;
+  return parent.def.name !== 'graph';
 }
 
 const hasWords = (node) =>

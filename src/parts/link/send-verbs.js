@@ -2,8 +2,18 @@
 
 import { clamp, isOptions, known, LAST, problem, rig } from '../../part/index.js';
 import { nothing, quote } from '../../problems.js';
+import { CONTACT_S } from '../shared/contact.js';
 import { FAIL_S, failureOf } from '../shared/failed-message.js';
-import { LEG_S, letFall, makeMessage, registerTravel, rideLegs } from '../shared/message.js';
+import {
+  isThere,
+  LEG_S,
+  letFall,
+  letIn,
+  letPartIn,
+  makeMessage,
+  registerTravel,
+  rideLegs,
+} from '../shared/message.js';
 import { mostASecond, SIZE_NAMES, sizeOfMarks, withMore, writeTraffic } from './traffic.js';
 
 export const SEND_OPTIONS = {
@@ -80,39 +90,45 @@ function failsOn(link, back, options) {
   const how = failureOf(options, isCut, link.title);
   if (!how) return null;
   const legs = link.ends.length - 1;
-  const lastLeg = back ? 0 : legs - 1;
-  return { how, isCut, back, leg: isCut ? Math.floor((legs - 1) / 2) : lastLeg };
+  const middle = Math.floor((legs - 1) / 2);
+  const cutLeg = back ? legs - 1 - middle : middle;
+  return { how, isCut, leg: isCut ? cutLeg : legs - 1 };
 }
 
-/** Where a message begins and ends, counted in half legs. What gets lost ends within its leg. */
-function stationsOf(legs, back, fails) {
-  const last = 2 * legs - 1;
-  const from = back ? last : 0;
-  if (fails?.how === 'lost') return [from, 2 * fails.leg + (back ? 0.65 : 0.35)];
-  return [from, back ? 0 : last];
-}
+/** Where a message ends, counted in half legs. What gets lost ends within its leg. */
+const stationOfEnd = (legs, fails) => (fails?.how === 'lost' ? 2 * fails.leg + 0.35 : 2 * legs - 1);
 
 function nameOfCargo(m, what, isPart) {
   if (isPart) return what.title;
   return m.text ? `"${m.text}"` : 'a message';
 }
 
-/** A part that was sent over this line and still stands at its end goes in there when the next one sets out, and not at the time it was given. */
-function takeInEarlier(link, t) {
+/** What was sent over this line and still stands at its end does not stay as long as it was given: these messages. */
+function stopWaiting(link, t) {
   const { film } = rig;
   const { members } = link;
   const there = members.target(t);
   const late = members.keys.filter((k) => k.t > t).map((k) => k.t);
-  if (!late.length) return;
+  if (!late.length) return [];
   members.keys = members.keys.filter((k) => k.t <= t);
   film.events = film.events.filter(
     (e) => !(e.kind === 'leave' && there.includes(e.node) && e.t > t),
   );
   film.sounds = film.sounds.filter((s) => !(s.kind === 'leave' && late.includes(s.t)));
-  const now = film.t;
-  film.t = t;
-  link.setKids([]);
-  film.t = now;
+  return there;
+}
+
+/** What becomes of it at the end of its way, from now on. */
+function endOfWay(link, m, isPart) {
+  const { film } = rig;
+  const remove = () => link.unkid(m);
+  // a part stays until the next word can open it
+  const stays = clamp(film.limit - film.t + 0.1, 0.8, 2) + 1.5;
+  if (m.fails) letFall(m, film.t, remove);
+  else if (isPart) {
+    letPartIn(m, film.t + stays, remove);
+    isThere(m, film.t);
+  } else letIn(m, film.t, remove);
 }
 
 function sendAlong(link, what = '', { as, locked, stay, ...ending } = {}, back) {
@@ -132,36 +148,35 @@ function sendAlong(link, what = '', { as, locked, stay, ...ending } = {}, back) 
 
   const { m, isPart } = makeMessage(link, what, { as, locked });
   const begin = Math.max(film.t, link.readyAt);
-  m.legs = (s) => s.ways;
-  m.stops = link.ends;
-  m.sides = [link.now.from, link.now.to];
+  // on its way back it goes over the same legs from the other end
+  const inTurn = (list) => (back ? list.toReversed() : list);
+  m.legs = ({ ways }) => inTurn(ways).map((way) => inTurn(way));
+  m.stops = inTurn(link.ends);
+  m.sides = inTurn([link.now.from, link.now.to]);
   m.fails = failsOn(link, back, ending);
-  takeInEarlier(link, begin);
+  const before = stopWaiting(link, begin);
   link.kid(m);
+  for (const other of before) letPartIn(other, begin, () => link.unkid(other));
   m.ready = begin;
 
   const legs = link.ends.length - 1;
-  const [from, to] = stationsOf(legs, back, m.fails);
+  const to = stationOfEnd(legs, m.fails);
   const turn = { t: begin, back, whole: back && !wasThere && link.passing !== false };
   link.turns ??= [];
   link.turns.push(turn);
-  m.change('go', from, { t: begin, d: 0 });
+  m.change('go', 0, { t: begin, d: 0 });
   registerTravel(
     link,
     m,
     LEG_S,
-    (t, d, one) => rideLegs(m, from, to, t, d, one),
-    Math.ceil(Math.abs(to - from) / 2),
+    (t, d, one) => rideLegs(m, 0, to, t, d, one),
+    Math.ceil(to / 2),
     `${nameOfCargo(m, what, isPart)}, sent`,
   );
-  link.lands = film.t + (m.fails ? FAIL_S : 0);
-  turn.until = link.lands;
-  m.goal = m.fails ? null : { node: goal, stop: back ? 0 : legs, t: film.t };
-  // a part stays until the next word can open it
-  const stays = isPart ? clamp(film.limit - film.t + 0.1, 0.8, 2) + 1.5 : 0;
-  const remove = () => link.unkid(m);
-  if (m.fails) letFall(m, film.t, remove);
-  else film.later(stays, remove);
+  turn.until = film.t + (m.fails ? FAIL_S : 0);
+  link.lands = film.t + (m.fails ? FAIL_S : CONTACT_S);
+  m.goal = m.fails ? null : { node: goal, stop: legs, t: film.t };
+  endOfWay(link, m, isPart);
   film.sound('send', film.t);
   film.sent(link, goal, m);
   return isPart ? (m.kids[0] ?? what) : m;

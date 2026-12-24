@@ -108,11 +108,7 @@ export function startFlights(film, view) {
  * where they go.
  */
 function findLetters(flight, view) {
-  const ask = (node, what, t) => {
-    setClock(t);
-    const { parent } = node.homes.at(-1);
-    return node.def[what]?.call(node, view.pen, view.live(node), parent && view.live(parent));
-  };
+  const ask = (node, what, t) => askAt(view, node, what, t);
   const { from, to, seat, t, d, stays } = flight;
   if (!seat && !from.def.drawnByWhole && !from.def.pointsOnly) return;
   const what = from.def.stroke ? 'stroke' : 'letters';
@@ -121,6 +117,13 @@ function findLetters(flight, view) {
   flight.landed = flight[what] && end && ask(end, what, t + d + stays);
   if (flight.letters)
     for (const words of [flight.letters, flight.landed]) giveOwnColour(words, view.film.tints);
+}
+
+/** What a thing says of its `letters`, or of its `stroke`, at t. */
+export function askAt(view, node, what, t) {
+  setClock(t);
+  const { parent } = node.homes.at(-1);
+  return node.def[what]?.call(node, view.pen, view.live(node), parent && view.live(parent));
 }
 
 /** Words that the film gave a colour have it on their way too. */

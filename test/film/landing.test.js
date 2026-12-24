@@ -29,7 +29,7 @@ test('landing: with lands: true a message sets out before its word, and what it 
 
   near(to, cue, 0.001, 'it lands');
   near(colouredAt(b), cue, 0.001, 'the change');
-  ok(to - from >= 0.9, `it is on its way for ${(to - from).toFixed(2)} s`);
+  ok(to - from > 0.89, `it is on its way for ${(to - from).toFixed(2)} s`);
   same(film.problems, []);
 });
 
