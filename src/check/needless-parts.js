@@ -10,19 +10,33 @@ function wantsToBeShown(node) {
   return isUnusedPiece || (!node.maker && node.whole === node);
 }
 
+function isNeverShown(node) {
+  if (!wantsToBeShown(node) || !lineOf(node.site)) return false;
+  const isHidden = node.seen.first === 0 && !node.seen.keys.some((key) => key.to === 1);
+  return !node.homes.length || isHidden;
+}
+
+/** Of a layout that nobody shows it is told, and not of all that waits in it. */
 export function partsNeverShown(film) {
-  for (const node of film.nodes) {
-    if (!wantsToBeShown(node)) continue;
-    const isHidden = node.seen.first === 0 && !node.seen.keys.some((key) => key.to === 1);
-    if ((node.homes.length && !isHidden) || !lineOf(node.site)) continue;
+  const never = new Set(film.nodes.filter(isNeverShown));
+  const inside = new Set([...never].flatMap((node) => (node.def.layout ? node.kids : [])));
+  for (const node of never) {
+    if (inside.has(node)) continue;
+    const holds = node.def.layout ? node.kids.filter((kid) => never.has(kid)) : [];
+    const names = holds.map((kid) => called(kid, film)).join(', ');
     film.problem(
-      `${called(node, film)} is made and never shown`,
-      node.wantedBy
-        ? `pen.part() draws what is in the picture: give ${called(node.wantedBy, film)} places: { here: [x, y] }, and stand it there with .at('here').put(part)`
-        : 'show it, add it, or delete this line',
+      `${called(node, film)} is made and never shown${names && `, with ${names} in it`}`,
+      fixFor(film, node),
       node.site,
     );
   }
+}
+
+function fixFor(film, { wantedBy, def }) {
+  if (wantedBy)
+    return `pen.part() draws what is in the picture: give ${called(wantedBy, film)} places: { here: [x, y] }, and stand it there with .at('here').put(part)`;
+  if (def.layout) return `show(${def.name}) or add it, and what is in it comes along`;
+  return 'show it, add it, or delete this line';
 }
 
 /** Kind and name of a part around t, where it has a name that is not only a number. */

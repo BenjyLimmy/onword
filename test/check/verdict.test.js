@@ -1,8 +1,10 @@
 // What an author is told of many problems: one item a cause, the worst first.
 import { test } from 'node:test';
-import { twoSentences, verdict } from '../../src/check/index.js';
+import { add, box, link, row, say, show, text } from 'onword';
+import { examine, twoSentences, verdict } from '../../src/check/index.js';
 import { reportProblems } from '../../src/cli/report.js';
 import { same } from '../support/assert.js';
+import { build } from '../support/build.js';
 import { expectText } from '../support/problems.js';
 
 const problemAt = (line, what) => ({ line, what, fix: 'x' });
@@ -147,4 +149,21 @@ test('verdict: where no clause begins, only the word is told at which to begin a
     say: (line) => lines.push(line),
   });
   expectText(lines.join('\n'), /begin a new one at "for"/);
+});
+
+test('verdict: a layout that is never shown is told first, with all that is not in the picture for want of it', () => {
+  const film = build(() => {
+    const [shelf, sum, count] = [box('shelf'), text('sum'), box('count')];
+    row(sum, count);
+    show(shelf);
+    say`One two ${() => sum.mark()}three four five.`;
+    say`One two ${() => add(link(sum, shelf))}three four five.`;
+  });
+  const { problems } = verdict(examine(film));
+
+  same(problems.length, 1);
+  const [{ what, fix, other }] = problems;
+  same(what, 'row is made and never shown, with text "sum", box "count" in it');
+  expectText(fix, /^show\(row\)/);
+  same(other, 2, 'what comes of it');
 });

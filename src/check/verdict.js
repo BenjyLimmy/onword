@@ -157,7 +157,19 @@ function fileProblems({ problems, pictures = [], broken }) {
     last.harm = STOPPED_HARM;
     last.what += ': the film file stopped here, and the rest is checked when this is mended';
   }
+  addResults(all);
   return all;
+}
+
+/** What is not in the picture because it, or what it stands in, is never shown: a result, told with its cause. */
+function addResults(problems) {
+  for (const problem of problems.filter(({ kind }) => kind === 'absent')) {
+    const name = problem.what.match(/(\w+ "[^"]+") is not in (?:the|this) picture/)?.[1];
+    const cause = name && problems.find((p) => p.kind === 'unused' && p.what.includes(name));
+    if (!cause) continue;
+    problem.cause = 'unused';
+    cause.harm = problem.harm + 1;
+  }
 }
 
 /**
@@ -174,7 +186,7 @@ export function verdict(found) {
 
   const groups = new Map();
   const put = (cause, problem) => groups.set(cause, [...(groups.get(cause) ?? []), problem]);
-  for (const problem of own) put(causeOf(problem, large), problem);
+  for (const problem of own) put(problem.cause ?? causeOf(problem, large), problem);
   for (const problem of pace) put(paceCause(problem, problems), problem);
 
   const told = [...own, ...pace].filter(({ kind }) => kind === 'time' || kind === 'fast');
