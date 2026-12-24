@@ -1,8 +1,8 @@
 // The names of parts that a sentence says for the first time.
 import { isNamed, names } from '../film/index.js';
 import { oncePerFilm } from './once.js';
+import { piecesOf } from './pieces.js';
 import { story } from './story.js';
-import { piecesOf } from './travels.js';
 
 const UNNAMED = ['number', 'terminal', 'line', 'code'];
 const SOON_S = 4; // a name counts when its part comes so soon after the sentence

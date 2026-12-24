@@ -4,6 +4,7 @@ import { sentences } from '../film/index.js';
 import { bare } from '../problems.js';
 import { LAST } from '../time/index.js';
 import { followersOf, isPassing, isPointing } from './changes.js';
+import { watchedSpans } from './flows.js';
 import { oncePerFilm } from './once.js';
 import { describe, inOrder } from './story-text.js';
 
@@ -46,7 +47,7 @@ function visibleChanges(film) {
     journeys.some((x) => x.node === e.node && Math.abs(x.t - e.t - e.d) < 0.1);
   return film.events
     .filter((e) => !isPointing(e) && (e.t > 0 || e.d > 0))
-    .filter((e) => e.kind !== 'value' || followersOf(film, e).length)
+    .filter((e) => !(e.value ?? e.flow?.value) || followersOf(film, e).length)
     .map((e) => ({ ...e, sent: isSent(e) }));
 }
 
@@ -70,9 +71,11 @@ function rowOf(film, rows, { t, cue }) {
 }
 
 /** [from, to] of every stretch in which something changes or moves. What sets out before its word counts as long as if it had begun there: the limits were found so. */
-function busySpans(events) {
+function busySpans(film, events) {
   const spans = events
+    .filter((e) => e.kind !== 'flow')
     .map(({ t, d, cue }) => [t, t + (d + (cue?.ahead && t < cue.t ? cue.ahead : 0))])
+    .concat(watchedSpans(film))
     .sort((a, b) => a[0] - b[0]);
   const list = [];
   for (const [from, to] of spans) {
@@ -179,7 +182,7 @@ export const story = oncePerFilm((film) => {
   const rows = sentenceRows(film);
   const events = visibleChanges(film);
   for (const e of events) rowOf(film, rows, e)?.events.push(e);
-  const busy = busySpans(events);
+  const busy = busySpans(film, events);
   for (const row of rows) tellRow(film, row, busy);
   return Object.assign(rows, { busy, still: stillStretches(film, rows, busy) });
 });

@@ -6,7 +6,7 @@ export const isPointing = (e) => e.kind === 'mark' || e.kind === 'focus';
 
 /** Something is on its way, and afterwards the picture is what it was. */
 export function isPassing({ kind, node, sent }) {
-  if (kind === 'camera') return true;
+  if (kind === 'camera' || kind === 'flow') return true;
   if (!node) return false;
   if (isCarried(node)) return true;
   return (
@@ -15,11 +15,9 @@ export function isPassing({ kind, node, sent }) {
 }
 
 /** The parts on the stage that follow a value while it moves in this event. */
-export function followersOf(film, { t, d }) {
-  const follows = (node) =>
-    node.changes?.some(([from, to]) => from === t && Math.abs(to - t - d) < 1e-6) &&
-    node.names.some((name) => node.tracks[name].live);
+export function followersOf(film, { t, d, value, flow }) {
   return film.nodes.filter(
-    (node) => follows(node) && film.at(t + d / 2, () => film.presence(node)) > 0.3,
+    (node) =>
+      node.follows.has(value ?? flow.value) && film.at(t + d / 2, () => film.presence(node)) > 0.3,
   );
 }

@@ -1,6 +1,7 @@
 // What is wrong with the storyboard: a picture that stands still, and a sentence about one thing while another is pointed at.
 import { bare } from '../problems.js';
 import { commonOf } from './drawn-items.js';
+import { goingOnIn } from './flows.js';
 import { repairIdea } from './repair-ideas.js';
 import {
   bareWord,
@@ -15,7 +16,7 @@ import {
 import { aimOf, story } from './story.js';
 import { hadPlaceIn, isInside } from './where.js';
 
-function reportStill(film, { speech, limit, rows, words, from }) {
+function reportStill(film, { speech, limit, rows, words, from, to }) {
   const isEmpty = (row) => !row.lasting.length && !row.moving.length;
   const row = rows.findLast(isEmpty) ?? rows.at(-1);
   const first = words[0] ?? rows[0].words[0];
@@ -24,8 +25,12 @@ function reportStill(film, { speech, limit, rows, words, from }) {
   const [{ n }, { n: end }] = [rows[0], rows.at(-1)];
   const where = rows.length > 1 ? `sentences ${n} to ${end}` : `sentence ${n}`;
   const points = rows.some((r) => r.pointers.length) ? '; a mark or a focus only points' : '';
+  const flowing = goingOnIn(film, from, to).map((node) => bare(node, film, from));
+  const what = flowing.length
+    ? `nothing changes but what goes on by itself in ${flowing.slice(0, 2).join(' and ')},`
+    : 'the picture stands still';
   film.problem(
-    `the picture stands still for ${speech.toFixed(1)} s of speech, from "${bareWord(first)}" to "${bareWord(last)}" (${where}); ${limit} s is the most${points}`,
+    `${what} for ${speech.toFixed(1)} s of speech, from "${bareWord(first)}" to "${bareWord(last)}" (${where}); ${limit} s is the most${points}`,
     repairIdea(film, later.length ? later : words, first.start),
     row.line.line,
     `still ${n}`,

@@ -157,7 +157,14 @@ function addWords(film, list) {
  */
 export const steps = oncePerFilm((film) => {
   const list = eventSteps(film);
-  addMoves(list, travels(film));
+  const all = travels(film);
+  addMoves(
+    list,
+    Object.assign(
+      all.filter((way) => !way.flow),
+      { many: all.many },
+    ),
+  );
   addResults(list);
   addPauses(film, list);
   addWords(film, list);

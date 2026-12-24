@@ -79,6 +79,9 @@ function isAbout(node, focus) {
   );
 }
 
+/** Where the rule of a curve is read once, to see which values it reads. */
+const PROBE_X = 1;
+
 /** How far a thing is changing with a value now, or what it stands in. */
 function changing(node) {
   let most = 0;
@@ -91,14 +94,52 @@ function changing(node) {
   return smooth(most);
 }
 
+/**
+ * The values that a part depends on: in its props, in the rule of a curve, in its own drawing.
+ * `clock`: whether its drawing reads the time.
+ */
+function followed(film, node) {
+  const values = new Set();
+  let clocked = false;
+  clock.watch = values;
+  try {
+    const s = node.read();
+    for (const name of node.names) if (node.kinds[name] === 'shape') s[name]?.(PROBE_X);
+    if (node.def.name === 'custom') {
+      const pen = film.pen();
+      pen.start();
+      const { t } = s;
+      const timed = Object.defineProperty({ ...s }, 't', {
+        get() {
+          clocked = true;
+          return t;
+        },
+      });
+      node.def.draw.call(node, pen, timed);
+    }
+  } catch {
+    // told when it is drawn
+  }
+  clock.watch = null;
+  return { values, clocked };
+}
+
+/**
+ * Writes down for each part which values it follows, when it changes with them, and what goes on
+ * in it by itself.
+ */
 export function noteChanges(film) {
+  for (const flow of film.flows) flow.until = Math.min(flow.until, film.duration);
+  setClock(film.duration, true);
   for (const node of film.nodes) {
-    if (!node.names.some((name) => node.tracks[name].live)) continue;
-    clock.watch = new Set();
-    setClock(film.duration, true);
-    node.read();
-    if (clock.watch.size) node.changes ??= [];
-    for (const value of clock.watch) node.changes.push(...value.changes);
-    clock.watch = null;
+    const { values, clocked } = followed(film, node);
+    node.follows = values;
+    node.flows = film.flows.filter(
+      ({ value, node: on, rate }) => rate && (on === node || values.has(value)),
+    );
+    if (clocked) node.flows.push({ node, clock: true, t: 0, until: film.duration, cue: null });
+    if (!values.size) continue;
+    node.changes ??= [];
+    for (const value of values) node.changes.push(...value.changes);
   }
 }

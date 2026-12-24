@@ -82,6 +82,23 @@ const valueRuns = (film, e) =>
     return { verb, rank: 3, name: film.at(e.t, () => bare(node, film)), kind, t: e.t };
   });
 
+/** What goes on from now on, faster or slower than before, or no more. */
+function flowText(film, { t, flow }) {
+  const { node, value, rate, served } = flow;
+  const isSame = (other) => other.node === node && other.value === value;
+  const before = film.flows.slice(0, film.flows.indexOf(flow)).findLast(isSame);
+  const told = (part, verb) => {
+    return { verb, rank: 3, name: bare(part, film, t), kind: part.def.name, t };
+  };
+  if (value) {
+    const how = Math.abs(rate) > Math.abs(before?.rate ?? 0) ? 'goes on faster' : 'goes on slower';
+    const goes = before?.rate ? how : 'goes on by itself';
+    return followersOf(film, { t, d: 0, value }).map((part) => told(part, rate ? goes : 'stops'));
+  }
+  const taken = served === undefined || served === null ? '' : `, ${served} are taken`;
+  return [told(node, rate ? `has traffic, ${rate} a second${taken}` : 'gets no more traffic')];
+}
+
 const VERBS = { enter: ['appears', 1], leave: ['leaves', 1], move: ['moves', 4] };
 
 const nameless = (verb, rank, t) => ({ verb, rank, name: '', kind: '', t });
@@ -121,6 +138,7 @@ function changesIn(film, e, { events, show, changed }) {
     return kind === 'arrange' ? [] : [{ verb: 'prints', rank: 3, name, kind: 'terminal', t }];
   }
   if (kind === 'value') return valueRuns(film, e);
+  if (kind === 'flow') return flowText(film, e);
   if (kind === 'camera') return [nameless('the camera moves', 5, t)];
   if (kind === 'journey' && node?.def.overlay) return [sentMessage(film, e)];
   if (isCarried(node)) return [];

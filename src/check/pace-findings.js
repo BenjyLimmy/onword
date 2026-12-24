@@ -8,7 +8,7 @@ import { longSilences, silenceText } from './silence.js';
 import { sentenceFindings, stepFindings } from './step-findings.js';
 import { steps } from './steps.js';
 import { story } from './story.js';
-import { isTooFast, travels } from './travels.js';
+import { FASTEST, isTooFast, travels } from './travels.js';
 import { inPixels, inSeconds, startOf, travellerOf } from './wording.js';
 
 /** How much each kind hurts who watches: what cannot be followed or taken in comes first. */
@@ -51,6 +51,16 @@ const silenceFindings = ({ film, all, silences, told }) =>
       at: gap.main ? [gap.main] : [],
     }));
 
+/** What makes a way slow enough. */
+function slowerWay(way) {
+  if (way.flow) return 'let it flow at a lower rate, or let one mark stand for several';
+  const least = Math.ceil((way.d * way.peak * 10) / FASTEST[way.words ? 'words' : 'plain']) / 10;
+  const isDriven = way.node.def.name === 'custom' || way.node.follows.size > 0;
+  return isDriven
+    ? `give it ${least} s: .to(..., { d: ${least} }), and put the next change at a later word; or let it go less far`
+    : 'let the two stand near each other, or let it go out here and come in there';
+}
+
 /** The fastest way of each thing in each line that is too fast to follow. */
 function fastFindings({ film, all }) {
   const fastest = new Map();
@@ -61,13 +71,10 @@ function fastFindings({ film, all }) {
   }
   return [...fastest.values()].map(({ step, way }) => ({
     kind: 'fast',
-    line: step?.line ?? lineOf(way.node.site),
+    line: step?.line ?? way.flow?.cue?.source ?? lineOf(way.node.site),
     t: way.t,
-    text: `${travellerOf(film, way)} goes ${inPixels(way.far)} px in ${inSeconds(way.d)}, ${inPixels(way.peak)} px a second at its fastest: nobody can follow that`,
-    fix:
-      way.node.def.name === 'custom'
-        ? 'move it with .to(), which takes the time that the way needs, or let it go less far; .run() has to be there when the sentence ends'
-        : 'let the two stand near each other, or let it go out here and come in there',
+    text: `${travellerOf(film, way)} goes ${way.flow ? '' : `${inPixels(way.far)} px in ${inSeconds(way.d)}, `}${inPixels(way.peak)} px a second${way.flow ? '' : ' at its fastest'}: nobody can follow that`,
+    fix: slowerWay(way),
     much: Math.min(9, way.peak / 1000),
     at: step ? [step] : [],
   }));
