@@ -217,7 +217,7 @@ export function reportPace({ pace, small = [] }, say = console.log) {
         start: step.start,
         moves: step.moves || '-',
         leads: step.leads,
-        stands: `${step.short ? '! ' : ''}${step.stands.toFixed(1)}`,
+        stands: `${step.short ? '! ' : ''}${step.stands?.toFixed(1) ?? ''}`,
         more: more.filter(Boolean).join('; '),
       }),
     );

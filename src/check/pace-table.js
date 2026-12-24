@@ -1,5 +1,5 @@
 // The table of the steps that `check` prints.
-import { short } from '../problems.js';
+import { bare, short } from '../problems.js';
 import { findings } from './pace-findings.js';
 import { steps } from './steps.js';
 import { isTooFast } from './travels.js';
@@ -27,8 +27,39 @@ function movesOf(film, { ways, picture }) {
   return texts.join('; ') || (picture ? 'new picture' : '');
 }
 
-/** A row for each step, as text. short: whether the pace findings are about it. */
+/** Whether a rate stood on a link before this one began. */
+const goesOnFrom = (film, flow) =>
+  film.flows.some((other) => other.node === flow.node && other.until === flow.t && other.rate > 0);
+
+/** What a flow on a link begins, changes or ends. Nobody waits for it, so it is no step and nothing stands. */
+function flowRow(film, flow) {
+  const { t, rate, cue, node, until } = flow;
+  const [from, to] = [node.ends[0], node.ends.at(-1)].map((end) => bare(end, film, t));
+  const isEnd = !rate;
+  const verb = goesOnFrom(film, flow) ? 'goes on' : 'begins';
+  return {
+    line: cue?.source ?? 0,
+    t,
+    start: startOf({ word: cue?.word ?? null }),
+    picture: false,
+    moves: isEnd
+      ? ''
+      : `${rate} a second${until < film.duration ? ` until ${until.toFixed(1)} s` : ''}`,
+    leads: short(`the flow from ${from} to ${to} ${isEnd ? 'ends' : verb}`, 60),
+    stands: null,
+    short: false,
+    atOnce: 0,
+    names: [],
+  };
+}
+
+/** A row for each step, and for each change of a flow, as text. short: whether the pace findings are about it. */
 export function table(film) {
+  const flows = film.flows.filter(({ node, t }) => node?.ends && t > 0);
+  return [...stepRows(film), ...flows.map((flow) => flowRow(film, flow))].sort((a, b) => a.t - b.t);
+}
+
+function stepRows(film) {
   const wrong = new Set(findings(film).flatMap((finding) => finding.at));
   return steps(film).map((step) => ({
     line: step.line,

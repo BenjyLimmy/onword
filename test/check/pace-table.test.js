@@ -33,3 +33,26 @@ test('pace: the table has a row for every step', () => {
   expectText(firstStep, /"one" \d+ px in/);
   expectText(firstStep, /"b" turns good/);
 });
+
+test('pace: a flow has a row where it begins, changes and ends, and nothing stands after it', () => {
+  const film = build(() => {
+    const [a, b] = [box('a'), box('b')];
+    const line = link(a, b);
+    show(row(a, b), line);
+    say`Now ${() => line.flow(2)}it goes over there. And ${() => line.flow(4)}more of it comes now.`;
+    say`Then ${() => line.flow(0)}it is over and done.`;
+  });
+  const pace = table(film);
+  const printed = [];
+  reportPace({ pace }, (line) => printed.push(line));
+
+  same(
+    pace.map(({ start, leads, stands }) => [start, leads, stands]),
+    [
+      ['"it"', 'the flow from "a" to "b" begins', null],
+      ['"more"', 'the flow from "a" to "b" goes on', null],
+      ['"it"', 'the flow from "a" to "b" ends', null],
+    ],
+  );
+  expectText(printed[2], /2 a second until \d+\.\d s .* begins$/);
+});
