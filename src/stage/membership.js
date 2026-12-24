@@ -31,9 +31,7 @@ export const membership = {
       changeInSight(this, box, { list, added, gone, t, options });
       return;
     }
-    box.members.key(t, 0, list);
-    box.touched.push(t);
-    for (const x of added) if (x.maker === box && !x.homes.length) giveHome(x, box, 0);
+    changeOutOfSight(box, { list, added, gone, t });
   },
 
   /** A message goes on to a piece that takes over its words: the moment at which it is there. */
@@ -101,6 +99,15 @@ function timeOfChange(film, box, added, gone) {
   const goOn = new Set(tree(added));
   const leaving = tree(gone).filter((n) => !goOn.has(n));
   return Math.max(film.t - film.early(film.cue, leaving), box.readyAt);
+}
+
+/** The box is not in the picture now; when it comes again, it holds these and no others. */
+function changeOutOfSight(box, { list, added, gone, t }) {
+  box.members.key(t, 0, list);
+  box.touched.push(t);
+  for (const x of added) if (x.maker === box && !x.homes.length) giveHome(x, box, 0);
+  // or it would come back with the box, in the place of what stands there now
+  for (const x of gone) if (x.home?.parent === box) x.seen.key(t, 0, 0);
 }
 
 function changeInSight(film, box, { list, added, gone, t, options }) {
