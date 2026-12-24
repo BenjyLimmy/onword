@@ -132,7 +132,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 ## Time
 
 - `` say`...` `` is the narrator, `` ask`...` `` the learner. A function inside runs at the word after it, one at the end when the line ends, and code between two lines in the gap. Make every part inside the function given to `film()`.
-- **Leave words after a change**: `.to()` lasts as long as the words up to the next one, 0.6 to 2.4 s. `{ d: 3 }` sets the seconds. `.run(x)` of a value goes at an even pace and is there when the sentence ends.
+- **Leave words after a change**: `.to()` lasts as long as the words up to the next one, 0.6 to 2.4 s. `{ d: 3 }` sets the seconds. `.run(x)` of a value goes at an even pace and is there when the sentence ends, or after `{ d: 6 }`.
 - **`.flow(rate)` goes on by itself**, so much a second, through every rest, and nothing waits for it; `.flow(0)` holds it. Use it when the running is the point: traffic, a wave, a wheel, time. Begin it before it matters and end it when the passage is over. A flow has no fixed place at a word, so what must happen at a word gets a `value()` of its own.
 - Changes in one function begin together. After something that travels (`send`, `reply`, `show`, `type`, `walk`) the next one waits until it has arrived. `{ lands: true }` lets it set out earlier and arrive on its word.
 - The rests come by themselves. `pause()` adds 1 s. `` say.quick`...` `` leaves out the second after a step, for a quick series.
@@ -143,7 +143,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 `custom({ w, h, name, state, places, draw(pen, s, { ease, mix }) })`, as in the second film. `onword parts custom` shows the pen, the sizes and the colours.
 
 - **1920 x 1080 is the whole screen.** Shapes may run off it, words stay inside. Smaller, it stands in a layout like any part, at full size up to 1728 x 888.
-- **`state` is what moves**: numbers, with `scene.to({ open: 1 })`, or a `value()` that other parts follow too. Both start and end softly already; `ease(s.open, 0.5, 1)` is for what comes in a part of the way. `s.t` is the second of the film, for what sways or twinkles.
+- **`state` is what moves**: numbers, with `scene.to({ open: 1 })`, or a `value()` that other parts follow too. Both start and end softly already; `{ d: 3, even: true }` goes at one pace, for a fall or equal steps, and `ease(s.open, 0.5, 1)` is for what comes in a part of the way. `s.t` is the second of the film, for what sways or twinkles.
 - **Draw one thing in a small function and call it many times**, with `pen.group({ x, y, scale, rotate }, fn)`. `rotate` is in degrees; a text has its middle at x, y. Spread a crowd by a rule of its number `i`, not by `Math.random()`: the film is built several times and must come out the same.
 - **Real parts stand in it**: `scene.at('door').put(web)`. A place may be a function of the state, `door: (s) => [x, y]`, and what stands there goes along. They keep their verbs, links and messages. `s.of(web)` tells where a part is, `pen.part(web)` draws it turned or large.
 - **The camera moves when distance is the sentence**: `zoom(scene.at('window'), { d: 3 })`, and `zoom()` back the same way. `keep: map` leaves a part where it is on the screen. To make a thing larger or to make room, change the layout.

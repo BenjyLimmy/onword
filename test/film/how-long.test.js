@@ -121,6 +121,57 @@ test('how long: { d } sets the seconds, for a value, a state of a drawing and a 
   for (const make of Object.values(KINDS)) same(lasting(make, { d: 1.5 })[0], 1.5);
 });
 
+test('how long: at an even pace it has gone half of the way after half of the seconds, a run and a state of a drawing alike', () => {
+  const GOES = {
+    'a run': () => {
+      const much = value(0);
+      return [bar(() => much.now), () => much.run(8, { d: 4 })];
+    },
+    'a state of a drawing': () => {
+      const drawing = bar(0);
+      return [drawing, () => drawing.to({ much: 8 }, { d: 4, even: true })];
+    },
+  };
+  for (const [name, make] of Object.entries(GOES)) {
+    let drawing;
+    const film = build(() => {
+      const [thing, go] = make();
+      drawing = thing;
+      show(drawing);
+      say`One ${go}two three.`;
+    });
+    same(film.problems, []);
+    const [{ t }] = film.cues;
+    const muchAt = (s) => round(film.at(t + s, () => drawing.read().much));
+    same([0, 1, 2, 3, 4, 5].map(muchAt), [0, 2, 4, 6, 8, 8], name);
+  }
+});
+
+test('how long: an option that a value does not know is told, and never dropped', () => {
+  const told = (change) =>
+    build(() => {
+      const much = value(1);
+      show(bar(() => much.now));
+      say`One ${() => change(much)}two three.`;
+    }).problems.map(({ what }) => what);
+  same(
+    told((much) => much.run(5, { seconds: 2 })),
+    ['value().run() has no option "seconds"'],
+  );
+  same(
+    told((much) => much.to(5, { even: true })),
+    ['value().to() has no option "even"'],
+  );
+  same(
+    told((much) => much.flow(1, { from: 2 })),
+    ['value().flow() has no option "from"'],
+  );
+  same(
+    told((much) => much.set(5, { d: 2 })),
+    ['value().set() has no option "d"'],
+  );
+});
+
 test('how long: a state that is itself called d is a state', () => {
   let drawing;
   const film = build(() => {

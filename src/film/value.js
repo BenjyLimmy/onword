@@ -1,6 +1,6 @@
 // A quantity that several things may depend on: value(12).
 
-import { madeOutsideFilm, rig } from '../part/index.js';
+import { known, madeOutsideFilm, rig } from '../part/index.js';
 import { quote, site } from '../problems.js';
 import { clock, LAST, linear, Track } from '../time/index.js';
 
@@ -24,16 +24,21 @@ export class Value {
     if (clock.t === Infinity && this.flowing && rig.film) return this.track.at(rig.film.t);
     return this.track.read();
   }
-  set(v) {
+  set(v, options) {
+    known(options, [], 'value().set()');
     return this.move(v, () => 0);
   }
   /** Goes there while the words about it are said, or in `d` seconds. */
-  to(v, { d } = {}) {
+  to(v, options) {
+    const { d } = known(options, ['d'], 'value().to()');
     checkSeconds(d, `.to(${v}`, 14);
     return this.move(v, (film) => (d >= 0 ? d : film.wayOfValue(this)));
   }
-  /** Goes there at a constant rate until the sentence ends. */
-  run(v) {
+  /** Goes there at a constant rate until the sentence ends, or in `d` seconds. */
+  run(v, options) {
+    const { d: given } = known(options, ['d'], 'value().run()');
+    checkSeconds(given, `.run(${v}`, 14);
+    if (given >= 0) return this.move(v, () => given, linear);
     const { film } = rig;
     const d = film && !film.still ? Math.max(film.sentenceEnd - film.t, LAST.shortest) : 0;
     if (d) film.runs.push({ value: this, to: v, t: film.t, end: film.t + d, site: site() });
@@ -43,7 +48,8 @@ export class Value {
    * Goes on at so much a second, through every rest, until it gets another rate or goes somewhere.
    * The narration does not wait for it. It gets to its rate softly, in `d` seconds; 0 holds it.
    */
-  flow(rate, { d = TURN_S } = {}) {
+  flow(rate, options) {
+    const { d = TURN_S } = known(options, ['d'], 'value().flow()');
     const { film } = rig;
     checkSeconds(d, `.flow(${rate}`, 200);
     if (!Number.isFinite(rate)) {

@@ -1,7 +1,7 @@
 // The part `custom`: a drawing of the film's own, for the one picture no part can show.
 import { oneAfterTheOther, STAGE } from '../../draw/index.js';
 import { FRAME as FITS } from '../../layout/index.js';
-import { clamp, known, LAST, part, problem, rig } from '../../part/index.js';
+import { clamp, known, LAST, linear, part, problem, rig } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { NAME } from '../../project.js';
 import { drawPicture, givesWidth, INNER, TOOLS } from './author-pen.js';
@@ -53,7 +53,7 @@ function mended({ w, h, draw }) {
   return { w: w > 0 ? w : 300, h: h > 0 ? h : 200, draw() {} };
 }
 
-const TO_TAKES = ['d', 'sound'];
+const TO_TAKES = ['d', 'even', 'sound'];
 
 /**
  * The states that .to() was given, and the options behind them. What is called like an option and is
@@ -67,8 +67,8 @@ function stepsAndOptions(pic, given) {
     names.some((name) => TO_TAKES.includes(name)) &&
     !names.some((name) => pic.tracks[name]);
   if (!isOptions) return { steps };
-  const { d, sound } = known(steps.pop(), TO_TAKES, `${pic.title}.to()`);
-  return { steps, seconds: d, sound: knownSound(sound) };
+  const { d, even, sound } = known(steps.pop(), TO_TAKES, `${pic.title}.to()`);
+  return { steps, seconds: d, ease: even ? linear : undefined, sound: knownSound(sound) };
 }
 
 const isWholePicture = ({ w, h }) => w >= STAGE.w && h >= STAGE.h;
@@ -126,10 +126,10 @@ const makePart = (picture, { name, states, places, ends }) =>
     },
     objects: { to: Infinity }, // states
     verbs: {
-      /** One state, or several one after the other, while the words about them are said or in `d` seconds; each with this `sound`. */
+      /** One state, or several one after the other, while the words about them are said or in `d` seconds; at an `even` pace, and heard with this `sound`. */
       to(...given) {
         const { film } = rig;
-        const { steps, seconds, sound } = stepsAndOptions(this, given);
+        const { steps, seconds, ease, sound } = stepsAndOptions(this, given);
         if (!film?.onStage(this) || film.still) {
           for (const next of steps) this.set(next);
           return this;
@@ -141,7 +141,7 @@ const makePart = (picture, { name, states, places, ends }) =>
         steps.forEach((next, i) => {
           for (const [key, value] of Object.entries(next)) {
             if (states[key]) {
-              this.change(key, value, { t: t + i * each, d: each });
+              this.change(key, value, { t: t + i * each, d: each, ease });
               const last = this.tracks[key].keys.at(-1);
               if (last && seconds === undefined) last.isAsLongAsWords = true;
             } else {
@@ -172,7 +172,7 @@ function knownEnds(ends, states) {
 
 const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
 w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. What is drawn may run off the screen, its words may not.
-state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is, .to({ angle: 2 }, { d: 3 }) in 3 s; a value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
+state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is, .to({ angle: 2 }, { d: 3 }) in 3 s. It starts and ends softly, so put no ease() on it again; .to({ angle: 2 }, { d: 3, even: true }) goes at one pace all the way, for a fall, a clock, equal steps. A value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
 A drawing is silent until you say so: .to({ fall: 1 }, { sound: 'arrive' }) is heard when the movement ends. The sounds: ${SOUNDS.join(', ')}; leave and send are heard when it begins, write as long as it goes on.
 ends: { on: 0 }: there it is over, as with .out(): what was just sent strikes it, traffic to it stops.
 s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.

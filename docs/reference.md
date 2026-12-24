@@ -460,7 +460,7 @@ Give it for any number, place or fill: `number(k)`, `cells(9).fill(k)`, `ax.dot(
 
 `.to(v)`   goes there, starting and ending softly. It lasts as long as the words up to the next change, 0.6 to 2.4 s, and is over in time for that one; `.to(v, { d: 4 })` takes 4 s.
 
-`.run(v)`  goes there at an even pace and is there when the sentence ends: for time that passes, a dot along a line.
+`.run(v)`  goes there at an even pace and is there when the sentence ends: for time that passes, a dot along a line; `.run(v, { d: 6 })` takes 6 s.
 
 `.flow(rate)`  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. `.flow(rate / 2)` makes it slower from that word on, softly; `.flow(0)` holds it, and `.to()` or `.run()` ends it. No word waits for it.
 
@@ -745,7 +745,7 @@ say`And one ${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.`;
 
 w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(road, web)` puts web on the road. What is drawn may run off the screen, its words may not.
 
-state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is, `.to({ angle: 2 }, { d: 3 })` in 3 s; a `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
+state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is, `.to({ angle: 2 }, { d: 3 })` in 3 s. It starts and ends softly, so put no `ease()` on it again; `.to({ angle: 2 }, { d: 3, even: true })` goes at one pace all the way, for a fall, a clock, equal steps. A `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
 
 A drawing is silent until you say so: `.to({ fall: 1 }, { sound: 'arrive' })` is heard when the movement ends. The sounds: arrive, leave, send, ok, no, write, count, tick; leave and send are heard when it begins, write as long as it goes on.
 
