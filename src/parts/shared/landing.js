@@ -1,0 +1,147 @@
+// Where a message ends at a thing: behind its side, on it, or at a piece inside a frame.
+
+import { clamp, holderAt, rig, standsIn } from '../../part/index.js';
+import { clock } from '../../time/index.js';
+import { titleBox } from './frame-titles.js';
+import { outerFramedPart } from './homes.js';
+import {
+  extentAcross,
+  extentAlong,
+  firstMet,
+  hasFace,
+  hidingBox,
+  isOpenFrame,
+  sideMet,
+  thingsIn,
+} from './things-in-frame.js';
+import { grown, lengthOf, middle, pointAt } from './way-geometry.js';
+import { boxesPassed, overlapArea } from './way-words.js';
+
+/** Things without a face that could hide what goes into them. */
+const FACELESS = new Set(['text', 'number', 'formula', 'icon', 'custom', 'brace']);
+/** From the corner of a thing to where a message goes in. */
+const OFF_CORNER_PX = 26;
+
+/** `flat`: it goes to the side; `sign`: 1 to the right or down. */
+function headingOf([dx, dy]) {
+  const flat = Math.abs(dx) >= Math.abs(dy);
+  return { flat, sign: Math.sign(flat ? dx : dy) || 1 };
+}
+
+/** A point `along` the way of the message and `across` it. */
+const pointOf = ({ flat }, along, across) => (flat ? [along, across] : [across, along]);
+
+/**
+ * The way inside a frame from the line to the piece in it that changes next: `cut` px before the tip it leaves the line, goes on to the front of that piece, and in behind it.
+ * Nothing when the line leads there anyway, or when something stands between.
+ */
+export function pathToAim(m, node, up, way, turned, dir, w, h) {
+  const { aim } = m;
+  if (!aim || !isOpenFrame(node) || rig.film.presence(aim) < 0.4) return null;
+  const heading = headingOf(dir);
+  const { sign } = heading;
+  const [half, size] = heading.flat ? [w / 2, h] : [h / 2, w];
+  const r = up.of(aim);
+  const all = lengthOf(way);
+  const [tip, tipLevel] = pointOf(heading, ...(turned ? way[0] : way.at(-1)));
+  if (firstMet(node, up, { ...heading, level: tipLevel, size })?.[0] === aim) return null;
+
+  const [from, long] = extentAcross(r, heading);
+  const hides = hasFace(aim) && long >= size;
+  const px = sideMet(r, heading);
+  const level = hides ? clamp(tipLevel, from + size / 2, from + long - size / 2) : from + long / 2;
+  const front = px - sign * (half + (hides ? 0 : 10));
+  const cut = Math.max(0, (tip - front) * sign) + Math.abs(tipLevel - level) * 0.6;
+  if (cut > all * 0.6) return null;
+  const leaves = pointAt(way, turned ? cut : all - cut).slice(0, 2);
+  const frontPoint = pointOf(heading, front, level);
+  if (isInTheWay(node, up, aim, [leaves, frontPoint], { x: 0, y: 0, w, h })) return null;
+
+  const grows = Math.min(m.grows, 2 * half);
+  const path = [leaves];
+  if (!hides || grows > half) path.push(frontPoint);
+  if (hides) path.push(pointOf(heading, px + sign * (grows - half), level));
+  return {
+    at: path.at(-1),
+    k: 1,
+    path,
+    cut,
+    long: lengthOf(path),
+    edge: hides ? { ...heading, px, r, grows } : null,
+  };
+}
+
+/** Whether a message on this path inside a frame would pass over its title or another thing in it. */
+function isInTheWay(node, up, aim, path, box) {
+  const others = thingsIn(node)
+    .filter((thing) => thing !== aim && !standsIn(thing, aim))
+    .map(up.of);
+  if (node.framed) others.push(titleBox(rig.film.pen(), node, up.of(node)));
+  return boxesPassed(path, box).some((b) =>
+    others.some((other) => overlapArea(grown(b, -4), other) > 0),
+  );
+}
+
+/**
+ * The place at `node` where a message ends that comes from the tip of its way, `dir` pointing in. `edge`: the side of the thing into which it shrinks;
+ * `k`: how small it is there, where it goes on into a thing without a side; `long`: how far that is from the tip.
+ * On a piece (a cell, a row of a list) it lands on the very piece. In a frame it goes on to the thing that stands there, if that is as large as the message.
+ * `outside`: it stays before the thing; `clear`: it stays before a piece.
+ */
+export function landingPlace(m, node, up, [x, y], dir, w, h, outside, clear) {
+  const heading = headingOf(dir);
+  const { flat, sign } = heading;
+  const [half, size] = flat ? [w / 2, h] : [h / 2, w];
+  const [tip, level] = pointOf(heading, x, y);
+  const place = (at, more) => ({
+    at,
+    k: 1,
+    edge: null,
+    long: Math.hypot(at[0] - x, at[1] - y),
+    ...more,
+  });
+  const touching = () => place(pointOf(heading, tip - sign * half, level), { long: -half });
+  const behind = (r) => {
+    // a long word takes no longer than a short one to grow out of a thing, or to shrink into it
+    const grows = m.load ? 2 * half + 3 : Math.min(m.grows, 2 * half);
+    const px = sideMet(r, heading);
+    const end = px + sign * (grows - half);
+    const [from, long] = extentAcross(r, heading);
+    const corner = Math.min(OFF_CORNER_PX, long / 2);
+    const at = pointOf(heading, end, clamp(level, from + corner, from + long - corner));
+    const past = (end - tip) * sign;
+    return place(at, { edge: { ...heading, px, r, grows }, ...(past < 0 && { long: past }) });
+  };
+
+  const [, frame, folded] = rig.film.behind(node);
+  if (frame && folded > 0.5) return outside ? touching() : behind(up.outline(frame));
+  const own = up.of(node);
+  if (isPiece(node)) {
+    if (clear || (m.handed && outside)) return touching();
+    // on an empty cell it is put down; words it does not cover
+    const holder = outerFramedPart(node);
+    const isPutDown = m.load || !hasWords(node) || holder === node;
+    return isPutDown ? place(middle(own)) : behind(up.outline(holder));
+  }
+  if (outside) return touching();
+  if (node.def.layout) {
+    const hiding = hidingBox(node, up, { ...heading, level, size });
+    if (hiding || node.framed) return behind(hiding ?? own);
+    const [, long] = extentAlong(own, heading);
+    const deep = sign * Math.min(long / 2, half + 34);
+    return place(pointOf(heading, sideMet(own, heading) + deep, level), { k: 0.4 });
+  }
+  if (FACELESS.has(node.def.name)) return place(middle(own), { k: 0.3 });
+  return behind(up.outline(node));
+}
+
+/** A cell, a row of a list: it stands in a part, not in a layout. */
+function isPiece(node) {
+  const parent = holderAt(node);
+  return !!parent && !parent.def.layout && !parent.def.overlay && parent.def.name !== 'graph';
+}
+
+const hasWords = (node) =>
+  (node.text && node.text !== '...') ||
+  node.members.target(clock.t).some(hasWords) ||
+  !!node.nodes?.some(hasWords);
