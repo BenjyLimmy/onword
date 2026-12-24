@@ -342,3 +342,41 @@ test('zoom: a real part that a kept drawing draws stays as large as it is, like 
       .find((item) => item.text === 'web').size;
   near(sizeAt(film.duration - 0.1), sizeAt(0.1), 0.01);
 });
+
+test('zoom: a call that moves nothing, or keeps nothing, is told', () => {
+  const toldOf = (run) =>
+    problemsOf(
+      build(() => {
+        const web = box('web');
+        const road = custom({
+          w: 1920,
+          h: 1080,
+          name: 'the road',
+          draw: (pen) => pen.rect(0, 0, 1920, 1080, { fill: 'sunk' }),
+        });
+        show(road, web);
+        say`One ${() => run({ web, road })}two three four five six seven.`;
+        say`And so it goes on for a while, as long as it has to.`;
+      }),
+    );
+  expectAmong(
+    toldOf(({ road }) => zoom(road)),
+    /zoom\(\) to custom "the road" moves nothing: it is as near already/,
+  );
+  expectAmong(
+    toldOf(() => zoom()),
+    /zoom\(\) moves nothing: the whole picture is there already/,
+  );
+  expectAmong(
+    toldOf(({ web }) => zoom(web, { d: -1 })),
+    /takes seconds as d, not -1/,
+  );
+  expectAmong(
+    toldOf(({ web }) => zoom(web, { keep: box('far') })),
+    /box "far" is not in the picture here/,
+  );
+  same(
+    toldOf(({ web }) => zoom(web, { d: 2 })),
+    [],
+  );
+});

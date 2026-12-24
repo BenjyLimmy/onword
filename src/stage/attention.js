@@ -1,8 +1,8 @@
 // What the viewer is pointed to: the mark, the focus, the camera.
 
-import { site } from '../problems.js';
+import { quote, site } from '../problems.js';
 import { LAST } from '../time/index.js';
-import { closeTo, dock, fly, HOME } from './camera.js';
+import { closeTo, dock, fly, HOME, tellIfStill } from './camera.js';
 
 /** A link that was swapped is spoken of by the one that stands in its place. */
 const newest = (thing) => (thing.heir ? newest(thing.heir) : thing);
@@ -55,7 +55,8 @@ export const attention = {
   /** `d`: the seconds of the flight. `keep`: what stays where it is on the screen meanwhile. */
   zoom(x, times, { d, keep = [] } = {}) {
     // without a thing, a window that was narrowed opens again
-    if (!x) for (const n of this.nodes) if (n.def.zoom && this.onStage(n)) n.def.zoom.call(n);
+    const windows = x ? [] : this.nodes.filter((n) => n.def.zoom && this.onStage(n));
+    for (const n of windows) n.def.zoom.call(n);
     let around = x?.home?.parent;
     while (around && !around.def.zoom) around = around.home?.parent;
     if (around) {
@@ -68,9 +69,18 @@ export const attention = {
       around.def.zoom.call(around, x, times);
       return;
     }
+    if (d !== undefined && !(d >= 0)) {
+      this.problem(`zoom() takes seconds as d, not ${quote(d)}`, 'write zoom(x, { d: 3 })');
+      return;
+    }
     if (x) dock(this, this.t, keep, x);
-    const lasts = fly(this, this.t, x ? () => closeTo(x, times) : HOME, d);
-    this.note(null, this.t, lasts, 'camera');
+    else if (keep.length) {
+      this.problem('zoom() goes back, and then nothing has to be kept', 'write keep on the way in');
+    }
+    const { t } = this;
+    const lasts = fly(this, t, x ? () => closeTo(x, times) : HOME, d);
+    if (!windows.length) tellIfStill(this, x, { t, lasts, site: site() });
+    this.note(null, t, lasts, 'camera');
     this.events.at(-1).goal = x ?? null;
   },
 };

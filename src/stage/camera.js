@@ -1,7 +1,7 @@
 // The camera: where it looks, and how it gets there. x and y of its middle, and how many times closer it is.
 
 import { rig, standsIn } from '../part/index.js';
-import { clamp, LAST, mix, TRAVEL, travel } from '../time/index.js';
+import { clamp, LAST, mix, setClock, TRAVEL, travel } from '../time/index.js';
 import { seconds } from './travel-time.js';
 
 /** The camera on the whole frame. */
@@ -21,7 +21,9 @@ export function closeTo(x, times) {
   const box = rig.film.place(x);
   const w = box.w * box.k;
   const h = box.h * box.k;
-  const most = x.def.name === 'place' && !x.isPoint ? Infinity : MOST_ZOOM;
+  const isPlace = x.def.name === 'place' && !x.isPoint;
+  // what stands in a drawing may be made as small as its place there
+  const most = isPlace ? Infinity : MOST_ZOOM / (x.home?.parent?.def.isSeat ? box.k : 1);
   const fits = clamp(Math.min(FILLED.w / Math.max(w, 1e-6), FILLED.h / Math.max(h, 1e-6)), 1, most);
   const zoom = times ?? fits;
   const inside = (middle, half) => clamp(middle, half / zoom, 2 * half - half / zoom);
@@ -70,7 +72,12 @@ export function fly(film, t, to, d) {
  */
 export function dock(film, t, things, target) {
   for (const node of things) {
-    if (standsIn(target, node, Infinity)) {
+    if (!film.onStage(node)) {
+      film.problem(
+        `${node.title} is not in the picture here, and is to stay in it`,
+        'show it first',
+      );
+    } else if (standsIn(target, node, Infinity)) {
       film.problem(
         `the camera goes to ${target.title}, and ${node.title} is to stay where it is`,
         'keep what stands beside it, not what it goes to',
@@ -79,4 +86,26 @@ export function dock(film, t, things, target) {
       film.docked.push({ node, from: t, until: Infinity });
     }
   }
+}
+
+/** Says that a flight goes nowhere, as soon as everything has its place. */
+export function tellIfStill(film, x, { t, lasts, site }) {
+  film.whenPlaced.push(() => {
+    const at = (time) => {
+      setClock(time);
+      return film.camera.at(time);
+    };
+    const [from, to] = [at(t - 1e-6), at(t + lasts)];
+    const goes = Math.hypot(to[0] - from[0], to[1] - from[1]) * to[2] > 1;
+    if (goes || Math.abs(Math.log(to[2] / from[2])) > 0.005) return;
+    film.problem(
+      x
+        ? `zoom() to ${x.title} moves nothing: it is as near already as it can be`
+        : 'zoom() moves nothing: the whole picture is there already',
+      x
+        ? 'leave it out, or go to a piece of it, or to a place [x, y, w, h] in a drawing'
+        : 'leave it out',
+      site,
+    );
+  });
 }
