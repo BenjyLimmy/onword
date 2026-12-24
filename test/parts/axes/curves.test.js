@@ -282,3 +282,29 @@ test('axes: of two curves that lie on each other both colours are seen', () => {
   same(problemsOf(film), []);
   ok(first.liesOver.includes(second), 'the first is not wider where the second lies on it');
 });
+
+test('axes: the words of a curve through points stay on it while it bends into another one', () => {
+  let curve;
+  const film = build(() => {
+    const t = value(5);
+    const plot = axes({ x: [0, 65], y: [0, 350] });
+    const from = [
+      [5, 100],
+      [5.2, 300],
+      [65, 300],
+    ];
+    curve = plot.curve(from, { upTo: t, label: 'what comes' });
+    show(plot);
+    add(curve);
+    say`One ${() => t.run(65)}two three four five six seven.`;
+    say`One ${() =>
+      curve.to([
+        [5, 100],
+        [6, 100],
+        [65, 100],
+      ])}two three four five six seven.`;
+  });
+  const { t, d } = curve.tracks.fn.keys.at(-1);
+  for (let i = 1; i < 40; i++) film.frame(t + (d * i) / 40);
+  same(film.problems, []);
+});

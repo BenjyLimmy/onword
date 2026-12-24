@@ -51,7 +51,24 @@ const shape = (fn) => {
   return own;
 };
 
-const shapes = (a, b, p) => (!a || !b ? b : shape((x) => mix(a(x), b(x), p)));
+/** The points of two rules, where both are defined: a rule through points is nothing outside them. */
+function commonKnots(a, b) {
+  const both = [a, b].filter(Boolean);
+  const from = Math.max(...both.map((knots) => knots[0][0]));
+  const to = Math.min(...both.map((knots) => knots.at(-1)[0]));
+  return both
+    .flat()
+    .filter(([x]) => x >= from && x <= to)
+    .sort((p, q) => p[0] - q[0]);
+}
+
+function shapes(a, b, p) {
+  if (!a || !b) return b;
+  const between = shape((x) => mix(a(x), b(x), p));
+  const knots = commonKnots(a.knots, b.knots);
+  if (knots.length) between.knots = knots;
+  return between;
+}
 
 /**
  * The kinds. `d`: how long a change lasts ('long' fills the words about it). `room`: whether a
