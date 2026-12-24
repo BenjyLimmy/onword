@@ -58,6 +58,18 @@ test('flow: .to() and .run() take it over where it is, without a jump', () => {
   same([at(t + 1), at(film.duration)], [0, 0]);
 });
 
+test('flow: what is set and goes on in one function goes on from there, as fast as it went before', () => {
+  const { film, at } = counted((much) => {
+    much.flow(2);
+    say`One two three four five ${() => {
+      much.set(100);
+      much.flow(2);
+    }}six seven eight nine ten.`;
+  });
+  const [{ t }] = film.cues;
+  same([at(t), at(t + 0.5), at(t + 2)], [100, 101, 104]);
+});
+
 test('flow: a rate that is no number is told, with what to write', () => {
   const { film } = counted((much) => {
     much.flow('fast');

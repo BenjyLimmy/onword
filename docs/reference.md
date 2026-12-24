@@ -462,7 +462,7 @@ Give it for any number, place or fill: `number(k)`, `cells(9).fill(k)`, `ax.dot(
 
 `.run(v)`  goes there at an even pace and is there when the sentence ends: for time that passes, a dot along a line; `.run(v, { d: 6 })` takes 6 s.
 
-`.flow(rate)`  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. `.flow(rate / 2)` makes it slower from that word on, softly; `.flow(0)` holds it, and `.to()` or `.run()` ends it. No word waits for it.
+`.flow(rate)`  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. `.flow(rate / 2)` makes it slower from that word on, softly; `.flow(0)` holds it, and `.to()` or `.run()` ends it; `.set(0)` before it, in one function, lets it go on from 0. No word waits for it.
 
 `.now`     what it is at this moment: only inside a function that is given to a part. Outside one it is the value that was written last.
 

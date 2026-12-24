@@ -104,11 +104,11 @@ export class Track {
     return value + speed * past + ((key.rate - speed) * past ** 2) / (2 * key.d);
   }
 
-  /** How fast it went when key i began, in units a second. */
+  /** How fast it went when key i began, in units a second. What was set in that very moment is a jump and no speed. */
   speedBefore(i) {
     const { t } = this.keys[i];
     const before = Math.min(this.indexBegun(t - INSTANT_S), i - 1);
-    const gone = this.at(t, this.blend, i - 1) - this.at(t - INSTANT_S, this.blend, before);
+    const gone = this.at(t, this.blend, before) - this.at(t - INSTANT_S, this.blend, before);
     return gone / INSTANT_S;
   }
 
