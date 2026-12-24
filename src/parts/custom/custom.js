@@ -1,5 +1,5 @@
 // The part `custom`: a drawing of the film's own, for the one picture no part can show.
-import { oneAfterTheOther } from '../../draw/index.js';
+import { oneAfterTheOther, STAGE } from '../../draw/index.js';
 import { clamp, LAST, part, problem, rig } from '../../part/index.js';
 import { NAME } from '../../project.js';
 import { authorPen, givesWidth, INNER, TOOLS } from './author-pen.js';
@@ -58,12 +58,15 @@ function stepsAndSeconds(given, states) {
   return { steps, seconds };
 }
 
+const isWholePicture = ({ w, h }) => w >= STAGE.w && h >= STAGE.h;
+
 /** The part for one drawing: `states` are its props, `places` its named places. */
 const makePart = (picture, { name, states, places }) =>
   part('custom', {
     holds: true,
     sizes: false,
     sizesWhy: 'w and h say how large it is',
+    scene: isWholePicture(picture) && { w: picture.w, h: picture.h },
     takes: ['w', 'h', 'name', 'state', 'places', 'draw'],
     main: name ? 'called' : undefined,
     hidden: ['called'],

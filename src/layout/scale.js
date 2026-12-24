@@ -30,7 +30,10 @@ function fitsAt(sizes, k, room, more = 1) {
 
 function scaleFor(sizes) {
   const largestOf = (steps, room) =>
-    steps.find((k) => fitsAt(sizes, k, room) || fitsAt(sizes, k, room, SLACK));
+    steps.find(
+      (k) =>
+        (k <= 1 || !current.scene) && (fitsAt(sizes, k, room) || fitsAt(sizes, k, room, SLACK)),
+    );
   return largestOf(STEPS, wished) ?? largestOf([1, 0.9], least);
 }
 
@@ -135,7 +138,7 @@ function bestCut(picture, cuts) {
 
 /** A low picture that is shown for long is drawn larger than usual. */
 function scaleOfLow(sizes, k) {
-  if (secondsShown() <= LEAST.seconds) return k;
+  if (secondsShown() <= LEAST.seconds || current.scene) return k;
   let most = k;
   for (const larger of LARGER) {
     const low = largest(sizes, most) < LEAST.share * STAGE_HIGH;

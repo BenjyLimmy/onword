@@ -131,6 +131,8 @@ function openPicture(film, picture, t1, plan) {
     opening: plan?.shifts !== undefined ? plan.opening : null,
     even: null,
     links,
+    /** What stands on a scene is as large as it is, and stays where it is. */
+    scene: film.nodes.some((node) => node.def.scene && node.homes.length && seenHere(node)),
     // a line that ends at a layout has to go along with it
     pointed: new Set([
       ...links.flatMap((link) => link.ends ?? []),
@@ -260,7 +262,8 @@ function finishPicture(film, { p: picture, k, fitted }, list, sizes) {
   picture.k = k;
   picture.high = largest(sizes, k);
   picture.wide = Math.max(...sizes.map((s) => s.w * k));
-  const asLargeAsMeant = film.still || k === LARGER.at(-1) || ALONE.has(list.at(-1).root.def.name);
+  const asLargeAsMeant =
+    film.still || current.scene || k === LARGER.at(-1) || ALONE.has(list.at(-1).root.def.name);
   picture.low =
     !asLargeAsMeant && picture.high < LEAST.empty * STAGE_HIGH && secondsShown() > LEAST.seconds;
   if (picture.low) reportTooLow(film, picture, list.at(-1).root);

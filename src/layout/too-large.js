@@ -1,4 +1,6 @@
 // What the author is told about a picture that is too large, or too low.
+
+import { STAGE } from '../draw/index.js';
 import { current, secondsShown } from './current.js';
 import { gapBetween } from './lines.js';
 import { BARE_LINE, FRAME, STAGE_HIGH, STEPS } from './measures.js';
@@ -147,11 +149,26 @@ export function reportTooLarge(film, states, { site }) {
   const since = came ? `with ${came.title}, which comes at ${came.homes[0].t.toFixed(1)} s, ` : '';
   film.problem(
     `${since}this picture is ${axis ? 'taller' : 'wider'} than the frame by ${Math.ceil(over)} px, with all in it as small as it may be`,
-    axis && root.def.lanes
-      ? 'show a second sequence over the same parts for the rest'
-      : `${takeOutAdvice(root, axis, t, over)}put some of it in a ${axis ? 'row' : 'col'}, or show it in two pictures; the least it needs, where the frame has ${Math.round(room)} px: ${sizeChain(root, axis, t, true)}${linedUp(root, axis, t)}`,
+    repairFor(root, axis, t, over, room),
     site,
   );
+}
+
+function repairFor(root, axis, t, over, room) {
+  if (axis && root.def.lanes) return 'show a second sequence over the same parts for the rest';
+  const drawing = onlyDrawing(root, t);
+  if (drawing) {
+    return `draw ${drawing.title} on ${FRAME.w} x ${FRAME.h} px or less, or on ${STAGE.w} x ${STAGE.h}: that is the whole picture, and what is drawn may run off it`;
+  }
+  const chain = sizeChain(root, axis, t, true);
+  return `${takeOutAdvice(root, axis, t, over)}put some of it in a ${axis ? 'row' : 'col'}, or show it in two pictures; the least it needs, where the frame has ${Math.round(room)} px: ${chain}${linedUp(root, axis, t)}`;
+}
+
+/** The drawing of the film's own that is all there is in this picture. */
+function onlyDrawing(node, t) {
+  if (!node.def.layout) return node.def.name === 'custom' ? node : null;
+  const kids = measuredKids(node, t);
+  return kids.length === 1 ? onlyDrawing(kids[0], t) : null;
 }
 
 /** What came into a picture later, and without which it fits. */

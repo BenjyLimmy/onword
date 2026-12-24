@@ -32,7 +32,7 @@ const isJustLeaving = (node, t) =>
 function boxesOf(resting, t) {
   const parts = new Map();
   for (const { node, items } of resting) {
-    if (isLoose(node)) continue;
+    if (isLoose(node) || !items.length) continue;
     const part = partOnStage(node, t);
     if (parentAt(part, t)?.def.overlay) continue;
     parts.set(part, [...(parts.get(part) ?? []), ...items]);
@@ -43,6 +43,13 @@ function boxesOf(resting, t) {
 /** Whether the whole picture is in the frame, not a part of it. */
 const isAtHome = (film, t) =>
   film.camera.keys.length === 0 || film.at(t, () => film.camera.at(t))[2] === 1;
+
+/** What has to be inside the picture: of a drawing of the film's own only the words, the rest may run off as a road or a sky does. */
+const kept = (resting) =>
+  resting.map(({ node, items }) => {
+    if (node.def.name !== 'custom') return { node, items };
+    return { node, items: items.filter((item) => item.kind === 'text') };
+  });
 
 function reportPastEdge(film, boxes, t) {
   for (const [node, box] of boxes) {
@@ -79,7 +86,8 @@ export function checkMoment(film, t, small) {
       items.filter((item) => item.kind === 'text').map((item) => ({ ...item, node })),
     );
   if (isAtHome(film, t)) {
-    reportPastEdge(film, [...parts, ...looseWords.map((word) => [word.node, word])], t);
+    const inside = boxesOf(kept(resting), t);
+    reportPastEdge(film, [...inside, ...looseWords.map((word) => [word.node, word])], t);
   }
   const told = reportOverlaps(film, parts, looseWords, t);
   reportTextsOnTexts(film, seen, t);

@@ -83,6 +83,8 @@ export const RADIUS = { s: 10, m: 18, l: 26, xl: 36 };
 export const TEXT = { s: 40, m: 52, l: 72, xl: 104 };
 export const DASH = [3.4, 2.6]; // on, off, in stroke widths
 export const FRAME = { w: 1920, h: 1080, margin: 96 };
+/** The whole picture, in px. */
+export const STAGE = { w: 1920, h: 1080 };
 
 /**
  * Share of its strength a quiet thing keeps; on the dark ground it needs a little more to stay

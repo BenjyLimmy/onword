@@ -28,7 +28,7 @@ export function natural(node, t) {
   // a list that was split needs less room from then on
   const cuts = node.cuts?.filter((c) => c <= t).length ?? 0;
   if (!node.def.layout && isKnown(node.naturalSize, cuts)) return node.naturalSize;
-  const own = node.def.layout ? sizeAt(node, t) : largestAt(node, cuts);
+  const own = sizeWithout(node, t, cuts);
   const z = asLargeAs(own, current.even?.get(node));
   const pad = stripsRound(node, z);
   const dw = pad.left + pad.right;
@@ -50,6 +50,14 @@ export function natural(node, t) {
   const fix = !node.def.layout && current.fixed?.get(`${node.id}|${cuts}`);
   if (fix) Object.assign(node.naturalSize, { w: fix[0], h: fix[1], min: [...fix], max: [...fix] });
   return node.naturalSize;
+}
+
+const NO_ROOM = { w: 0, h: 0 };
+
+/** Without what stands round it. */
+function sizeWithout(node, t, cuts) {
+  if (node.def.scene) return completeSize(NO_ROOM);
+  return node.def.layout ? sizeAt(node, t) : largestAt(node, cuts);
 }
 
 const isKnown = (size, cuts) =>

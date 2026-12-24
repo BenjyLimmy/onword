@@ -14,7 +14,7 @@ const ASIDE = { off: OFF_MIDDLE };
 export function makeRoomLate(film, laid, { picture, k, most }, again) {
   current.rooms = [];
   current.opening = null;
-  if (film.still) return laid;
+  if (film.still || current.scene) return laid;
   const measure = () => costOf(again().list, k).all;
   // the first of them stands still only when it has come
   const from = picture.t + (picture.t > 0 ? picture.d : 0);

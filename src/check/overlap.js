@@ -14,7 +14,7 @@ const pair = (a, b) => `${a.id} ${b.id}`;
 function reportWordOver(film, word, [part, box], t) {
   const { node, text } = word;
   const [w, h] = commonOf(box, word);
-  const isOwn = node.ends?.some((end) => standsIn(end, part, t)) || node.crowded;
+  const isOwn = part.def.scene || node.ends?.some((end) => standsIn(end, part, t)) || node.crowded;
   if (w <= WORD_PX || h <= WORD_PX || isOwn) return;
   film.problem(
     `"${text}" on ${called(node, film)} lies over ${called(part, film)} ${atTime(t)}`,

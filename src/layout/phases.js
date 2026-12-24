@@ -98,5 +98,9 @@ export function placesIn(node) {
   return phase.slots.get(node);
 }
 
-/** The kids a part arranges; the others say themselves where they are. */
-export const arrangedKids = (node, t) => node.members.target(t).filter((kid) => !kid.def.rect);
+/**
+ * The kids a part arranges; the others say themselves where they are, and a scene is the whole
+ * picture and takes no room from anyone.
+ */
+export const arrangedKids = (node, t) =>
+  node.members.target(t).filter((kid) => !kid.def.rect && !kid.def.scene);

@@ -198,10 +198,11 @@ function finishShow(film, t, end) {
 }
 
 function moveHouse(film, node, parent, t, stays) {
-  const d = stays && !film.still ? secondsToMove(film, node, parent) : 0;
+  // a scene stays where it is, whatever comes to stand on it
+  const d = stays && !film.still && !node.def.scene ? secondsToMove(film, node, parent) : 0;
   const isHeld = !!node.held && !!parent?.extras.target().includes(node);
   giveHome(node, parent, t, d, !!parent && (!!parent.def.small || isHeld));
-  if (stays) {
+  if (stays && !node.def.scene) {
     node.ready = Math.max(node.ready, t + d);
     film.note(node, t, d, 'move');
   }

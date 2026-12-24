@@ -28,7 +28,7 @@ export function boxesNow(film, at) {
   };
   const of = (node) => {
     if (!isOpenFrame(node)) {
-      if (node.def.empty?.call(node)) return [];
+      if (node.def.scene || node.def.empty?.call(node)) return [];
       return [once(node, () => ({ ...at.outline(node), node }))];
     }
     const border = node.framed ? [once(node, () => ({ ...at.of(node), node, frame: true }))] : [];

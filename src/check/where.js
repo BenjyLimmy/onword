@@ -46,8 +46,9 @@ function placesOf(node, t) {
 /** In a message, what is small is so on purpose: it is on its way. */
 export const isInMessage = (node, t) => placesOf(node, t).some((n) => n.def.carrier);
 
-/** Two parts in one over() lie on each other on purpose. */
+/** Two parts in one over() lie on each other on purpose, and a scene and all others. */
 export function areInOneOver(a, b, t) {
+  if (a.def.scene || b.def.scene) return true;
   const places = placesOf(b, t);
   return placesOf(a, t).some((n) => n.def.name === 'over' && places.includes(n));
 }

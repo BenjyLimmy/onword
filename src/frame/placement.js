@@ -1,4 +1,5 @@
 // Where a thing is on the stage, with all that is on its way.
+import { STAGE } from '../draw/index.js';
 import { CAPTION, captionScale, captionSide } from '../layout/index.js';
 import { amount, clamp, clock, mix, travel } from '../time/index.js';
 import { blend, homeNow, inFlight, NOWHERE, passing, slotMix, twoAxes } from './homes.js';
@@ -19,6 +20,7 @@ export function placement(view) {
 
   function placeNow(node) {
     if (node.nodes) return around(node.nodes.map(extent));
+    if (node.def.scene) return wholePicture(node.def.scene);
     if (!node.def.overlay) return travelled(node, homeNow(node));
     const k = scaleAt(leaving(node)?.t - 1e-6 || clock.t);
     return { x: 0, y: 0, w: 1920 / k, h: 1080 / k, k };
@@ -129,6 +131,11 @@ export function placement(view) {
   }
 
   return { place, live, extent, local, outline };
+}
+
+/** A scene lies over the whole picture in its own size, whatever it stands in. */
+function wholePicture({ w, h }) {
+  return { x: (STAGE.w - w) / 2, y: (STAGE.h - h) / 2, w, h, k: 1 };
 }
 
 /** A card between two places is picked up: how high, from 0 to 1. */

@@ -1,7 +1,8 @@
 // What check says about size: pictures that do not fit, and why, parts past the edge, words that are too small to read.
 import { test } from 'node:test';
-import { box, cells, code, col, custom, link, row, say, show, text } from 'onword';
-import { ok, same } from '../support/assert.js';
+import { add, box, cells, code, col, custom, link, row, say, show, text } from 'onword';
+import { examine } from '../../src/check/index.js';
+import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { expectAmong, expectNoProblem, expectProblem, expectText } from '../support/problems.js';
 
@@ -125,20 +126,48 @@ test('check: says when a named size of cells could not be kept, and what takes t
   expectText(fix, /height is taken by .*server.*px/);
 });
 
-test('check: a drawing that goes past the edge of the frame is named', () => {
+/** What check says of a picture with this drawing in it, with its repairs. */
+const saidOfDrawing = (w, h, draw) => {
   const film = build(() => {
-    const higherThanItSays = custom({
-      w: 200,
-      h: 200,
-      draw(pen) {
-        pen.rect(0, 0, 200, 900, { fill: 'blue' });
-      },
-    });
-    show(higherThanItSays);
-    say`One.`;
+    show(custom({ w, h, name: 'the road', draw }));
+    say`One two three four five.`;
   });
+  return examine(film).problems.map(({ what, fix }) => `${what}; ${fix}`);
+};
 
-  expectAmong(problemsOf(film), /past the edge/);
+test('check: a road runs off the picture, the words on it do not', () => {
+  const road = (pen) => pen.rect(-300, 300, 2600, 200, { fill: 'faint' });
+  same(saidOfDrawing(1728, 888, road), []);
+  same(saidOfDrawing(1920, 1080, road), []);
+  const said = saidOfDrawing(1920, 1080, (pen) => {
+    road(pen);
+    pen.text('to Rome', 1880, 400);
+  });
+  expectAmong(said, /past the edge/);
+});
+
+test('check: a drawing that is a little too large is told which sizes there are', () => {
+  const said = saidOfDrawing(1900, 1000, () => {});
+  expectAmong(said, /draw custom "the road" on 1728 x 888 px or less, or on 1920 x 1080: that is/);
+});
+
+test('layout: a drawing as large as the picture lies over all of it at its own size, and what is shown with it stands in the middle', () => {
+  const film = build(() => {
+    show(custom({ w: 1920, h: 1080, draw: (pen) => pen.rect(0, 0, 1920, 1080, { fill: 'sunk' }) }));
+    add(box('car'));
+    say`One. ${() => add(box('van'))}Two.`;
+  });
+  const placesAt = (t) =>
+    film.at(t, () => film.nodes.filter(({ def }) => !def.layout).map((node) => film.place(node)));
+  for (const t of [0, 0.7, film.duration - 0.1]) {
+    const { x, y, w, h, k } = placesAt(t)[0];
+    same([x, y, w, h, k], [0, 0, 1920, 1080, 1], `at ${t} s:`);
+  }
+  const [, car, van] = placesAt(film.duration - 0.1);
+  same([car.k, van.k], [1, 1]);
+  near((car.x + van.x + van.w) / 2, 960, 0.1);
+  near(car.y + car.h / 2, 540, 0.1);
+  same(problemsOf(film), []);
 });
 
 test('check: words that are too small to read are named', () => {
