@@ -123,8 +123,9 @@ test('stands: in a drawing of its own, the coloured words that a sentence says',
       name: 'gauge',
       state: { high: 0 },
       draw(pen, s) {
-        pen.text('disk', 20, 60, { size: 's' });
-        if (s.high > 0.5) pen.text('memory full', 20, 140, { size: 's', fill: 'red.ink' });
+        pen.text('disk', 20, 60, { size: 's', align: 'left' });
+        if (s.high > 0.5)
+          pen.text('memory full', 20, 140, { size: 's', align: 'left', fill: 'red.ink' });
       },
     });
     show(gauge);

@@ -35,7 +35,8 @@ function drawnFor(node, draw) {
   return { node, op: pen.finish()[0], alpha: 1 };
 }
 
-const drawWords = (pen, options) => pen.text('one core', 100, 100, { size: 40, ...options });
+const drawWords = (pen, options) =>
+  pen.text('one core', 100, 100, { size: 40, align: 'left', ...options });
 const drawLine = (pen, y) => pen.line(0, y, 600, y, { stroke: 'line' });
 
 const theWords = drawnFor(words, drawWords);

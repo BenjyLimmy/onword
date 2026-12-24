@@ -9,4 +9,4 @@ export { paint } from './paint.js';
 export { createPen } from './pen.js';
 export { badge, between, depth, dot, piece, ring, slot, tone } from './surfaces.js';
 export { parse } from './svg-path.js';
-export { HUES, RADIUS, WIDTH } from './theme.js';
+export { HUES, RADIUS, TEXT, WIDTH } from './theme.js';

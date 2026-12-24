@@ -2,6 +2,7 @@
 export { drawingsFail } from './drawable.js';
 export { examine } from './examine.js';
 export { sheetFrames } from './moments.js';
+export { SMALLEST_PX } from './size.js';
 export { story } from './story.js';
 export { twoSentences } from './two-sentences.js';
 export { verdict } from './verdict.js';

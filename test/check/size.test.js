@@ -147,7 +147,7 @@ test('check: words that are too small to read are named', () => {
       w: 200,
       h: 200,
       draw(pen) {
-        pen.text('tiny', 0, 0, { size: 20 });
+        pen.text('tiny', 0, 0, { size: 20, align: 'left' });
       },
     });
     show(drawing);
@@ -163,7 +163,7 @@ test('check: many words of one drawing that are too small are one message', () =
       w: 400,
       h: 300,
       draw(pen) {
-        for (let i = 0; i < 8; i++) pen.text(`t${i}`, 0, i * 36, { size: 20 });
+        for (let i = 0; i < 8; i++) pen.text(`t${i}`, 0, i * 36, { size: 20, align: 'left' });
       },
     });
     show(eightTexts);

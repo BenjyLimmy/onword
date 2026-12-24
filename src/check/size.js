@@ -4,7 +4,7 @@ import { hasLetters, itemsOf } from './drawn-items.js';
 import { isGoingIn, isGrowing, parentAt, partOnStage } from './where.js';
 import { atTime } from './wording.js';
 
-const SMALLEST_PX = 36;
+export const SMALLEST_PX = 36;
 const KEPT = 0.75; // a size counts as kept when so much of it is left
 
 /** Notes the words of a node that are below the smallest size, for the whole part on the stage: part -> { sizes: word -> px, t, scale }. */

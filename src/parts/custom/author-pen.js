@@ -1,10 +1,13 @@
-// The pen of an author: a wrong style is told, and every stroke may be pale.
+// The pen of an author: a wrong style is told, every stroke may be pale, a turn is in degrees, and
+// text has its middle where circles, icons and formulas have theirs.
 import { WIDTH } from '../../draw/index.js';
 import { clamp, mix, smooth } from '../../part/index.js';
 import { writeMaths } from '../shared/maths-words.js';
 import { HEAD } from '../shared/way-drawing.js';
 import { lengthOf } from '../shared/way-geometry.js';
 
+/** The pen inside turns in whole turns. */
+const DEGREES = 360;
 const PAINT = ['fill', 'stroke', 'width', 'dash', 'upTo', 'cap', 'alpha'];
 const LINE = [...PAINT, 'closed', 'smooth', 'radius'];
 const WORDS = ['size', 'fill', 'align', 'halo', 'alpha'];
@@ -50,6 +53,8 @@ function drawWith(pen, own, name, given) {
   const style = given[at];
   const wrong = style && Object.keys(style).find((key) => !may.includes(key));
   if (wrong) throw new Error(`pen: ${name}() has no style '${wrong}'; there is: ${may.join(', ')}`);
+  if (style?.rotate) given[at] = { ...style, rotate: style.rotate / DEGREES };
+  if (name === 'text') given[at] = { align: 'center', ...style };
   const inner = INNER[name];
   if (inner) {
     const draw = given[inner];
@@ -62,7 +67,7 @@ function drawWith(pen, own, name, given) {
   if (name === 'group' || style?.alpha === undefined) {
     width = run();
   } else {
-    given[at] = { ...style, alpha: undefined };
+    given[at] = { ...given[at], alpha: undefined };
     pen.group({ alpha: clamp(style.alpha) }, () => {
       width = run();
     });

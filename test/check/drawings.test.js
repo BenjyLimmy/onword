@@ -20,9 +20,9 @@ test('check: of two texts of one drawing the lower one may be hidden by a shape 
       /"old words" and "new words" lie on each other/.test(problem),
     ).length;
   const drawTexts = (pen, drawBetween) => {
-    pen.text('old words', 60, 150);
+    pen.text('old words', 60, 150, { align: 'left' });
     drawBetween?.();
-    pen.text('new words', 64, 152);
+    pen.text('new words', 64, 152, { align: 'left' });
   };
   const shapeBetween = (w) => (pen) =>
     drawTexts(pen, () => pen.rect(40, 100, w, 100, { fill: 'blue' }));
@@ -103,8 +103,8 @@ test('custom: two texts of one drawing that lie on each other when it has come t
         name: 'pic',
         state: { rise: 0 },
         draw(pen, state) {
-          pen.text('first words', 100, 60);
-          pen.text('second words', 100, 230 - state.rise);
+          pen.text('first words', 100, 60, { align: 'left' });
+          pen.text('second words', 100, 230 - state.rise, { align: 'left' });
         },
       });
       show(row(drawing));
@@ -126,7 +126,7 @@ test('custom: a word that runs into another one of the drawing is a finding, not
         name: 'pic',
         state,
         draw(pen, now) {
-          pen.text('CPU of web', 20, 60, { size: 'm' });
+          pen.text('CPU of web', 20, 60, { size: 'm', align: 'left' });
           drawMore(pen, now);
         },
       });
@@ -136,7 +136,7 @@ test('custom: a word that runs into another one of the drawing is a finding, not
     });
     return problemsOf(film).filter((problem) => /lie on each other/.test(problem));
   };
-  const wantsAt = (x, y) => (pen) => pen.text('wants 3 cores', x, y, { size: 'm' });
+  const wantsAt = (x, y) => (pen) => pen.text('wants 3 cores', x, y, { size: 'm', align: 'left' });
   const overShape = (pen) => {
     pen.rect(0, 0, 700, 120, { fill: 'surface' });
     wantsAt(270, 70)(pen);
@@ -152,7 +152,7 @@ test('custom: a word that runs into another one of the drawing is a finding, not
   );
   same(textsOnEachOther(wantsAt(340, 60)), [], 'beside it:');
   same(
-    textsOnEachOther((pen) => pen.text('90%', 20, 104, { size: 'm' })),
+    textsOnEachOther((pen) => pen.text('90%', 20, 104, { size: 'm', align: 'left' })),
     [],
     'the next line:',
   );

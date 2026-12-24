@@ -1,9 +1,11 @@
 // What `parts <name>` says beyond the documents of the parts themselves.
-import { alias, HUES, icons, WIDTH } from '../draw/index.js';
+import { SMALLEST_PX } from '../check/index.js';
+import { alias, HUES, icons, TEXT, WIDTH } from '../draw/index.js';
 
-const widths = Object.keys(WIDTH)
-  .map((name) => `'${name}'`)
-  .join('|');
+const inPx = (sizes) =>
+  Object.entries(sizes)
+    .map(([name, px]) => `'${name}' ${px}`)
+    .join(', ');
 
 /** A line for every icon, with the other words that give the same one. */
 function iconNames() {
@@ -19,9 +21,11 @@ function iconNames() {
 const CUSTOM = `pen, in px of the part's own box, colours and widths as theme names:
   rect(x, y, w, h, style)  circle(cx, cy, r, style)  line(x1, y1, x2, y2, style)  poly([[x, y], ...], { closed, smooth, ...style })
   path('M0 0 L9 9', style)  arrow([[x, y], ...], style)  icon(name, x, y, size, style)
-  text(s, x, y, { size: 's'|'m'|'l'|'xl', weight, font: 'ui'|'mono'|'math', fill, align: 'left'|'center'|'right' })  y is the middle of the line
-  group({ x, y, scale, rotate, alpha }, fn)  clip(x, y, w, h, fn)  measure(s, { size, weight, font })
-style: fill, stroke, width: ${widths}, dash, radius, upTo: 0..1 draws the first part of a stroke
+  text(s, x, y, { size, weight, font: 'ui'|'mono'|'math', fill, align })  its middle at x, y, as of circle and icon; align: 'left' begins at x, 'right' ends there
+  group({ x, y, scale, rotate, alpha }, fn)  moves, sizes, turns and fades what fn draws; rotate in degrees, clockwise, about 0, 0 of the group or cx, cy
+  clip(x, y, w, h, fn)  measure(s, { size, weight, font }): how wide a text is
+size: ${inPx(TEXT)} px, or a number; words that are read need ${SMALLEST_PX} at least
+style: fill, stroke, width: ${inPx(WIDTH)} px, or a number, dash, radius, upTo: 0..1 draws the first part of a stroke
 colours: ink muted faint line surface sunk ground, and ${HUES.join(' ')}, each also as .soft .edge .ink`;
 
 /** Told below the document of the part with this name. */

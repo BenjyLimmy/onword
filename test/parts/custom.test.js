@@ -1,10 +1,10 @@
 // The part `custom`: a drawing of the author, with places and states of its own.
 import { test } from 'node:test';
 import { add, box, brace, custom, formula, link, row, say, show, value } from 'onword';
-import { ok, same } from '../support/assert.js';
+import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem, problemsOf } from '../support/build.js';
 import { facesAt } from '../support/faces.js';
-import { middleX, placeAt, propAt, right } from '../support/probe.js';
+import { drawnFor, middleX, placeAt, propAt, right } from '../support/probe.js';
 import { expectAmong, expectText } from '../support/problems.js';
 
 const [WHEEL_W, WHEEL_H] = [600, 500];
@@ -142,6 +142,34 @@ test('custom: a style the pen does not know is a problem that names those it kno
     },
   ];
   for (const { draw, said } of cases) expectAmong(problemsWith({ draw }), said);
+});
+
+test('custom: a turn is in degrees, and a text has its middle at its point unless it says otherwise', () => {
+  const film = build(() => {
+    show(
+      custom({
+        w: 600,
+        h: 400,
+        draw(pen) {
+          pen.group({ x: 100, y: 100, rotate: 90 }, () => pen.rect(0, 0, 80, 20, { fill: 'blue' }));
+          pen.text('middle', 300, 200);
+          pen.text('pale', 300, 260, { alpha: 0.5 });
+          pen.text('begins', 300, 320, { align: 'left' });
+        },
+      }),
+    );
+    say`One.`;
+  });
+
+  const drawing = drawnFor(film, film.nodes[0], 0);
+  const [turned] = drawing.filter((item) => item.kind === 'rect');
+  const { x, y, k } = film.at(0, () => film.place(film.nodes[0]));
+  near((turned.x0 - x) / k, 80, 0.1);
+  near((turned.x1 - x) / k, 100, 0.1);
+  near((turned.y1 - y) / k, 180, 0.1);
+  const at = (text) => drawing.find((item) => item.text === text);
+  for (const text of ['middle', 'pale']) near(((at(text).x0 + at(text).x1) / 2 - x) / k, 300, 0.1);
+  near((at('begins').x0 - x) / k, 300, 0.1);
 });
 
 test('custom: one without draw, and a place that is neither a point nor a box, are told', () => {
