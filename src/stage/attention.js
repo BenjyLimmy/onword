@@ -47,9 +47,11 @@ export const attention = {
   mark(target, { hold = false } = {}) {
     const aim = this.aim(this.marks, target);
     if (!aim) return;
-    Object.assign(aim, { target, owner: target.whole, hold });
+    Object.assign(aim, { target, owner: target.whole, hold, askedAt: this.t });
     for (const m of this.marks) {
-      if (m !== aim && m.owner === aim.owner && m.until > aim.from) m.until = aim.from;
+      // two that are marked in one function are marked together
+      const isOlder = m.owner === aim.owner && m.askedAt < aim.askedAt;
+      if (isOlder && m.until > aim.from) m.until = aim.from;
     }
     this.note(target, aim.from, LAST.state, 'mark');
   },

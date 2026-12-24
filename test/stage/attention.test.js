@@ -126,6 +126,23 @@ test('mark: a new one on the same part slides from the old one', () => {
   near(first.until, second.from, 0.001);
 });
 
+test('mark: two pieces marked in one function have a ring each, and the next one ends both', () => {
+  const film = build(() => {
+    const heap = cells(6);
+    show(heap);
+    say`One ${() => {
+      heap.mark(1);
+      heap.mark(4);
+    }}two three ${() => heap.mark(6)}four five.`;
+  });
+  const [first, second, next] = film.marks;
+
+  same(first.from, second.from);
+  ok(second.before !== first, 'the second ring slides out of the first');
+  near(first.until, next.from, 0.001);
+  near(second.until, next.from, 0.001);
+});
+
 test('mark: a long way is not slid: it goes out here and comes there', () => {
   const film = build(() => {
     const heap = cells(9);
