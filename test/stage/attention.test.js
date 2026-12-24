@@ -320,3 +320,25 @@ test('zoom: what the camera goes to cannot be kept where it is', () => {
   });
   expectAmong(problemsOf(film), /the camera goes to box "a", and box "a" is to stay where it is/);
 });
+
+test('zoom: a real part that a kept drawing draws stays as large as it is, like the drawing', () => {
+  let web;
+  const film = build(() => {
+    web = box('web');
+    const town = custom({
+      w: 1920,
+      h: 1080,
+      places: { door: [1000, 500, 19.2, 10.8] },
+      draw: (pen) => pen.rect(900, 400, 300, 200, { fill: 'blue.soft' }),
+    });
+    const head = custom({ w: 1920, h: 1080, draw: (pen) => pen.part(web, 300, 120) });
+    show(town, head, web);
+    say`One ${() => zoom(town.at('door'), { keep: [head] })}two three four five.`;
+  });
+  const sizeAt = (t) =>
+    film
+      .seen(t)
+      .flatMap((entry) => itemsOf(entry))
+      .find((item) => item.text === 'web').size;
+  near(sizeAt(film.duration - 0.1), sizeAt(0.1), 0.01);
+});

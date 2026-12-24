@@ -1,13 +1,14 @@
 // Everything that is asked of one moment.
 import { called, short } from '../problems.js';
 import { isDrawing } from './drawing-repairs.js';
-import { boundsOf, itemsOf } from './drawn-items.js';
+import { boundsOf, itemsOf, shareIn } from './drawn-items.js';
 import { reportCrossedWords, reportOverlaps, reportTextsOnTexts } from './overlap.js';
 import { isAlone, noteSmallWords, reportLostSize, reportWideWords, SMALLEST_PX } from './size.js';
 import { isInMessage, parentAt, partOnStage } from './where.js';
 import { atTime } from './wording.js';
 
 const FRAME = { width: 1920, height: 1080 };
+const SCREEN = { x0: 0, y0: 0, x1: FRAME.width, y1: FRAME.height };
 const MARGIN_PX = 24;
 
 /** What can be seen at t, but for what is on its way in a message: { node, entry, items }[]. */
@@ -66,6 +67,29 @@ const pastEdge = (box) =>
     box.y1 - FRAME.height + MARGIN_PX,
   );
 
+/**
+ * Words that are written for the camera, too small to be read without it, and do not fit on the
+ * screen when it is there. What is large enough for the whole picture may be cut close by.
+ */
+function reportCutWords(film, resting, t) {
+  for (const { node, entry } of resting) {
+    if (!isDrawing(node) || film.at(t, () => film.isDocked(node))) continue;
+    const nearness = film.at(t, () => film.camera.at(t))[2];
+    for (const item of itemsOf({ ...entry, window: null })) {
+      if (item.kind !== 'text' || item.alpha < 0.5) continue;
+      if (item.size < SMALLEST_PX / 2 || item.size / nearness >= SMALLEST_PX / 2) continue;
+      const past = pastEdge(item) - MARGIN_PX;
+      if (past <= 1 || shareIn(SCREEN, item) < 0.4) continue;
+      film.problem(
+        `"${short(item.text)}" in ${called(node, film)} reaches ${Math.round(past)} px past the edge while the camera is near, ${atTime(t)}`,
+        'write it further in, to the other side of what it names, or let the camera go to a larger place',
+        node.site,
+        `edge ${node.id} ${item.text}`,
+      );
+    }
+  }
+}
+
 function edgeRepair(film, node, t, word) {
   if (word) {
     return `write it further in: the words of a drawing stay ${MARGIN_PX} px inside the screen, all else may run off`;
@@ -110,7 +134,7 @@ export function checkMoment(film, t, small) {
   if (isAtHome(film, t)) {
     const inside = boxesOf(kept(resting), t);
     reportPastEdge(film, [...inside, ...looseWords.map((word) => [word.node, word])], t);
-  }
+  } else reportCutWords(film, resting, t);
   const told = reportOverlaps(film, parts, looseWords, t);
   reportTextsOnTexts(film, seen, t);
   const entries = resting.map(({ entry }) => entry);

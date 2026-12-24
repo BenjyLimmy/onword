@@ -143,6 +143,12 @@ function crossedText(film, { word, by, how }, t) {
       'mark a larger piece, or give the words more room',
     ];
   }
+  if (how === 'painted') {
+    return [
+      `${words} in ${called(by, film)} is partly under what is drawn after it ${atTime(t)}`,
+      'draw the words later, or one of the two in another place',
+    ];
+  }
   const name = isGrid ? `a line of the ${by.def.name}` : called(by, film);
   return [
     `${words} is ${how === 'crossed' ? 'crossed by' : 'partly under'} ${name} ${atTime(t)}`,
@@ -156,6 +162,9 @@ function crossedText(film, { word, by, how }, t) {
 const isBetween = (node, by, t) =>
   node.ends?.some((end) => standsIn(end, by, t) || standsIn(by, end, t));
 
+/** While a drawing plays, one thing in it may pass over another. */
+const isPlaying = (node, t) => node.changes?.some(([from, to]) => from <= t && t < to);
+
 /** Words that a line, a ring or another thing makes hard to read. */
 export function reportCrossedWords(film, entries, told, t) {
   for (const found of touches(entries, ringsAt(film, t))) {
@@ -163,7 +172,9 @@ export function reportCrossedWords(film, entries, told, t) {
     const { by, how } = found;
     const part = partOnStage(node, t);
     const other = by.nodes ? by.owner : partOnStage(by, t);
-    if (isGrowing(node, t) || areInOneOver(part, other, t)) continue;
+    const isOwn = how === 'painted';
+    if (isGrowing(node, t) || (areInOneOver(part, other, t) && !isOwn)) continue;
+    if (isOwn && isPlaying(node, t)) continue;
     if (told.has(pair(part, other)) || isBetween(node, by, t)) continue;
     film.problem(
       ...crossedText(film, found, t),

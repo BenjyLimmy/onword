@@ -24,11 +24,11 @@ function sorted(drawn) {
     const { node, op, alpha, window } = entry;
     if (!op || alpha < VISIBLE) continue;
     const rims = rimmed([op]);
-    for (const item of itemsOf(entry)) {
+    for (const [index, item] of itemsOf(entry).entries()) {
       if (isSolid(item)) {
-        solids.push({ ...item, node, order });
+        solids.push({ ...item, node, order, index });
       } else if (item.kind === 'text' && item.alpha > 0.5 && hasLetters(item.text)) {
-        words.push({ ...item, node, order, hasRim: rims.includes(item.text) });
+        words.push({ ...item, node, order, index, hasRim: rims.includes(item.text) });
       }
     }
     for (const stroke of strokes([op], window)) {
@@ -75,6 +75,15 @@ const coveredBy = (word, solids) =>
       shareIn(solid, word) > 0.2,
   );
 
+/** What a drawing of the film's own draws over its own words, but for words that it covers as a whole. */
+const paintedOver = (word, solids) =>
+  solids.filter(({ kind, node, order, index, ...box }) => {
+    if (word.node.def?.name !== 'custom' || kind !== 'rect') return false;
+    if (node !== word.node || order !== word.order || index < word.index) return false;
+    const share = shareIn(box, word);
+    return share > 0.2 && share < 0.9;
+  });
+
 function ringedBy(word, core, rings) {
   const isOn = (node) => isInside(word.node, node) || isInside(node, word.node);
   return rings.filter(({ node, box: [x0, y0, x1, y1] }) => {
@@ -93,7 +102,7 @@ function ringedBy(word, core, rings) {
 /**
  * @param drawn  film.drawn(t) without what moves
  * @param rings  [{ node, box }] the marks at this moment
- * @returns {{ word, by, how: 'crossed' | 'covered' | 'ringed' }[]}
+ * @returns {{ word, by, how: 'crossed' | 'covered' | 'painted' | 'ringed' }[]}
  */
 export function touches(drawn, rings = []) {
   const all = sorted(drawn);
@@ -103,6 +112,7 @@ export function touches(drawn, rings = []) {
     return [
       ...found(crossedBy(word, core, all), 'crossed'),
       ...found(coveredBy(word, all.solids), 'covered'),
+      ...found(paintedOver(word, all.solids).slice(0, 1), 'painted'),
       ...found(ringedBy(word, core, rings), 'ringed'),
     ];
   });

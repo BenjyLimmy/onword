@@ -1,6 +1,6 @@
 // What check sees inside a drawing of the film's own: words that lie on each other, are crossed or too wide, and marks on nothing.
 import { test } from 'node:test';
-import { box, col, custom, row, say, show, text } from 'onword';
+import { box, col, custom, row, say, show, text, zoom } from 'onword';
 import { examine, verdict } from '../../src/check/index.js';
 import { ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
@@ -308,4 +308,95 @@ test('check: a drawing that stands still is told to move its states, not to send
     });
   expectAmong(still({ fallen: 0 }), /stands still .*\.to\(\{ fallen \}\) moves the drawing/);
   expectAmong(still({}), /stands still .*give the drawing a state and move it/);
+});
+
+test('check: a word that a drawing paints over in part is told of, one that it covers is not', () => {
+  const covered = (w) =>
+    saidOf(() => {
+      show(
+        custom({
+          w: 900,
+          h: 400,
+          name: 'the plan',
+          draw(pen) {
+            pen.text('a long word', 300, 200);
+            pen.rect(300, 150, w, 100, { fill: 'blue.soft' });
+          },
+        }),
+      );
+      say`One two three.`;
+    });
+  expectAmong(
+    covered(300),
+    /"a long word" in custom "the plan" is partly under what is drawn after it .*; draw the words later/,
+  );
+  const plain = saidOf(() => {
+    show(
+      custom({
+        w: 900,
+        h: 400,
+        name: 'the plan',
+        draw(pen) {
+          pen.text('a long word', 300, 200);
+          pen.rect(100, 150, 400, 100, { fill: 'blue.soft' });
+        },
+      }),
+    );
+    say`One two three.`;
+  });
+  same(
+    plain.filter((one) => /partly under/.test(one)),
+    [],
+  );
+});
+
+test('check: words written for the camera have to fit on the screen when it is there, others may be cut', () => {
+  const near = (x) =>
+    saidOf(() => {
+      const land = custom({
+        w: 1920,
+        h: 1080,
+        name: 'the land',
+        places: { town: [1000, 500, 19.2, 10.8] },
+        draw(pen, s) {
+          pen.text('an island', 1010, 420);
+          pen.text('the only town', x, 505, { size: 52 / s.zoom });
+        },
+      });
+      show(land);
+      say`One ${() => zoom(land.at('town'))}two three four five six seven.`;
+      say`This is the only town that the whole island has.`;
+    });
+  expectAmong(
+    near(999),
+    /"the only town" in custom "the land" reaches \d+ px past the edge while the camera is near/,
+  );
+  same(
+    near(1009).filter((one) => /past the edge/.test(one)),
+    [],
+  );
+});
+
+test('check: two pieces that look alike and change places are no jump', () => {
+  const twins = saidOf(() => {
+    const cars = custom({
+      w: 1700,
+      h: 300,
+      name: 'the cars',
+      state: { at: 0 },
+      draw(pen, s) {
+        const isOver = s.at > 0.5;
+        pen.rect(100 + 200 * s.at, 100, 60, 40, { fill: isOver ? 'red' : 'blue' });
+        pen.rect(1400 + 200 * s.at, 100, 60, 40, { fill: isOver ? 'blue' : 'red' });
+        for (let i = 0; i < 3; i++)
+          pen.circle(300 + i * 100 + 300 * s.at, 200, 20, { fill: 'green' });
+      },
+    });
+    show(cars);
+    say`One ${() => cars.to({ at: 1 })}two three four five six seven eight.`;
+  });
+  same(
+    twins.filter((one) => /nobody can follow/.test(one)),
+    [],
+  );
 });
