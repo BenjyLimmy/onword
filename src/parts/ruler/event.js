@@ -16,6 +16,7 @@ export const event = part('event', {
   enter: 'draw',
   enters: 0.5,
   sizes: false,
+  hidden: ['label'],
   props: { place: ['number', 0], text: 'text' },
   rect(_pen, s, up) {
     const { level, shift, w } = up.row(this);

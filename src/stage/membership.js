@@ -10,7 +10,7 @@ const AFTER_ROOM_S = 0.35;
 
 export const membership = {
   /** From now on these are the kids of the box, in this order. */
-  membership(box, list, options = {}) {
+  membership(box, list, given = {}) {
     const old = box.members.target();
     const added = list.filter((x) => !old.includes(x));
     const gone = old.filter((x) => !list.includes(x));
@@ -21,8 +21,8 @@ export const membership = {
     const t = isOn
       ? timeOfChange(this, box, added, gone)
       : Math.max(this.t - this.early(this.cue, []), box.gone, 0);
-    known(
-      options,
+    const options = known(
+      given,
       ['from', 'copy'],
       added.length ? `putting ${added[0].title} into ${box.title}` : box.title,
     );

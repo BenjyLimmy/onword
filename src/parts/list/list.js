@@ -29,6 +29,7 @@ say\`It looks at \${() => queue.walk()}every job that waits.\`;`,
   look: 'rimmed',
   options: { ...ADD_OPTIONS, put: ['at', 'as', 'from', 'copy'] },
   inner: ['setKids', 'come', 'fillHole'],
+  ownGhost: true,
   props: {
     across: ['fixed', false],
     up: ['fixed', false],

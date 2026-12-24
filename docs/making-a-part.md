@@ -76,6 +76,13 @@ Every function gets `(pen, s)`; `this` is the part. Coordinates are px of the pa
 - `find(key)`: the piece (or a list of pieces, which then act as one) for `.at(key)`, or nothing; `keys()`: what to offer when the key is wrong. Without them: position from 1, or the text of `main`. `.at(-1)`, `.at('last')` and ranges with them are worked out for you when `find` takes positions from 1; it is asked with the key as written first, so a pair `[row, column]` is yours to read.
 - `options: { put: ['as', 'from', 'copy'] }`: the options each verb takes, by name. Any other is reported with the nearest right name and does not reach the verb. Where the arguments before them may be objects themselves (`bars.push({ name: 2 })`), `objects: { push: 1 }` says how many there are. A verb that takes none has no line here; `inner: ['plan']` names verbs that only onword itself calls.
 - `sizes: false, sizesWhy: 'it takes the room of its frame'`: this part has no size, and `size` given to it is an error. Without that it must obey `s`, `m`, `l` and `xl`.
+- What an author may write, and when. A call that is accepted has to change something: `test/part/silent-calls.test.js` tries every option, state and verb of every part, and a new one needs a sample in `test/support/calls/`.
+  - `hidden: ['step']`: props that only the part itself writes. `this.setOwn({ step: 2 })` writes them.
+  - `atStart: ['rows']`: options that count only when the part is made; `.set()` refuses them.
+  - `untilShown: ['direction']`: options that may still be changed before the part is in the picture.
+  - `instead: { at: '.moveTo(x, y)' }`: the verb to write in the place of an option that cannot be set.
+  - `pointsOnly: 'it is a place to point at: .mark(), focus()'`: a piece without a look of its own; this sentence is told when somebody sets one.
+  - `ownGhost: true`: `draw` shows `s.ghost` itself, so its pieces do not go pale a second time.
 - `reads()`: how many words must be read when it enters or its `main` changes; the next line waits for them.
 - `get: { slope(s, up) }`: a number others may read, `line.slope`, also at every frame.
 - `holds: true` on a piece: your part has room for what it holds at its side, `.hold(key)`: the size of a kid in `s.kids` counts that room, and your `size` and `arrange` have to leave it. Without it the piece holds nothing, as it stands among its neighbours, and the author is told what to write instead; `holds: 'hold it at a place on it: ax.at(3, 9).hold(...)'` says it in your words. A whole part always holds.

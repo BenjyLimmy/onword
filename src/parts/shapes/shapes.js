@@ -8,7 +8,7 @@ import { region } from './kinds.js';
 import { layersThroughFilm, layerVerbs } from './layers.js';
 import { makingVerbs } from './making-verbs.js';
 import { scaleFor, scaleVerbs } from './scale.js';
-import { COMMON_OPTIONS } from './shape-verbs.js';
+import { COMMON_OPTIONS, LINE_OPTIONS, WORDS_OPTIONS } from './shape-verbs.js';
 
 /**
  * What comes in at the moment the picture starts to
@@ -65,17 +65,17 @@ say\`Cut thinner, \${() => c.cut(32)}and it is nearly a rectangle.\`;`,
   wordsLast: true,
   sizes: false,
   sizesWhy: 'it takes the room that is there; the sizes of its shapes are in units',
-  args: () => ({}),
+  args: (options) => options ?? {},
   props: {},
   options: {
     circle: COMMON_OPTIONS,
     square: COMMON_OPTIONS,
     rect: COMMON_OPTIONS,
     polygon: COMMON_OPTIONS,
-    segment: COMMON_OPTIONS,
+    segment: LINE_OPTIONS,
     sector: COMMON_OPTIONS,
     tiles: COMMON_OPTIONS,
-    write: [...COMMON_OPTIONS, 'size'],
+    write: [...WORDS_OPTIONS, 'size'],
   },
   settle(film) {
     for (const node of film.nodes) {

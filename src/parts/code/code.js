@@ -29,6 +29,7 @@ say\`And a name \${() => file.to('kind: Deployment\\nname: web\\nspec:\\n  repli
   },
   main: 'src',
   framed: true,
+  ownGhost: true,
   look: 'rimmed',
   ownLabel: true,
   props: { lang: 'fixed', src: ['text', ''], typed: ['amount', 1] },

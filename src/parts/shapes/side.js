@@ -29,6 +29,7 @@ export const side = part('side', {
   enters: 0.7,
   leaves: LAST.state,
   sizes: false,
+  hidden: ['key', 'big', 'drawn', 'label'],
   props: { key: 'fixed', text: 'text', big: ['fixed', 'l'], drawn: ['amount', 0] },
   size: () => ({ w: 24, h: 24 }),
   arrange: () => [],

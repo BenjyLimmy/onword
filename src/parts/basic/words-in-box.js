@@ -12,6 +12,7 @@ export const boxWords = part('words in a box', {
   ownLabel: true,
   sizes: false,
   enters: 0,
+  pointsOnly: `it is a place to point at: .mark(), focus(), a link, a brace; a word gets its colour from the film: film(title, { colours: { good: ['green', 'Running'] } }, ...)`,
   props: { words: ['fixed', ''], line: ['fixed', 'label'] },
   rect(pen, s, up) {
     const layout = boxLayout(this.box, pen, up);

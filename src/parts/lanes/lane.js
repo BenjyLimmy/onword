@@ -20,6 +20,7 @@ const lane = part('lane', {
   holds: true,
   ownLabel: true,
   sizes: false,
+  hidden: ['label'],
   props: { name: ['text', ''] },
   size(_pen, s) {
     const size = lanesOf(this)?.now.size;

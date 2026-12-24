@@ -22,6 +22,7 @@ export const layout = (name, { props, size, place, ...def }) =>
     layout: true,
     ownLabel: true,
     look: 'rimmed',
+    ownGhost: true,
     props: { size: ['fixed', 'auto'], folded: ['number', 0], ...props },
     make({ parts, size, label }) {
       if (size !== undefined && !label)

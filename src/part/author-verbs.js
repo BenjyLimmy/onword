@@ -21,9 +21,9 @@ function keysOfKids() {
 }
 
 function markPiece(node, what, options) {
-  if (options) known(options, ['hold'], 'mark()');
+  const how = options && known(options, ['hold'], 'mark()');
   const target = markedBy(node, what);
-  if (target !== nothing) rig.film.mark(target, options);
+  if (target !== nothing) rig.film.mark(target, how);
 }
 
 function markedBy(node, what) {
@@ -72,17 +72,52 @@ function insteadOfHolding(node, part) {
   return `for words beside it write add(brace(piece, ${words})), for a part show it and add(link(piece, part)); or let the whole ${(node.owner ?? node).whole.def.name} hold it`;
 }
 
+/** Whether this prop of a part can be changed now. Where it cannot, the author hears what to write instead. */
+function mayChange(node, name, value) {
+  const { def, title } = node;
+  if (def.pointsOnly) {
+    problem(`${title} has no "${name}" of its own`, def.pointsOnly);
+    return false;
+  }
+  const inMaking = `${def.name}(..., { ${name}: ${quote(value)} })`;
+  if (def.atStart.includes(name)) {
+    const verb = def.instead?.[name];
+    problem(
+      `${title} takes "${name}" only when it is made`,
+      verb ? `now it is ${verb}` : `write it there: ${inMaking}`,
+    );
+    return false;
+  }
+  if (def.untilShown?.includes(name) && rig.film?.onStage(node)) {
+    problem(
+      `${title} takes "${name}" only before it is shown`,
+      `write it where it is made: ${inMaking}`,
+    );
+    return false;
+  }
+  if (def.layout && name === 'size' && !node.tracks.label.target()) {
+    problem(
+      `${title} has no size without a label: it is that of its title`,
+      'give each part its size',
+    );
+    return false;
+  }
+  if (def.changes.includes(name) || name === 'out') return true;
+  known({ [name]: 1 }, def.changes, title);
+  return false;
+}
+
 export const authorVerbs = {
   /** Its content becomes this. */
   to(value, options) {
-    this.change(this.def.main ?? 'label', value, options);
+    const how = known(options, ['d'], `${this.def.name}.to()`);
+    this.change(this.def.main ?? 'label', value, how);
     return this;
   },
 
   set(props) {
     for (const [name, value] of Object.entries(props)) {
-      if (this.tracks[name]) this.change(name, value);
-      else known({ [name]: 1 }, this.def.offers, this.title);
+      if (mayChange(this, name, value)) this.change(name, value);
     }
     return this;
   },
@@ -133,7 +168,7 @@ export const authorVerbs = {
   },
 
   hold(part, options) {
-    if (options) known(options, ['side', 'from', 'copy'], 'hold()');
+    const how = options && known(options, ['side', 'from', 'copy'], 'hold()');
     const instead = insteadOfHolding(this, part);
     if (instead) {
       const what = part?.title ?? quote(part);
@@ -141,7 +176,13 @@ export const authorVerbs = {
       if (part instanceof Node) part.told = true; // or it is told again as never shown
       return part;
     }
-    rig.film.attach(part, this, { held: true, side: 'bottom', ...options });
+    if (how?.side && this.def.overlay) {
+      problem(
+        `${this.title} has no sides`,
+        'leave side out: what a line holds stands at its middle',
+      );
+    }
+    rig.film.attach(part, this, { held: true, side: 'bottom', ...how });
     return part;
   },
 

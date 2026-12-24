@@ -121,6 +121,7 @@ const makeBrace = part('brace', {
   enters: 0.6,
   attach: 'bottom',
   holds: 'let the part hold it that the brace is over: x.hold(part)',
+  hidden: ['over', 'label'],
   props: { text: 'text', over: ['number', 0], side: ['fixed', 'bottom'], size: ['fixed', 's'] },
   make({ of }) {
     this.ranges = [of];
@@ -203,7 +204,7 @@ const makeBrace = part('brace', {
       const isAbsent = film?.onStage(this) && !parts.some((x) => film.onStage(x));
       if (isAbsent) return film.shownWithout(parts[0], this);
       this.ranges.push(parts);
-      return this.set({ over: this.ranges.length - 1 });
+      return this.setOwn({ over: this.ranges.length - 1 });
     },
   },
 });

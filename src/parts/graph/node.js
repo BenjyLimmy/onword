@@ -36,6 +36,8 @@ export const node = part('node', {
   holds: true,
   framed: true,
   ownLabel: true,
+  hidden: ['open', 'visited'],
+  ownGhost: true,
   props: { icon: 'icon', open: ['number', 0], visited: ['amount', 0] },
   size(pen, s) {
     const icon = s.icon ? ICON_PX + ICON_GAP_PX : 0;

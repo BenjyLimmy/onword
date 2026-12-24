@@ -19,6 +19,7 @@ export const bin = part('bin', {
   main: 'n',
   ring: [5, 5],
   /** `falls`: { t, d, grains } of each time that something falls into it. */
+  hidden: ['n', 'falls'],
   props: { n: ['count', 0], falls: ['fixed', []] },
   live(_pen, s) {
     const peak = highestCount(this.home.parent);

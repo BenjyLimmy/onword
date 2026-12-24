@@ -137,6 +137,7 @@ say\`\${() => gap.run(0)}Let one dot slide into the other, and the line becomes 
     }
     return good;
   },
+  hidden: ['wide'],
   props: {
     x: ['numbers', [0, 10]],
     y: ['numbers', [0, 10]],
@@ -160,7 +161,7 @@ say\`\${() => gap.run(0)}Let one dot slide into the other, and the line becomes 
     level: [...LOOK_OPTIONS, 'dashed'],
     dot: [...LOOK_OPTIONS, 'x', 'y', 'on', 'show', 'drop', 'hollow', 'digits'],
   },
-  inner: ['own', 'look', 'pair'],
+  inner: ['own', 'look', 'pair', 'tick'],
   size: axesSize,
   reads() {
     return [this.now.xLabel, this.now.yLabel].filter(Boolean).length * 2;

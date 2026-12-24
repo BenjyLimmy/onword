@@ -75,7 +75,7 @@ export const makingVerbs = {
     if (!isGood) problem('tiles need the height of every column', 'tiles([1, 2, 3])');
     return makeOnBoard(this, tiles, {
       heights: isGood ? heights : [1],
-      corner: [0, 0],
+      ...(!options?.at && { corner: [0, 0] }),
       ...options,
     });
   },

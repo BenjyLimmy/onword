@@ -105,6 +105,7 @@ export const polygon = shapeKind('polygon', {
 
 export const segment = shapeKind('segment', {
   props: { points: 'fixed' },
+  isFlat: true,
   open: true,
   outline({ points: [from, to] }) {
     const dx = to[0] - from[0];
@@ -188,6 +189,8 @@ export const region = shapeKind('region', {
 /** Words on the board, as a shape without an outline: its side `center` has them. */
 export const words = shapeKind('words', {
   props: { text: 'text', big: ['fixed', 'l'] },
+  ownGhost: false,
+  isFlat: true,
   main: 'text',
   enters: LAST.enter,
   outline() {

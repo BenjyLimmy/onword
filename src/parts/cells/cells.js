@@ -1,6 +1,6 @@
 // The part `cells`: many equal things that count as one.
 
-import { clamp, isLive, part, problem } from '../../part/index.js';
+import { clamp, isLive, isOptions, part, problem } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { followMembers } from '../shared/order.js';
 import { ordered } from '../shared/ordered-verbs.js';
@@ -32,6 +32,8 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
   args: ['n'],
   ring: [4, 4],
   named: NAMED_PX,
+  hidden: ['mostAt', 'mostOn', 'leastAt', 'leastOn'],
+  atStart: ['icon'],
   props: {
     n: ['fixed', 1],
     columns: 'fixed',
@@ -120,7 +122,7 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
         const now = count.isValue ? () => count.now : count;
         this.kids.forEach((kid, i) => {
           if (as !== undefined) kid.as(as);
-          kid.set({ on: () => clamp(now() - i) });
+          kid.setOwn({ on: () => clamp(now() - i) });
         });
         return this;
       }
@@ -133,9 +135,23 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
       }
       const left = new Set([except].flat().map((i) => this.at(i)));
       const filled = this.kids.slice(0, count).filter((kid) => !left.has(kid));
+      if (as === undefined && filled.length && filled.every((kid) => kid.now.on === 1)) {
+        problem(
+          `${this.title}.fill(${count}) changes nothing: these places are full already`,
+          `empty them before it is shown: ${this.def.name}(${this.kids.length}).empty(), or give a colour: fill(${count}, { as })`,
+        );
+      }
       return this.wave(filled, (kid) => kid.fill({ as }), { order });
     },
-    empty({ order } = {}) {
+    empty(options = {}) {
+      if (!isOptions(options)) {
+        problem(
+          `${this.title}.empty(${quote(options)}): it empties all of them`,
+          `some of them: .at([1, ${this.kids.length}]).empty()`,
+        );
+        return this;
+      }
+      const { order } = options;
       return this.wave(this.kids, (kid) => kid.empty(), { order });
     },
     /** There are n of them from now on: the last ones come or go. */

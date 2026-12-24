@@ -1,9 +1,9 @@
 // Verbs of axes that change the window or the unit.
-import { clamp, isLive, LAST, problem, rig, smooth } from '../../part/index.js';
+import { clamp, isLive, LAST, Node, problem, rig, smooth } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { place } from '../shared/place.js';
 import { area } from './area.js';
-import { isWindow, unknownProp } from './arguments.js';
+import { isWindow } from './arguments.js';
 import { curve } from './curve.js';
 import { dot } from './dot.js';
 import { level } from './level.js';
@@ -129,14 +129,7 @@ export const windowVerbs = {
         showWindow(this, null, range);
       }
     }
-    for (const [name, value] of Object.entries(rest)) {
-      if (this.tracks[name]) {
-        this.change(name, value);
-      } else {
-        this.change(unknownProp(this, name));
-      }
-    }
-    return this;
+    return Node.prototype.set.call(this, rest);
   },
 };
 

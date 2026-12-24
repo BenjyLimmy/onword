@@ -57,6 +57,8 @@ const makePart = (picture, { name, states, places }) =>
     sizesWhy: 'w and h say how large it is',
     takes: ['w', 'h', 'name', 'state', 'places', 'draw'],
     main: name ? 'called' : undefined,
+    hidden: ['called'],
+    ownGhost: true,
     props: { ...states, called: ['fixed', name] },
     size: () => ({ w: picture.w, h: picture.h }),
     arrange: () => [],
@@ -86,6 +88,7 @@ const makePart = (picture, { name, states, places }) =>
       picture.draw.call(this, authorPen(pen), s, TOOLS);
       oneAfterTheOther(list.slice(before));
     },
+    objects: { to: Infinity }, // states
     verbs: {
       /** Several states: one after the other, in the time there is. */
       to(...steps) {

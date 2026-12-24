@@ -6,6 +6,10 @@ import { boundsOf, middleOf, poseAlong, rotate } from './points.js';
 import { side } from './side.js';
 
 export const COMMON_OPTIONS = ['as', 'state', 'label', 'at', 'corner', 'fill', 'name'];
+/** Of a line, which has no face. */
+export const LINE_OPTIONS = COMMON_OPTIONS.filter((name) => name !== 'fill');
+/** Of words, which are a label themselves. */
+export const WORDS_OPTIONS = LINE_OPTIONS.filter((name) => name !== 'label');
 
 /**
  * The sides of the box round a shape. `out` is where their
@@ -111,7 +115,7 @@ export const whereVerbs = {
       node.change('text', text);
       if (as !== undefined) {
         node.as(as);
-        node.set({ drawn: 1 });
+        node.setOwn({ drawn: 1 });
       }
     }
     // the storyboard calls a shape by the words in its middle

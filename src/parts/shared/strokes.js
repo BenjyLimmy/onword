@@ -16,6 +16,18 @@ export function drawnShare(node, s) {
   return [s.enter >= 1 ? 1 : smooth(1 - Math.cbrt(1 - s.enter)), 1];
 }
 
+/** Draws a line, `draw(isGhost)`, and the change between the two: as a ghost it is thin and dashed. */
+export function withGhost(pen, ghost, draw) {
+  if (!(ghost > 0)) {
+    draw(false);
+    return;
+  }
+  if (ghost < 1) pen.group({ alpha: 1 - ghost }, () => draw(false));
+  pen.group({ alpha: ghost }, () => draw(true));
+}
+/** px of a line that is a ghost. */
+export const GHOST_PX = 4;
+
 /**
  * The outline round a line that is marked: `draw(stroke,
  * width)` draws the line, `share` is how far the mark has come.

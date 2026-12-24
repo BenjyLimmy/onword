@@ -14,6 +14,8 @@ export const ADD_OPTIONS = {
   to: ['as', 'from', 'copy'],
 };
 /** What an ordered piece needs besides its own props. */
+/** The names of the props below, which only the verbs move. */
+export const CARRIED = ['lift', 'slide', 'aside'];
 export const CARRIED_PROPS = { lift: ['amount', 0], slide: ['number', 0], aside: ['fixed', 0] };
 
 /** f(kids, since) while they make room: it moves in step with them. */

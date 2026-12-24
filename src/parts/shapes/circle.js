@@ -129,6 +129,7 @@ export const circle = shapeKind('circle', {
    * `forms` are all changes of its form, `run` is how many
    * of them are done; `sunk`: what lay on it has sunk in.
    */
+  hidden: ['forms', 'run', 'sunk'],
   props: { r: ['number', 1], forms: ['fixed', []], run: ['number', 0], sunk: ['amount', 0] },
   outline(s) {
     const form = this.form(s);
@@ -281,7 +282,7 @@ export const circle = shapeKind('circle', {
       const { film } = rig;
       const shapes = given.flatMap((x) => x.list ?? [x]);
       this.sunk = sunkShapes(this, shapes);
-      this.set({ sunk: 1 });
+      this.setOwn({ sunk: 1 });
       for (const shape of shapes) {
         if (film.onStage(shape)) film.remove(shape);
       }

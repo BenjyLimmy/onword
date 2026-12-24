@@ -24,12 +24,15 @@ export function part(name, def) {
   const takes = Array.isArray(def.args)
     ? def.args.map((a) => a.replace('...', ''))
     : (def.takes ?? []);
-  const named = Object.keys(props.kinds).filter(
-    (prop) => prop !== 'out' && (prop !== 'size' || def.sizes !== false),
-  );
-  // named in the message about an option that does not exist
-  const offers = [...takes, ...named];
-  const full = { ...def, takes, offers, name, ...props };
+  // what is made inside another part has the size that this one gives it
+  const isSized = def.sizes !== false && (def.doc || def.layout || def.props?.size);
+  const hidden = ['out', ...(isSized ? [] : ['size']), ...(def.hidden ?? [])];
+  const named = Object.keys(props.kinds).filter((prop) => !hidden.includes(prop));
+  const atStart = def.atStart ?? [];
+  // named in the message about an option that does not exist, when it is made and later
+  const offers = [...new Set([...takes, ...named])].filter((prop) => !hidden.includes(prop));
+  const changes = named.filter((prop) => !atStart.includes(prop));
+  const full = { ...def, takes, offers, changes, atStart, name, ...props };
   const Kind = class extends Node {};
   addVerbs(Kind, full);
   addGetters(Kind, full);
@@ -60,7 +63,7 @@ function readProps(name, props) {
 
 function addVerbs(Kind, def) {
   for (const [verb, fn] of Object.entries(def.verbs ?? {})) {
-    const value = def.options?.[verb] ? strict(def, verb, fn) : fn;
+    const value = def.inner?.includes(verb) ? fn : strict(def, verb, fn);
     Object.defineProperty(Kind.prototype, verb, { value, writable: true, configurable: true });
   }
 }
@@ -77,17 +80,18 @@ function addGetters(Kind, def) {
 
 /**
  * `options: { send: ['as', 'locked'] }` in a part: the options object given last to that verb may
- * hold these and no others.
+ * hold these and no others; a verb without a line there takes none.
  * `objects: { send: 1 }`: so many arguments before it may be objects themselves.
  */
 function strict(def, verb, fn) {
-  const names = def.options[verb];
-  const objects = def.objects?.[verb] ?? 0;
+  const names = def.options?.[verb] ?? [];
+  const objects = def.objects?.[verb] ?? (def.options?.[verb] ? 0 : fn.length);
   const sends = names.includes('locked');
   const takes = sends ? [...names, 'lands'] : names; // what sends something also takes lands: true
   return function (...given) {
+    const isLast = given.length > objects && isOptions(given.at(-1));
+    if (isLast) given.push(known(given.pop(), takes, `${def.name}.${verb}()`));
     const last = given.at(-1);
-    if (given.length > objects && isOptions(last)) known(last, takes, `${def.name}.${verb}()`);
     if (!sends || !isOptions(last) || !('lands' in last)) return fn.apply(this, given);
     const { lands, ...rest } = last;
     const send = () => fn.apply(this, [...given.slice(0, -1), rest]);

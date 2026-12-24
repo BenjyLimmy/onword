@@ -52,6 +52,8 @@ say\`And one \${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.\
   },
   takes: ['names', 'from', 'copy'],
   main: 'src',
+  hidden: ['names', 'form'],
+  atStart: ['size'],
   props: { src: 'fixed', form: 'fixed', size: ['fixed', 'l'] },
   make({ src, names, from }) {
     if (from) {
@@ -160,7 +162,7 @@ say\`And one \${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.\
         if (!all.length) this.at(key); // it says what is wrong
         return all;
       });
-      return this.wave(struck, (term) => term.set({ struck: 1 }));
+      return this.wave(struck, (term) => term.setOwn({ struck: 1 }));
     },
   },
 });

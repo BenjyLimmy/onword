@@ -1,9 +1,12 @@
 // A part at the moment that the clock stands at: its props, and the colours that follow from them.
 
 import { between } from '../draw/index.js';
-import { clock } from '../time/index.js';
+import { clock, Swap } from '../time/index.js';
 import { rig } from './rig.js';
 import { OUT, PX, share, toneOf } from './states.js';
+
+/** States that go for all that a thing is made of; the others are a sign on its corner. */
+const OF_ALL_PIECES = ['ghost', 'off'];
 
 /** Fills `node.s` for this moment. */
 export function readNow(node) {
@@ -14,13 +17,32 @@ export function readNow(node) {
   const parent = node.homeAt(clock.t)?.parent;
   readColours(node, parent);
   goOutWithOthers(node, parent);
+  if (parent && isSpokenForBy(node, parent)) s.state ??= ofAllPieces(parent.read().state);
+  s.ghost = share(s.state, 'ghost');
+  s.off = share(s.state, 'off');
+  s.wentOut = s.out; // without its ghost, for what stands in it
+  if (!node.def.ownGhost) s.out = Math.max(s.out, s.ghost);
   if (s.out > 0) {
     s.tone = between(s.tone, OUT, s.out);
     s.ink = s.out < 1 ? [s.ink, 'muted', s.out] : 'muted';
   }
-  s.ghost = share(s.state, 'ghost');
-  s.off = share(s.state, 'off');
   return s;
+}
+
+/** A row without a frame has nothing of its own to be seen: what is said to it is said to all in it. */
+const isBareLayout = ({ def, tracks: { label } }) =>
+  def.layout && !label.first && !label.keys.some((key) => key.to);
+
+/** Whether the state of what a thing stands in is its own too: not where that has a face or a frame to show it. */
+function isSpokenForBy(node, parent) {
+  if (node.held || node.def.attach) return false;
+  return parent.def.layout ? isBareLayout(parent) : !parent.def.ownGhost;
+}
+
+function ofAllPieces(state) {
+  if (!(state instanceof Swap)) return OF_ALL_PIECES.includes(state) ? state : undefined;
+  const [from, to] = [state.from, state.to].map(ofAllPieces);
+  return from || to ? new Swap(from, to, state.p) : undefined;
 }
 
 function readProps(node) {
@@ -39,8 +61,8 @@ function readProps(node) {
 function readColours(node, parent) {
   const { s } = node;
   const look = node.def.look ?? 'solid';
-  const inherited = () =>
-    parent && !parent.def.layout && !parent.def.overlay ? parent.read().hue : null;
+  const isColoured = parent && !parent.def.overlay && (!parent.def.layout || isBareLayout(parent));
+  const inherited = () => (isColoured ? parent.read().hue : null);
   const { as } = s;
   s.hue = as ?? inherited();
   if (Array.isArray(as)) {
@@ -65,9 +87,9 @@ const settledHue = (hue) => (Array.isArray(hue) ? hue[1] : hue);
 function goOutWithOthers(node, parent) {
   const { s, ends } = node;
   const around = parent ?? node.owner;
-  if (around && s.out < 1 && !node.nodes) s.out = Math.max(s.out, around.read().out ?? 0);
+  if (around && s.out < 1 && !node.nodes) s.out = Math.max(s.out, around.read().wentOut ?? 0);
   if (ends?.length && s.out < 1) s.out = Math.max(s.out, Math.min(...ends.map(endOut)));
 }
 
 const endOut = (end) =>
-  end.nodes ? Math.min(...end.nodes.map((n) => n.read().out)) : end.read().out;
+  end.nodes ? Math.min(...end.nodes.map((n) => n.read().wentOut)) : end.read().wentOut;

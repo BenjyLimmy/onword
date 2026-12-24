@@ -26,6 +26,8 @@ export const turns = ({ from, to, p }) =>
   [present(to) ? 1 - 2 * p : 1 - p / 0.75, present(from) ? 2 * p - 1 : (p - 0.25) / 0.75].map((a) =>
     clamp(a),
   );
+/** What had no number yet has the new one at once. */
+const fromNumber = (a, b, p) => (typeof a === 'number' ? mix(a, b, p) : b);
 const swap = (a, b, p) => (a === b ? b : new Swap(a instanceof Swap ? a.to : a, b, p));
 export function numbers(a, b, p) {
   if (a && b && a.length === b.length) return b.map((v, i) => mix(a[i], v, p));
@@ -50,13 +52,14 @@ const shapes = (a, b, p) => (!a || !b ? b : shape((x) => mix(a(x), b(x), p)));
 
 /**
  * The kinds. `d`: how long a change lasts ('long' fills the words about it). `room`: whether a
- * change can alter the room the part needs. `whole`: cannot be caught half way.
+ * change can alter the room the part needs. `whole`: cannot be caught half way. `isNumber`: one
+ * number, more or less of something.
  */
 export const KINDS = {
   fixed: { d: 0, blend: (_, b) => b, room: true },
-  amount: { d: LAST.state, blend: mix },
-  number: { d: LAST.move, blend: mix, room: true },
-  count: { d: 'long', blend: mix, room: true },
+  amount: { d: LAST.state, blend: mix, isNumber: true },
+  number: { d: LAST.move, blend: fromNumber, room: true, isNumber: true },
+  count: { d: 'long', blend: mix, room: true, isNumber: true },
   text: { d: LAST.state, blend: swap, room: true, whole: true },
   icon: { d: LAST.state, blend: swap, room: true, whole: true },
   colour: { d: LAST.state, blend: colour, whole: true },

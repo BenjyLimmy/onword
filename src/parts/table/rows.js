@@ -2,7 +2,7 @@
 
 import { Node, part, problem } from '../../part/index.js';
 import { quote } from '../../problems.js';
-import { CARRIED_PROPS, glideAt } from '../shared/order.js';
+import { CARRIED, CARRIED_PROPS, glideAt } from '../shared/order.js';
 import { asText, drawBand, drawDots, drawItemWords, wordsShown } from '../shared/row-pieces.js';
 import { colourShare } from '../shared/tint.js';
 import { ROW_PX } from './heights.js';
@@ -13,6 +13,7 @@ const word = part('word', {
   args: ['text'],
   main: 'text',
   ring: [16, -3, 1],
+  hidden: ['head'],
   props: { text: 'text', head: ['fixed', false] },
   size: (pen, s) => ({ w: pen.measure(asText(s.text), WORD_STYLE), h: ROW_PX }),
   /** Where its letters begin in its place. */
@@ -38,6 +39,7 @@ const row = part('row', {
   ring: [-10, -4],
   leaves: 0.3,
   card: true,
+  hidden: CARRIED,
   props: { ...CARRIED_PROPS },
   make({ cells }) {
     this.setKids((cells ?? []).map((v) => word(v)));

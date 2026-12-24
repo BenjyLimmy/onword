@@ -126,6 +126,13 @@ export const structureVerbs = {
   },
   close(key) {
     const n = neededNode(this, key);
+    if (n && !n.kids.length) {
+      problem(
+        `there is nothing inside ${n.title}`,
+        `write .open('${n.text}', graph({ ... })) first`,
+      );
+      return this;
+    }
     return n ? turnBranch(this, n, 0) : this;
   },
 };
@@ -180,8 +187,8 @@ export function edgeBetween(graph, a, b) {
 
 function turnBranch(graph, n, open) {
   const { film } = rig;
-  n.set({ open });
-  n.kids[0]?.set({ open });
+  n.setOwn({ open });
+  n.kids[0]?.setOwn({ open });
   const t = film ? Math.max(film.t, n.readyAt) : 0;
   graph.touched.push(t);
   if (film?.onStage(graph) && !film.still) film.occupy(t + ARRANGE_S, `the opening of ${n.title}`);

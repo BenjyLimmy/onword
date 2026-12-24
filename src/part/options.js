@@ -10,26 +10,31 @@ export const isOptions = (v) =>
 const nameOf = (x) => x.title ?? quote(x);
 
 /**
- * Reports and takes out every option that is not one of `names`; true when there is none. Every
- * verb that takes options asks this, by itself or by `options` in its part.
+ * The options that are among `names`; every other is told. Every verb that takes options asks this,
+ * by itself or by `options` in its part. What the author wrote stays as it is: a film runs several
+ * times, and one object may be given to several parts. `at`: the place of the call, when it is over.
  */
-export function known(options, names, who) {
+export function known(options, names, who, at) {
   if (options && !isOptions(options)) {
     const fix = names.length ? `it takes { ${names.join(', ')} }` : 'leave it out';
-    problem(`${who} does not take ${nameOf(options)}`, fix);
-    return false;
+    problem(`${who} does not take ${nameOf(options)}`, fix, at);
+    return {};
   }
-  const wrong = Object.keys(options ?? {}).filter((name) => !names.includes(name));
-  for (const name of wrong) {
-    delete options[name];
+  const right = {};
+  for (const [name, value] of Object.entries(options ?? {})) {
+    if (names.includes(name)) {
+      right[name] = value;
+      continue;
+    }
     problem(
       `${who} has no option "${name}"`,
       names.length
         ? `the nearest is "${near(name, names)[0]}"; it takes ${names.join(', ')}`
         : 'it takes none',
+      at,
     );
   }
-  return !wrong.length;
+  return right;
 }
 
 export function readArgs(def, given) {

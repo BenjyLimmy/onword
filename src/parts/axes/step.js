@@ -31,6 +31,7 @@ export const step = part('step', {
   leaves: LAST.state,
   ring: [16, 16],
   sizes: false,
+  hidden: ['nth', 'many', 'label'],
   props: {
     p: 'fixed',
     q: 'fixed',

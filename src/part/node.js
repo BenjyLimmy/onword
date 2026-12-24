@@ -13,6 +13,10 @@ export let making = null;
 /** What a thing stands in; before it has a place, what made it. */
 const outerOf = (node) => node.home?.parent ?? node.maker;
 
+/** A prop that only the verbs of a part move: a film cannot begin with it, what another part makes can. */
+const isForOnwordOnly = ({ def, maker }, name) =>
+  !maker && !!def.doc && !!def.hidden?.includes(name);
+
 /** One option, as it was given to the function that makes the part. */
 function giveOption(node, name, value) {
   const { def } = node;
@@ -21,7 +25,7 @@ function giveOption(node, name, value) {
       `${def.name}() has no size`,
       def.sizesWhy ?? 'it takes the room there is; leave size out',
     );
-  } else if (node.tracks[name]) {
+  } else if (node.tracks[name] && !isForOnwordOnly(node, name)) {
     node.change(name, value);
   } else if (!def.takes.includes(name)) {
     known({ [name]: 1 }, def.offers, `${def.name}()`);

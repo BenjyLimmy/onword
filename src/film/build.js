@@ -1,6 +1,6 @@
 // Builds a film: its body runs until what one run tells the next one no longer changes.
 
-import { madeOutsideFilm, Node, rig } from '../part/index.js';
+import { known, madeOutsideFilm, Node, rig } from '../part/index.js';
 import { site } from '../problems.js';
 import { setClock } from '../time/index.js';
 import { Film } from './film.js';
@@ -10,6 +10,8 @@ const STACK_LINES = 30;
 const MOST_CORRECTIONS = 3;
 /** Seconds that two runs may differ and still agree. */
 const SAME_S = 0.05;
+/** What film() takes: every option that Film reads has its name here. */
+const OPTIONS = ['colours', 'terms'];
 
 /** @returns a film: `build(times?)` gives `{ duration, lines, sounds, problems, frame(t) }` */
 export function film(title, given, body) {
@@ -83,7 +85,9 @@ function runBody({ title, options, body, from, outside }, times, lastRun) {
     );
   }
   if (strays.length) return stopped(film); // it knows no colour of the film, and no time
+  known(options, OPTIONS, 'film()', from);
   try {
+    if (typeof body !== 'function') throw new TypeError('film() has no function');
     body();
   } catch (error) {
     film.crash(error);

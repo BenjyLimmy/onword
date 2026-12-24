@@ -29,6 +29,7 @@ export const span = part('span', {
   enter: 'draw',
   enters: 0.6,
   sizes: false,
+  hidden: ['label'],
   props: { from: ['number', 0], to: ['number', 0], text: 'text' },
   rect(_pen, s, up) {
     const { lane, w, shift } = up.row(this);

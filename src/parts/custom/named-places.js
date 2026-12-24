@@ -16,6 +16,8 @@ export const namedPlace = part('place', {
   enters: 0,
   leaves: 0,
   sizes: false,
+  pointsOnly:
+    'it is a place to point at: .mark(), focus(), a link, a brace; what the drawing looks like there follows from its state: pic.to({ ... })',
   props: { where: 'fixed' },
   size: () => ({ w: 1, h: 1 }),
   rect(_pen, s, up) {

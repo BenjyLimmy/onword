@@ -1,5 +1,6 @@
 // Which stretches of a text have a colour, and the text as runs of one colour for the pen.
 
+import { clamp } from '../../part/index.js';
 import { remember } from './remember.js';
 import { escaped } from './text-rows.js';
 
@@ -36,6 +37,19 @@ export function softOf(as, plain = 'surface') {
 }
 
 export const hasColour = (as) => (Array.isArray(as) ? hasColour(as[0]) || hasColour(as[1]) : !!as);
+
+const paleness = (s) => Math.max(s.out, s.off);
+/** How much paler a piece of a text is than the text, which is out as one: 0 to 1. */
+const palerThan = (whole, s) => clamp((paleness(s) - paleness(whole)) / (1 - paleness(whole) || 1));
+
+/** Whether a piece has a colour of its own, or is out, off or a ghost where the text is not. */
+export const looksDifferent = (s, whole) => hasColour(s.as) || palerThan(whole, s) > 0;
+export function inkOfPiece(s, whole, plain = 'ink') {
+  const ink = hasColour(s.as) ? inkOf(s.as, plain) : plain;
+  const pale = palerThan(whole, s);
+  if (!pale) return ink;
+  return pale < 1 ? [ink, 'faint', pale] : 'faint';
+}
 
 /** The colour at a letter; a later range lies over an earlier one. */
 export const fillAt = (ranges, at, plain) =>

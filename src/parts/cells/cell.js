@@ -28,6 +28,8 @@ function drawBareIcon(pen, s, one, as) {
 export const cell = part('cell', {
   framed: true,
   sizes: false,
+  hidden: ['on'],
+  ownGhost: true,
   props: { on: ['amount', 1], icon: 'icon' },
   draw(pen, s) {
     const { parent } = this.home;
@@ -64,13 +66,14 @@ export const cell = part('cell', {
       }
     });
   },
+  options: { fill: ['as'] },
   verbs: {
     fill({ as } = {}) {
       if (as !== undefined) this.as(as);
-      return this.set({ on: 1 });
+      return this.setOwn({ on: 1 });
     },
     empty() {
-      return this.set({ on: 0 });
+      return this.setOwn({ on: 0 });
     },
   },
 });

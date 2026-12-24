@@ -1,6 +1,7 @@
 // One thing after the other.
 
 import { wayOfRing } from '../frame/index.js';
+import { quote } from '../problems.js';
 import { LAST } from '../time/index.js';
 
 /** More things than this fill the words about them; fewer follow each other at the usual pace. */
@@ -14,6 +15,12 @@ export const series = {
   wave(things, fn, { order } = {}) {
     const start = this.t;
     const list = [...things];
+    if (order !== undefined && order !== 'scatter') {
+      this.problem(
+        `order: ${quote(order)} is no order`,
+        "leave it out, they come one after the other; 'scatter' takes them in any order",
+      );
+    }
     if (order === 'scatter') shuffle(list, `${this.title}${this.waveCount}`);
     this.waveCount++;
     const seconds = secondsOfWave(this, things, start);

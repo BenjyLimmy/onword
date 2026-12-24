@@ -17,6 +17,7 @@ export const call = part('call', {
   carrier: true,
   ownLabel: true,
   enters: 0.25,
+  hidden: ['go', 'old', 'row', 'high', 'locked', 'lost', 'back', 'label'],
   props: {
     text: ['text', ''],
     go: ['number', 1],

@@ -32,6 +32,9 @@ say\`And if the question \${() => { asks.send('19.90', { as: 'failed', lost: tru
   ownLabel: true,
   ownMark: true,
   enter: 'draw',
+  hidden: ['broken'],
+  atStart: ['from', 'to'],
+  ownGhost: true,
   props: { dashed: ['fixed', false], broken: ['amount', 0], from: 'fixed', to: 'fixed' },
   make({ ends, from, to }) {
     this.ends = ends;
@@ -78,10 +81,10 @@ say\`And if the question \${() => { asks.send('19.90', { as: 'failed', lost: tru
     ...sendVerbs,
     cut() {
       this.passing = false;
-      return this.set({ broken: 1 });
+      return this.setOwn({ broken: 1 });
     },
     mend() {
-      return this.set({ broken: 0 });
+      return this.setOwn({ broken: 0 });
     },
     /** The same line to another part: from here on it goes to `fresh` in place of `old`. Returns the new line, and what is asked of the old one from now on is asked of that. */
     swap(old, fresh) {

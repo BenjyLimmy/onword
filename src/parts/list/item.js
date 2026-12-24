@@ -1,7 +1,7 @@
 // The part item, and what an author can hand to a list.
 
 import { mix, Node, part, Swap } from '../../part/index.js';
-import { CARRIED_PROPS, glideAt } from '../shared/order.js';
+import { CARRIED, CARRIED_PROPS, glideAt } from '../shared/order.js';
 import { drawBand, drawDots, drawItemWords, wordsShown } from '../shared/row-pieces.js';
 import { colourShare, tint } from '../shared/tint.js';
 
@@ -18,6 +18,7 @@ export const item = part('item', {
   ring: [-10, -8],
   leaves: 0.3,
   card: true,
+  hidden: ['mid', ...CARRIED],
   props: { text: 'text', mid: ['number', 0], size: ['fixed', 's'], ...CARRIED_PROPS },
   size(pen, s) {
     return {

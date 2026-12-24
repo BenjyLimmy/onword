@@ -1,0 +1,280 @@
+// Verbs of links, layouts and all that shows words, numbers or time, with a sample for each option.
+import * as o from 'onword';
+import { beside, LOOK, untried, when } from './samples.js';
+
+const { show, add, box, row, col, link } = o;
+
+export const MORE_VERBS = {
+  'link that is not shown': [
+    () => {
+      const [a, z] = [box('a'), box('b')];
+      show(row(a, z));
+      return { x: link(a, z), z };
+    },
+    {
+      ...Object.fromEntries(
+        ['as', 'out', 'back', 'mark', 'hold', 'drop', 'focus', 'remove'].map((verb) => [
+          verb,
+          [(c) => add(c.x)], // of the line alone there is nothing to be seen yet
+        ]),
+      ),
+      send: [(c, p) => c.x.send('hi', p), { stay: true }],
+      reply: [(c, p) => c.x.reply('hi', p), { stay: true }],
+    },
+  ],
+  link: [
+    () => {
+      const [x0, z] = [box('a'), box('b')];
+      const k = box('k');
+      show(row(x0, z, k));
+      const x = link(x0, z);
+      add(x);
+      return { x, z, k, x0 };
+    },
+    {
+      send: [
+        (c, p) => c.x.send('hi', p),
+        {
+          as: 'good',
+          locked: true,
+          stay: untried('the line is there already: see the next one'),
+          refused: true,
+          lost: true,
+        },
+      ],
+      reply: [
+        (c, p) => c.x.reply('hi', p),
+        {
+          as: 'good',
+          locked: true,
+          stay: untried('the line is there already: see the next one'),
+          refused: true,
+          lost: true,
+        },
+      ],
+      cut: [(c) => c.x.cut()],
+      mend: [
+        (c) => {
+          c.x.cut();
+          c.x.mend();
+        },
+      ],
+      swap: [(c) => c.x.swap(c.z, c.k)],
+    },
+  ],
+  row: [
+    () => {
+      const [a, b, z] = [box('a'), box('b'), box('z')];
+      const x = row(a, b);
+      show(col(x, z));
+      return { x, a, b, z, f: box('f') };
+    },
+    {
+      add: [
+        (c, p) => c.x.add(...[c.f, p].filter(Boolean)),
+        { from: 'z', copy: when({ from: 'z' }, { copy: true }), before: 'a' },
+      ],
+      insert: [
+        (c, p) => c.x.insert(...[1, c.f, p].filter(Boolean)),
+        { from: 'z', copy: when({ from: 'z' }, { copy: true }) },
+      ],
+      remove: [(c) => c.x.remove(c.a)],
+      swap: [
+        (c, p) => c.x.swap(c.a, c.f, p),
+        { from: 'z', copy: when({ from: 'z' }, { copy: true }) },
+      ],
+      fold: [(c) => c.x.fold()],
+      unfold: [
+        (c) => {
+          c.x.fold();
+          c.x.unfold();
+        },
+      ],
+    },
+  ],
+  lanes: [
+    beside(() =>
+      o.lanes(
+        [
+          ['web', [0, 5, 'runs']],
+          ['db', [2, 9, 'waits']],
+        ],
+        { to: 20, now: 12 },
+      ),
+    ),
+    {
+      bar: [
+        (c, p) => c.x.bar('web', 10, 11.5, 'more', p),
+        {
+          as: 'good',
+          ends: 'x',
+          ahead: untried('the bar is over: see the next one'),
+          state: 'ghost',
+        },
+      ],
+    },
+  ],
+  'lanes with a bar that lasts': [
+    beside(() =>
+      o.lanes(
+        [
+          ['web', [0, 5, 'runs']],
+          ['db', [2, 9, 'waits']],
+        ],
+        { to: 20, now: 12 },
+      ),
+    ),
+    {
+      bar: [(c, p) => c.x.bar('web', 10, 15, 'more', p), { ahead: true }],
+    },
+  ],
+  histogram: [
+    beside(() => o.histogram({ from: 0, to: 4, step: 1, data: [1, 2, 2] })),
+    {
+      drop: [(c) => c.x.drop(3.5)],
+      span: [(c, p) => c.x.span(1, 3, 'x', p), { as: 'good' }],
+      to: [(c) => c.x.to([1, 1, 3, 2])],
+    },
+  ],
+  ruler: [
+    beside(() => o.ruler({ from: 0, to: 10, now: 3 })),
+    {
+      to: [(c) => c.x.to(6)],
+      put: [(c) => c.x.put(o.icon('car'), 5)],
+      event: [(c, p) => c.x.event(5, 'x', p), { as: 'good', state: 'ghost' }],
+      span: [(c, p) => c.x.span(5, 7, 'x', p), { as: 'good', state: 'ghost' }],
+    },
+  ],
+  plane: [
+    beside(() => {
+      const x = o.plane(4);
+      add(x.vector(1, 2));
+      return x;
+    }),
+    {
+      vector: [
+        (c, p) => add(c.x.vector(2, 1, p)),
+        { ...LOOK, show: true, from: [1, 1], digits: when({ show: true }, { digits: 1 }) },
+      ],
+      apply: [
+        (c) =>
+          c.x.apply([
+            [2, 0],
+            [0, 1],
+          ]),
+      ],
+      to: [
+        (c) =>
+          c.x.to([
+            [2, 0],
+            [0, 1],
+          ]),
+      ],
+      put: [(c) => c.x.put(o.icon('car'), 1, 1)],
+      reset: [
+        (c) => {
+          c.x.apply([
+            [2, 0],
+            [0, 1],
+          ]);
+          c.x.reset();
+        },
+      ],
+    },
+  ],
+  sequence: [
+    () => {
+      const [a, b, z] = [box('a'), box('b'), box('z')];
+      show(row(a, b, z));
+      const x = o.sequence([a, b, z]);
+      show(x);
+      return { x, a, b, z };
+    },
+    {
+      message: [
+        (c, p) => c.x.message(c.a, c.b, 'hi', p),
+        { as: 'good', locked: true, lost: true, back: true },
+      ],
+      reply: [
+        (c, p) => {
+          c.x.message(c.a, c.b, 'hi');
+          c.x.reply('yes', p);
+        },
+        { as: 'good', locked: true, lost: true },
+      ],
+      note: [(c, p) => c.x.note(c.a, 'hm', p), { as: 'good' }],
+    },
+  ],
+  terminal: [
+    beside(() => {
+      const t = o.terminal('t');
+      t.print('y z');
+      return t;
+    }),
+    {
+      run: [(c) => c.x.run('ls', 'x')],
+      print: [(c) => c.x.print('x')],
+      reset: [
+        (c) => {
+          c.x.print('x');
+          c.x.reset();
+        },
+      ],
+    },
+  ],
+  code: [
+    beside(() => o.code('js', 'let a = 1;')),
+    { to: [(c) => c.x.to('let b = 1;')], type: [(c) => c.x.type()] },
+  ],
+  text: [
+    beside(() => o.text('some words')),
+    { to: [(c) => c.x.to('other words')], type: [(c) => c.x.type()] },
+  ],
+  number: [beside(() => o.number(5)), { to: [(c) => c.x.to(9)], type: [(c) => c.x.type()] }],
+  formula: [
+    beside(() => o.formula('a * b = c * b')),
+    { to: [(c) => c.x.to('a = c')], cancel: [(c) => c.x.cancel('b')] },
+  ],
+  brace: [
+    () => {
+      const [a, b] = [box('a'), box('b')];
+      show(row(a, b));
+      const x = o.brace(a, 'words');
+      add(x);
+      return { x, a, b, z: b };
+    },
+    { over: [(c) => c.x.over(c.b)], to: [(c) => c.x.to('other')] },
+  ],
+  custom: [
+    beside(() =>
+      o.custom({
+        w: 200,
+        h: 100,
+        name: 'c',
+        state: { u: 0 },
+        draw(pen, s) {
+          pen.rect(0, 0, 50 + 100 * s.u, 80, { fill: 'blue' });
+        },
+      }),
+    ),
+    { to: [(c) => c.x.to({ u: 1 })] },
+  ],
+  cell: [
+    () => {
+      const l = o.cells(4);
+      const z = box('z');
+      show(row(l, z));
+      l.empty();
+      return { x: l.at(1), z };
+    },
+    {
+      fill: [(c) => c.x.fill()],
+      empty: [
+        (c) => {
+          c.x.fill();
+          c.x.empty();
+        },
+      ],
+    },
+  ],
+};

@@ -1,6 +1,7 @@
 // Draws a way with its arrowhead, and the words on it.
 
 import { clamp, mix, smooth } from '../../part/index.js';
+import { GHOST_PX, withGhost } from './strokes.js';
 import { CLEAR, lengthOf, pointAt, wayBetween } from './way-geometry.js';
 import { WORDS, wordsAt } from './way-words.js';
 
@@ -81,9 +82,17 @@ function drawBroken(pen, way, style, { upTo, broken }) {
  * The line itself. `broken` 0..1 opens a gap in its middle with a cross in it. `turn` 0..1: its
  * head moves from its end to its beginning.
  */
-export function drawWay(pen, s, way, options = {}) {
-  const { upTo = 1, broken = 0, turn = 0, bent = way.length > 2, plain = false } = options;
+export function drawWay(pen, s, way, options) {
+  withGhost(pen, s.ghost, (isGhost) => drawAs(pen, s, way, { ...options, isGhost }));
+}
+
+function drawAs(pen, s, way, options) {
+  const { upTo = 1, broken = 0, turn = 0, bent = way.length > 2, plain = false, isGhost } = options;
   const style = { ...drawnThick(s), dash: s.dashed, cap: bent ? 'flat' : undefined };
+  if (isGhost) {
+    Object.assign(style, { width: GHOST_PX, dash: true });
+    if (style.stroke === 'muted') style.stroke = 'faint';
+  }
   if (plain) style.head = 'none';
   let line = way;
   if (turn > 0 && !plain) {

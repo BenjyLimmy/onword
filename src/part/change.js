@@ -2,7 +2,7 @@
 
 import { alias, icons } from '../draw/index.js';
 import { near, quote } from '../problems.js';
-import { isLive, KINDS, LAST, mix } from '../time/index.js';
+import { isLive, KINDS, LAST } from '../time/index.js';
 import { making } from './node.js';
 import { problem, rig } from './rig.js';
 import { STATES } from './states.js';
@@ -62,7 +62,7 @@ function givesRoom(node, name, value) {
   const { def } = node;
   if (def.layout) return name !== 'label';
   if (def.carrier || (name === 'state' && def.framed)) return false;
-  if (def.name === 'custom' && KINDS[node.kinds[name]].blend === mix) return false;
+  if (def.name === 'custom' && KINDS[node.kinds[name]].isNumber) return false;
   return isLess(value, node.tracks[name].target());
 }
 
@@ -113,6 +113,12 @@ function soundOf(node, name, value, start, d) {
 }
 
 export const changing = {
+  /** The same as set(), for the verbs of a part: also what no author may set. */
+  setOwn(props) {
+    for (const [name, value] of Object.entries(props)) this.change(name, value);
+    return this;
+  },
+
   /** Moves one prop. Its kind decides how; `d` seconds, `ease` and `t` override that. */
   change(name, given, { d, ease, t, known } = {}) {
     const { film } = rig;

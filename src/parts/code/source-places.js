@@ -9,7 +9,7 @@ import {
   SIDE_PX,
   TOP_PX,
 } from '../shared/mono.js';
-import { hasColour, inkOf, softOf, tintedRanges } from '../shared/text-colours.js';
+import { inkOfPiece, looksDifferent, softOf, tintedRanges } from '../shared/text-colours.js';
 import { letterOrigins } from '../shared/text-diff.js';
 import { cellOf, textRows, widestRow } from '../shared/text-rows.js';
 
@@ -146,12 +146,14 @@ export function colouredRanges(host, src) {
     ink: `${hue}.ink`,
     soft: `${hue}.soft`,
   }));
+  const whole = host.read();
   const pieces = [...host.ever]
     .filter((x) => x.made)
     .flatMap((x) => {
-      const { as } = x.read();
-      const range = hasColour(as) && rangeNow(host, x, src);
-      return range ? [{ from: range[0], to: range[1], ink: inkOf(as), soft: softOf(as) }] : [];
+      const s = x.read();
+      const range = looksDifferent(s, whole) && rangeNow(host, x, src);
+      if (!range) return [];
+      return [{ from: range[0], to: range[1], ink: inkOfPiece(s, whole), soft: softOf(s.as) }];
     });
   return [...words, ...pieces];
 }

@@ -75,6 +75,7 @@ export const box = part('box', {
   main: 'label',
   framed: true,
   ownLabel: true,
+  ownGhost: true,
   props: { icon: 'icon', sub: 'text', beside: ['fixed', false] },
   size: sizeOfBox,
   compact: smallBoxSize,

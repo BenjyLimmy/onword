@@ -43,6 +43,7 @@ export const message = part('message', {
     return this.fails ? FADE_S : 0.16;
   },
   carrier: true,
+  hidden: ['locked', 'go', 'fall', 'label'],
   props: { text: 'text', locked: 'fixed', go: ['number', 0], fall: ['number', 0] },
   size(pen, s) {
     if (!s.kids?.length) return { w: s.locked ? LOCKED_PX : chipWidth(pen, s.text), h: CHIP };

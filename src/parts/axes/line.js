@@ -4,7 +4,7 @@ import { clock } from '../../time/index.js';
 import { withUnit } from '../shared/numbers.js';
 import { ownerOf } from '../shared/plot.js';
 import { wordsOrNumber, writeKept } from '../shared/readings.js';
-import { drawnShare, outlined } from '../shared/strokes.js';
+import { drawnShare, GHOST_PX, outlined, withGhost } from '../shared/strokes.js';
 import { tangent } from './curve-geometry.js';
 import { checkedPair } from './ends.js';
 import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
@@ -33,6 +33,7 @@ export const line = part('line', {
   sizes: false,
   isLine: true,
   wordSeats: 2,
+  ownGhost: true,
   props: { p: 'fixed', q: 'fixed', show: 'text', digits: 'fixed', dashed: ['fixed', false] },
   rect: plotRect,
   placeNow() {
@@ -84,11 +85,13 @@ export const line = part('line', {
     const [share, alpha] = drawnShare(this, s);
     const x = mix(a[0], b[0], share);
     const y = mix(a[1], b[1], share);
-    const drawLine = (stroke, width) =>
-      pen.line(a[0], a[1], x, y, { stroke, width, dash: s.dashed });
+    const drawLine = (stroke, width, dash = s.dashed) =>
+      pen.line(a[0], a[1], x, y, { stroke, width, dash });
     pen.group({ alpha }, () => {
       outlined(pen, s.marked, (stroke, width) => drawLine(stroke, width - 2));
-      drawLine(s.tone.line, 6);
+      withGhost(pen, s.ghost, (isGhost) =>
+        isGhost ? drawLine(s.tone.line, GHOST_PX, true) : drawLine(s.tone.line, 6),
+      );
     });
     const wordsThere = share < 1 ? clamp(share * 4 - 3) : 1;
     drawPieceWords(pen, this, s, up, up.x0, up.y1, alpha * wordsThere);

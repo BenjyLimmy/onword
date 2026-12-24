@@ -26,6 +26,8 @@ say\`And a new one \${() => site.add('web 3', { from: 'balancer', to: 'database'
   args: ['spec'],
   sizes: false,
   sizesWhy: 'it takes the room its nodes need; leave size out',
+  atStart: ['rows', 'nodes'],
+  untilShown: ['direction', 'align'],
   props: {
     direction: ['fixed', 'right'],
     align: ['fixed', 'center'],
@@ -40,7 +42,7 @@ say\`And a new one \${() => site.add('web 3', { from: 'balancer', to: 'database'
     walk: ['as'],
     send: ['as', 'locked', 'refused', 'lost'],
   },
-  inner: ['line'],
+  inner: ['line', 'route'],
   make({ spec, nodes = {}, direction = 'right', rows = {}, arrows = 'forward' }) {
     this.keyed = new Map();
     this.order = new Map();

@@ -56,9 +56,12 @@ export function phasesOf(film, picture) {
   });
 }
 
-/** When a layout is folded or unfolded, or a list in it is cut in two. */
+/** The author changes these to see the things in a layout stand another way. */
+const ORDERS = ['folded', 'gap', 'align', 'lined', 'columns'];
+
+/** When a layout is folded or unfolded, or takes another order, or a list in it is cut in two. */
 const movesOfStory = (layout) => [
-  ...(layout.tracks.folded?.keys ?? []).map((key) => key.t),
+  ...ORDERS.flatMap((name) => layout.tracks[name]?.keys ?? []).map((key) => key.t),
   ...[...layout.ever].flatMap((x) => x.cuts ?? []),
 ];
 

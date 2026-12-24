@@ -1,5 +1,5 @@
 // The part `dot`: a point on a curve, or at a height of its own.
-import { amount, clamp, dot as disc, LAST, mix, part } from '../../part/index.js';
+import { amount, clamp, dot as disc, LAST, mix, Node, part } from '../../part/index.js';
 import { withUnit } from '../shared/numbers.js';
 import { ownerOf } from '../shared/plot.js';
 import { wordsOrNumber, writeKept } from '../shared/readings.js';
@@ -40,7 +40,7 @@ export const dot = part('dot', {
   },
   placeNow() {
     const s = this.read();
-    return [s.x, this.tracks.y.target() !== undefined ? s.y : s.on.read().fn(s.x)];
+    return [s.x, s.y ?? s.on.read().fn(s.x)];
   },
   rect(_pen, _s, up) {
     const [x, y] = this.def.placeNow.call(this);
@@ -98,6 +98,11 @@ export const dot = part('dot', {
     },
   },
   verbs: {
+    set(props) {
+      // from the curve it has been on until now
+      if ('y' in props && this.now.y === undefined) this.change('y', this.y, { d: 0 });
+      return Node.prototype.set.call(this, props);
+    },
     to(x) {
       checkInside(ownerOf(this), x, undefined, this.def.name);
       this.change('x', x);

@@ -17,6 +17,8 @@ export const edge = part('edge', {
   enter: 'draw',
   enters: 0.6,
   leaves: 0.4,
+  hidden: ['broken', 'walked'],
+  ownGhost: true,
   props: { dashed: ['fixed', false], broken: ['amount', 0], walked: ['amount', 0] },
   rect(_pen, _s, up) {
     this.placed = this.ways?.length
@@ -61,10 +63,10 @@ export const edge = part('edge', {
       return this.graph.send(x, [...this.ends].reverse(), options);
     },
     cut() {
-      return this.set({ broken: 1 });
+      return this.setOwn({ broken: 1 });
     },
     mend() {
-      return this.set({ broken: 0 });
+      return this.setOwn({ broken: 0 });
     },
     /** Starts at another piece of the same node. */
     from(piece) {

@@ -106,11 +106,17 @@ const baseOptions = {
   and: ['as', 'fill', 'label'],
 };
 
+/** What is no verb for authors: onword asks a shape for its place, its sides and its colours. */
+const INNER = [
+  ...['pose', 'end', 'geometry', 'sideOf', 'sideNames', 'sideNode', 'piece'],
+  ...['px', 'movingShare', 'inkOf', 'paint', 'form', 'last', 'take', 'sunkHues'],
+];
+
 /**
  * One kind of shape. `outline(s)`: { rings: [[x, y], ...]
  * round its middle, sides: { name: { line, at, out } } }.
  */
-export function shapeKind(name, { props = {}, verbs, enters = 0.9, ...def }) {
+export function shapeKind(name, { props = {}, verbs, enters = 0.9, isFlat = false, ...def }) {
   const make = part(name, {
     args: (given) => given,
     main: 'name',
@@ -118,6 +124,11 @@ export function shapeKind(name, { props = {}, verbs, enters = 0.9, ...def }) {
     takes: [...COMMON_OPTIONS, ...Object.keys(props)],
     ownLabel: true,
     ownMark: true,
+    ownGhost: true,
+    inner: INNER,
+    hidden: ['steps', 'go', 'words', ...(isFlat ? ['fill'] : [])],
+    atStart: ['at', 'corner', 'name', 'label'],
+    instead: { at: '.moveTo(x, y) or .move(dx, dy)', label: ".label('r')" },
     sizes: false,
     sizesWhy: 'its size is the number of units it is made with',
     enter: 'draw',

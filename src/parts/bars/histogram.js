@@ -24,7 +24,7 @@ function dropInto(target, n, isAlone) {
   const t = Math.max(film.t, target.readyAt);
   const d = isAlone ? 0 : Math.max(0.5, film.long(t) - FALL_TIME);
   const grains = Math.min(n, MOST_GRAINS, Math.max(1, Math.ceil(d * 7)));
-  target.set({ falls: [...target.now.falls, { t, d, grains }] });
+  target.setOwn({ falls: [...target.now.falls, { t, d, grains }] });
   film.note(target, t, FALL_TIME, 'change');
   target.change('n', next, { t: t + FALL_TIME, d: Math.max(d, 0.08), ease: linear });
 }
@@ -42,6 +42,9 @@ say\`One \${() => times.drop(1000, 1)}takes a whole second.\`;
 say\`That rare slow end is called \${() => times.span(700, 1000, 'the tail', { as: 'slow' })}the tail.\`;`,
   colours: { quick: 'blue', slow: 'red' },
   ownLabel: true,
+  sizes: false,
+  sizesWhy: 'it takes the room that is there',
+  atStart: ['step'],
   props: {
     from: ['fixed', 0],
     to: ['fixed', 100],

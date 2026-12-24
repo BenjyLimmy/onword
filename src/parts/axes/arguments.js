@@ -12,12 +12,6 @@ export const isWindow = (v) =>
   v?.isValue ||
   (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[0] < v[1]);
 
-/** Tells that a piece has no such option, and gives a name with which the change does no harm. */
-export const unknownProp = (node, name) => {
-  problem(`${node.title} has no "${name}"`, `it has ${node.names.join(', ')}`);
-  return 'label';
-};
-
 const isPair = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
 
 /**

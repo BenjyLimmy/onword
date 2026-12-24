@@ -14,6 +14,7 @@ export const note = part('aside', {
   holds: HOLD_AT_HEAD,
   ownLabel: true,
   framed: true,
+  hidden: ['old', 'row', 'high', 'label'],
   props: { text: ['text', ''], old: ['amount', 0], row: ['fixed', 0], high: ['fixed', 1] },
   dim: (s) => 0.4 * s.old,
   rect(pen, s, up) {

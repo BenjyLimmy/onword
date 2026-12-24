@@ -18,6 +18,7 @@ export const rowName = part('row name', {
   ownLabel: true,
   enters: 0.3,
   sizes: false,
+  hidden: ['label'],
   props: { text: 'text' },
   rect(pen, s, up) {
     const { graph } = this;

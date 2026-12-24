@@ -13,6 +13,7 @@ export const textWords = part('words in a text', {
   ownLabel: true,
   sizes: false,
   enters: 0,
+  pointsOnly: `it is a place to point at: .mark(), focus(), a link, a brace; a word gets its colour from the film: film(title, { colours: { good: ['green', 'Running'] } }, ...)`,
   props: { words: ['fixed', ''] },
   rect(pen, s, up) {
     const src = String(arrivedText(up.text) ?? '');

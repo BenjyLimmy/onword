@@ -1,6 +1,6 @@
 // One bar: its amount, and its name under the line.
 import { isLive, part } from '../../part/index.js';
-import { CARRIED_PROPS } from '../shared/order.js';
+import { CARRIED, CARRIED_PROPS } from '../shared/order.js';
 import { inherit } from '../shared/tint.js';
 import { highestAmount, numberShare, numberStyle } from './amounts.js';
 import { solidFill, VALUE_STYLE, valueInk, valueWords } from './label.js';
@@ -15,6 +15,7 @@ export const bar = part('bar', {
   main: 'value',
   ring: [6, 6],
   leaves: 0.3,
+  hidden: CARRIED,
   props: { name: 'text', value: ['count', null], ...CARRIED_PROPS },
   size(pen, s) {
     const { value } = this.tracks;

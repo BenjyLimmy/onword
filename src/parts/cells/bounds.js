@@ -13,7 +13,7 @@ export function setBound(cells, name, n, { as } = {}) {
   if (!(n >= 1 && n <= cells.kids.length && Number.isInteger(n))) {
     problem(
       `${cells.title}.${name}(${quote(n)}): there is no place ${quote(n)}, it has ${cells.kids.length}`,
-      'give the number of a place, or make more places: cells(6).fill(3) has three that are empty',
+      'give the number of a place, or make more places: cells(6).empty().fill(3) has three that are empty',
     );
     return cells;
   }

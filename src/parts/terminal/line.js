@@ -10,7 +10,15 @@ import {
   TOP_PX,
   titleBarHeight,
 } from '../shared/mono.js';
-import { colourRuns, fillAt, hasColour, inkOf, tintedRanges } from '../shared/text-colours.js';
+import {
+  colourRuns,
+  fillAt,
+  hasColour,
+  inkOf,
+  inkOfPiece,
+  looksDifferent,
+  tintedRanges,
+} from '../shared/text-colours.js';
 import { cellOf, occurrences, textRows } from '../shared/text-rows.js';
 import { stretch } from '../shared/text-stretch.js';
 import { inherit } from '../shared/tint.js';
@@ -28,6 +36,7 @@ export const line = part('line', {
   enters: 0.18,
   leaves: 0.3,
   scope: 'terminal',
+  hidden: ['row', 'high', 'cmd', 'prompt', 'typed', 'caret'],
   props: {
     text: ['text', ''],
     row: ['number', 0],
@@ -104,12 +113,12 @@ export const line = part('line', {
 /** The coloured stretches of a line, the later over the earlier: its prompt, the words of the film, all of it, its pieces. */
 function coloursOfLine(node, s, src, plain) {
   const lead = promptText(s).length;
-  const pieces = [...node.ever].filter((x) => x.made && hasColour(x.read().as));
+  const pieces = [...node.ever].filter((x) => x.made && looksDifferent(x.read(), s));
   return [
     { from: 0, to: lead, ink: 'muted' },
     ...tintedRanges(rig.film.tints, src).map((r) => ({ ...r, ink: `${r.hue}.ink` })),
     ...(hasColour(s.as) ? [{ from: lead, to: src.length, ink: inkOf(s.as, plain) }] : []),
-    ...pieces.map((x) => ({ ...x.made, ink: inkOf(x.read().as, plain) })),
+    ...pieces.map((x) => ({ ...x.made, ink: inkOfPiece(x.read(), s, plain) })),
   ];
 }
 

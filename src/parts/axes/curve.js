@@ -1,10 +1,10 @@
 // The part `curve`: a function of x, or a line through points.
-import { amount, clamp, isLive, LAST, mix, part, rig, smooth } from '../../part/index.js';
+import { amount, clamp, isLive, LAST, mix, Node, part, rig, smooth } from '../../part/index.js';
 import { clock } from '../../time/index.js';
 import { readerOf } from '../shared/numbers.js';
 import { numeric, ownerOf } from '../shared/plot.js';
-import { drawnShare, outlined, paler } from '../shared/strokes.js';
-import { checkCurve, curveFromPoints, unknownProp } from './arguments.js';
+import { drawnShare, GHOST_PX, outlined, paler, withGhost } from '../shared/strokes.js';
+import { checkCurve, curveFromPoints } from './arguments.js';
 import {
   curvePieces,
   drawnRange,
@@ -88,6 +88,9 @@ export const curve = part('curve', {
   leaves: 0.35,
   sizes: false,
   isLine: true,
+  hidden: ['old'],
+  atStart: ['keep', 'smooth'],
+  ownGhost: true,
   props: {
     fn: 'shape',
     upTo: 'number',
@@ -160,7 +163,9 @@ export const curve = part('curve', {
     pen.group({ alpha }, () => {
       outlined(pen, s.marked, (stroke, width) => drawLine(s.fn, stroke, width));
       drawOverlapBands(pen, this, s, up);
-      drawLine(s.fn, s.tone.line, 'bold');
+      withGhost(pen, s.ghost, (isGhost) =>
+        isGhost ? drawLine(s.fn, s.tone.line, GHOST_PX, true) : drawLine(s.fn, s.tone.line, 'bold'),
+      );
     });
     drawPieceWords(pen, this, s, up, up.x0, up.y1, alpha * wordsShown(this, s.t));
   },
@@ -199,10 +204,10 @@ export const curve = part('curve', {
       for (const [name, value] of Object.entries(props)) {
         if (name === 'fn') {
           this.to(value);
-        } else if (this.tracks[name]) {
+        } else if (this.def.changes.includes(name)) {
           changeProp(this, name, value);
         } else {
-          this.change(unknownProp(this, name));
+          Node.prototype.set.call(this, { [name]: value });
         }
       }
       return this;

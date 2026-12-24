@@ -21,10 +21,10 @@ export const terminalVerbs = {
       this.put([ask]);
     }
     fitWindow(this, [cmd]);
-    ask.set({ high: rowsOf(`${promptText(ask.now)}${cmd}`).length });
+    ask.setOwn({ high: rowsOf(`${promptText(ask.now)}${cmd}`).length });
     if (film.onStage(this) && !film.still) typeCommand(this, ask, cmd, out, over);
     else {
-      ask.set({ text: cmd, caret: 0 });
+      ask.setOwn({ text: cmd, caret: 0 });
       followOutput(this, out, over);
     }
     return endOfOutput(this, out.length, ask);
@@ -58,7 +58,7 @@ export const terminalVerbs = {
       above.change('row', at, { d: LAST.state });
       at += above.now.high;
     }
-    this.set({ rows: clamp(at, this.now.rows, MOST_ROWS) });
+    this.setOwn({ rows: clamp(at, this.now.rows, MOST_ROWS) });
     const scroll = Math.max(0, at - MOST_ROWS);
     if (scroll > this.now.scroll) this.change('scroll', scroll, { d: LAST.state });
     this.setKids([...kids, ...list, ...(above ? [above] : [])].filter((k) => end(k) > scroll));
@@ -142,7 +142,7 @@ function followOutput(terminal, out, over, seconds = 0) {
 
 function fitWindow(terminal, lines) {
   const widths = lines.map((text) => widestRow(rowsOf(`${terminal.log ? '' : '$ '}${text}`)));
-  terminal.set({ wide: Math.max(terminal.now.wide, ...widths) });
+  terminal.setOwn({ wide: Math.max(terminal.now.wide, ...widths) });
 }
 
 /** What was just printed, as one piece. */

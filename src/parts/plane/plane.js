@@ -39,6 +39,7 @@ say\`\${() => p.to([[0, -1], [1, 0]])}A quarter turn moves them both.\`;`,
   sizesWhy: 'it takes the room that is there; leave size out',
   options: { vector: ['as', 'state', 'label', 'show', 'from', 'digits'] },
   /** `steps` are all matrices of the film, `go` is how many of them have been applied. */
+  hidden: ['steps', 'go'],
   props: { range: ['number', 5], steps: ['fixed', []], go: ['number', 0] },
   size: () => ({ w: 900, h: 640, min: [420, 360], max: [1728, 888] }),
   clip: (_pen, s) => ({ x: 0, y: 0, w: s.w, h: s.h }),

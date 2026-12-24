@@ -36,6 +36,7 @@ say\`That was \${() => show(map)}all of it.\`;`,
   lanes: true,
   small: true,
   look: 'rimmed',
+  hidden: ['rows'],
   props: { rows: ['fixed', 0] },
   make({ actors = [] }) {
     const smallBox = (name) => box(name, { size: 's' });

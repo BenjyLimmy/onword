@@ -31,6 +31,7 @@ say\`Hal signs up: \${() => users.push([4, 'hal', 'Accra'])}one more row, \${() 
   sizes: false,
   sizesWhy: 'its words have one size, and it takes the room they need; leave size out',
   options: ADD_OPTIONS,
+  objects: { copy: Infinity }, // the options of a list, which asks for them itself
   inner: ['setKids'],
   get: {
     ring() {

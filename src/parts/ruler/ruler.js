@@ -41,6 +41,7 @@ say\`For an hour \${() => day.span('10:30', '11:30', 'errors', { as: 'bad' })}on
   colours: { bad: 'red' },
   args: [],
   main: 'now',
+  inner: ['zoomNow'],
   ownLabel: false,
   props: {
     from: ['number', 0],
@@ -80,7 +81,7 @@ say\`For an hour \${() => day.span('10:30', '11:30', 'errors', { as: 'bad' })}on
       const x = s.x(place);
       return clamp(Math.min(x - left, s.w - right - x) / 20 + 1);
     };
-    const { t, p } = this.zoom();
+    const { t, p } = this.zoomNow();
     const before = p < 1 ? rowsOfEvents(this, pen, s, s.w, false, t - 1e-6) : null;
     const after = rowsOfEvents(this, pen, s, s.w);
     Object.assign(s, after.up);
@@ -114,8 +115,8 @@ say\`For an hour \${() => day.span('10:30', '11:30', 'errors', { as: 'bad' })}on
     const start = s.x(s.from);
     const end = s.x(s.to);
     pen.line(start, s.y, end, s.y, { stroke: 'muted', width: 'normal' });
-    for (const { list, alpha, last } of marksNow(this, s)) {
     const { before, behind } = unitOnLine(s.unit);
+    for (const { list, alpha, last } of marksNow(this, s)) {
       for (const [place, words] of list) {
         const share = alpha * s.on(place);
         if (share <= 0) continue;

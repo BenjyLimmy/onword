@@ -54,7 +54,7 @@ export const sequenceVerbs = {
     if (!actor) return nothing;
     const n = note(String(s ?? ''), { as });
     n.of = actor;
-    n.set({ high: noteSize(rig.film.pen(), n.text).h > 104 ? 2 : 1 });
+    n.setOwn({ high: noteSize(rig.film.pen(), n.text).h > 104 ? 2 : 1 });
     appendMove(this, n, true);
     return n;
   },
@@ -68,7 +68,7 @@ function makeCall(ends, what, { as, locked = false, lost = false, back = false }
   if (isPart) {
     m.load = what;
     m.setKids([film.onStage(what) ? film.copyOf(what) : what]);
-    if (what.def.name !== 'text') m.set({ high: 2 });
+    if (what.def.name !== 'text') m.setOwn({ high: 2 });
   }
   return m;
 }
@@ -118,8 +118,8 @@ function appendMove(sequence, x, isRemark) {
   x.cue = film.cue;
   x.maker = sequence;
   x.tracks.row.first = row;
-  sequence.set({ rows: row + x.now.high });
+  sequence.setOwn({ rows: row + x.now.high });
   if (!isRemark && film.onStage(sequence) && !film.still)
-    for (const kid of said) if (kid.cue !== x.cue || !x.cue) kid.set({ old: 1 });
+    for (const kid of said) if (kid.cue !== x.cue || !x.cue) kid.setOwn({ old: 1 });
   sequence.setKids([...sequence.kids, x]);
 }

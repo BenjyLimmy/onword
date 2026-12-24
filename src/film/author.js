@@ -56,8 +56,8 @@ export const show = (...things) => {
 export const add = (...things) => {
   const film = running('add');
   const [list, options] = partsAndOptions(things);
-  known(options, ['from', 'copy', 'side'], 'add()');
-  film.wave(list, (x) => film.add(x, options));
+  const how = known(options, ['from', 'copy', 'side'], 'add()');
+  film.wave(list, (x) => film.add(x, how));
   return list[0];
 };
 
@@ -70,8 +70,7 @@ export const remove = (...things) => {
 export const focus = (...things) => {
   const film = running('focus');
   const [list, options] = partsAndOptions(things);
-  known(options, ['hold'], 'focus()');
-  film.focus(list, options);
+  film.focus(list, known(options, ['hold'], 'focus()'));
 };
 
 export const zoom = (x, times) => {

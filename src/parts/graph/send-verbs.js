@@ -27,18 +27,18 @@ export const sendVerbs = {
     const nodes = keys.map((key) => neededNode(this, key)).filter(Boolean);
     const been = [];
     for (const kid of this.kids) {
-      if (isEdge(kid) && kid.now.walked) kid.set({ walked: 0 });
-      if (!isEdge(kid) && kid.now.visited) kid.set({ visited: 0 });
+      if (isEdge(kid) && kid.now.walked) kid.setOwn({ walked: 0 });
+      if (!isEdge(kid) && kid.now.visited) kid.setOwn({ visited: 0 });
     }
     if (!nodes.length) return this;
     return this.visit(nodes, (n, i) => {
       const e =
         been.map((from) => edgeBetween(this, from, n)).findLast(Boolean) ??
         (been.length ? edgeBetween(this, n, been.at(-1)) : null);
-      e?.set({ walked: 1 });
+      e?.setOwn({ walked: 1 });
       if (as) e?.as(as);
       if (as) n.as(as);
-      else if (n.def === node.def) n.set({ visited: 1 });
+      else if (n.def === node.def) n.setOwn({ visited: 1 });
       been.push(n);
       each?.(n, i);
     });

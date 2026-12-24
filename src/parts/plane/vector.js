@@ -3,7 +3,7 @@ import { amount, clamp, LAST, part, problem } from '../../part/index.js';
 import { readerOf } from '../shared/numbers.js';
 import { numeric, ownerOf } from '../shared/plot.js';
 import { wordsOrNumber, writeKept } from '../shared/readings.js';
-import { drawnShare, outlined, WORD_STYLE } from '../shared/strokes.js';
+import { drawnShare, GHOST_PX, outlined, WORD_STYLE, withGhost } from '../shared/strokes.js';
 import { transform } from './matrix.js';
 
 const SIZE = 24;
@@ -20,6 +20,7 @@ export const vector = part('vector', {
   free: true,
   enter: 'draw',
   leaves: LAST.state,
+  ownGhost: true,
   props: { x: 'number', y: 'number', from: 'fixed', show: 'text', digits: 'fixed' },
   size: () => ({ w: SIZE, h: SIZE }),
   arrange: () => [],
@@ -51,7 +52,13 @@ export const vector = part('vector', {
         outlined(pen, s.marked, (stroke, width) =>
           pen.line(x, y, x + dx, y + dy, { stroke, width: width + 6 }),
         );
-        pen.arrow(arrow, { stroke: s.tone.line, width: 'bold' });
+        withGhost(pen, s.ghost, (isGhost) =>
+          pen.arrow(arrow, {
+            stroke: s.tone.line,
+            width: isGhost ? GHOST_PX : 'bold',
+            dash: isGhost,
+          }),
+        );
       }),
     );
     const arrived = clamp(share * 4 - 3);

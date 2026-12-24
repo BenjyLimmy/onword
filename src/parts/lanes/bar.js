@@ -10,6 +10,8 @@ export const bar = part('bar', {
   main: 'text',
   ownLabel: true,
   sizes: false,
+  hidden: ['label'],
+  ownGhost: true,
   props: {
     from: ['number', 0],
     to: ['number', 1],

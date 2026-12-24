@@ -147,7 +147,7 @@ test('axes: mistakes name the line and the repair', () => {
     [(ax) => ax.dot(9, 3), 'the dot at x = 9 is outside the axes'],
     [(ax) => ax.at(2, 99), 'the place at y = 99 is outside the axes'],
     [(ax) => ax.set({ x: [6, 0] }), 'x: [6, 0] is not a window'],
-    [(ax) => ax.set({ zoom: 3 }), 'axes has no "zoom"'],
+    [(ax) => ax.set({ zoom: 3 }), 'axes has no option "zoom"'],
     [(ax) => ax.at('nothing'), "axes has no piece 'nothing'"],
   ];
   for (const [mistake, said] of mistakes) {

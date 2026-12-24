@@ -24,6 +24,7 @@ export const term = part('term', {
   /**
    * `token` is what typeset() gives for it, `value` the number it shows when it stands for a value.
    */
+  hidden: ['text', 'token', 'value', 'struck', 'label'],
   props: { text: 'fixed', token: 'text', value: 'number', struck: ['amount', 0] },
   size() {
     const { token } = this.now;

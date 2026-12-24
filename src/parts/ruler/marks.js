@@ -20,7 +20,7 @@ function numbersOf(ruler, ticks, from, to) {
 
 export const markVerbs = {
   /** When its range changed last, and how far that has come. */
-  zoom() {
+  zoomNow() {
     const { from, to } = this.tracks;
     const times = [...from.keys, ...to.keys].map((key) => key.t);
     const t = Math.max(...times.filter((time) => time <= clock.t));
@@ -38,7 +38,7 @@ export function marksNow(ruler, s) {
     const list = numbersOf(ruler, s.ticks, from.target(time), to.target(time));
     return { list, last: list.at(-1)?.[0] };
   };
-  const { t, p: share } = ruler.zoom();
+  const { t, p: share } = ruler.zoomNow();
   const p = smooth(share);
   const after = marksAt(clock.t);
   if (p >= 1) return [{ ...after, alpha: 1 }];

@@ -7,6 +7,7 @@ const WORDS_STYLE = { size: 's', weight: 700 };
 export const bracket = part('bracket', {
   main: 'text',
   ownLabel: true,
+  hidden: ['label'],
   props: { from: 'fixed', to: 'fixed', text: 'text' },
   args: ['from', 'to', 'text'],
   rect(_pen, s, up) {
