@@ -50,11 +50,19 @@ def line_result(store, parts):
     return dict(
         wav=str(wav),
         duration=round(duration, 4),
-        words=[[round(start, 3), round(min(end, duration), 3)] for _, start, end in words],
+        words=word_times(words, duration),
         faults=[fault for part in parts for fault in part.faults],
         takes=max(part.takes for part in parts),
         flat=flat,
     )
+
+
+def word_times(words, duration):
+    """From and to of every word. Of a word that is hardly heard before a pause, the cut can lie
+    before its beginning: it ends where it begins."""
+    return [
+        [round(start, 3), round(max(start, min(end, duration)), 3)] for _, start, end in words
+    ]
 
 
 def two_ways(plans):
