@@ -187,7 +187,8 @@ export class Pen {
     alpha = clampShare(alpha);
     if (alpha <= 0 || scale <= 0) return this;
     const { inner, box: b } = this._apart(fn);
-    if (!inner.length) return this;
+    // a window past which all of its content lies shows nothing
+    if (!inner.length || b[0] > b[2]) return this;
     this._.list.push([
       'g',
       rounded2(x + cx),
