@@ -1,6 +1,7 @@
 // What `parts <name>` says beyond the documents of the parts themselves.
 import { SMALLEST_PX } from '../check/index.js';
 import { alias, HUES, icons, TEXT, WIDTH } from '../draw/index.js';
+import { SOUNDS } from '../parts/custom/sounds.js';
 
 const inPx = (sizes) =>
   Object.entries(sizes)
@@ -28,7 +29,11 @@ const CUSTOM = `pen, in px of the part's own box, colours and widths as theme na
     Meanwhile web is not seen in its own place; copy: true leaves it there
 size: ${inPx(TEXT)} px, or a number; words that are read need ${SMALLEST_PX} at least
 style: fill, stroke, width: ${inPx(WIDTH)} px, or a number, dash, radius, upTo: 0..1 draws the first part of a stroke
-colours: ink muted faint line surface sunk ground, and ${HUES.join(' ')}, each also as .soft .edge .ink`;
+colours: ink muted faint line surface sunk ground, and ${HUES.join(' ')}, each also as .soft .edge .ink
+.to(state, { d, even, sound }): put no ease() on a state again, it is soft already; even: true for a fall, a clock, equal steps
+  sound: ${SOUNDS.join(' ')}; leave and send are heard when the movement begins, write all along, the others when it ends
+A drawing that draws nothing keeps a place free: lines go through it.
+add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r`;
 
 /** Told below the document of the part with this name. */
 export const MORE = {

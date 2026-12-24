@@ -747,19 +747,13 @@ say`And one ${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.`;
 
 w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(road, web)` puts web on the road. What is drawn may run off the screen, its words may not.
 
-state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is, `.to({ angle: 2 }, { d: 3 })` in 3 s. It starts and ends softly, so put no `ease()` on it again; `.to({ angle: 2 }, { d: 3, even: true })` goes at one pace all the way, for a fall, a clock, equal steps. A `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
-
-A drawing is silent until you say so: `.to({ fall: 1 }, { sound: 'arrive' })` is heard when the movement ends. The sounds: arrive, leave, send, ok, no, write, count, tick; leave and send are heard when it begins, write as long as it goes on.
+state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, softly at both ends, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is; `.to({ angle: 2 }, { d: 3, even: true, sound: 'arrive' })` in 3 s, at one pace, heard when it ends: a drawing is silent by itself. A `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
 
 `ends: { on: 0 }`: there it is over, as with `.out()`: what was just sent strikes it, traffic to it stops.
 
 s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h }` of a real part of the picture in px of the drawing, also while it moves. `pen.part(web)` draws that part in the drawing.
 
-What draws nothing keeps a place free: lines go through it.
-
 `places: { radius: (s) => [x, y, w, h], tip: [x, y] }`: `pic.at('radius')` can be marked, braced, linked. `pic.at('tip').put(web)` stands a real part there; it goes where the place goes, in its usual size, or as small as `[x, y, w, h]`.
-
-`add(f, { from: [pic.at('r')], copy: true })` lets the term r of a formula set out from the place named r.
 
 `pen.write('pi r^2', x, y, { size, fill })` writes in the face of formula, its middle at x, y. Any style may have `alpha: 0..1`. `ease(x, a, b)`: 0 before a, 1 after b, softly in between. `mix(a, b, u)`.
 
