@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { box, col, icon, link, row, say, sequence, show, text } from 'onword';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
+import { expectInsideFrames } from '../support/movement.js';
 import {
   bottom,
   cueAt,
@@ -260,4 +261,14 @@ test('sequence: what a low head holds over it stands below the upper edge', () =
     say`One two three four.`;
   });
   ok(placeAt(film, key, 1).y >= placeAt(film, talk, 1).y, 'the key stands above the sequence');
+});
+
+test('sequence: two in a column stand closer in their rows before they leave the picture', () => {
+  const film = build(() => {
+    show(col(sequence([box('a'), box('b')]), sequence([box('c'), box('d')])));
+    say`One two three four five six seven eight.`;
+  });
+
+  expectInsideFrames(film);
+  same(problemsOf(film), []);
 });

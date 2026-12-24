@@ -50,9 +50,9 @@ say\`That was \${() => show(map)}all of it.\`;`,
     this.setKids([...this.actors.map(laneUnder), ...this.actors]);
   },
   size(pen, s) {
-    const { size, leastWidth, most } = measureRoom(this, pen, s.kids);
+    const { size, least, most } = measureRoom(this, pen, s.kids);
     const [w, h] = size;
-    return { w, h, min: [leastWidth, h], max: most };
+    return { w, h, min: least, max: most };
   },
   arrange(pen, s) {
     const room = measureRoom(this, pen, s.kids);

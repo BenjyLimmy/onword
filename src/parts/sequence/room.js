@@ -37,7 +37,7 @@ export function measureRoom(node, pen, kids) {
     gap,
     side,
     size: [2 * side + gaps.length * gap, top + rows * step + FOOT_PX],
-    leastWidth: 2 * side + sum(gaps),
+    least: [2 * side + sum(gaps), top + rows * ROW_PX.least + FOOT_PX],
     most: [
       Math.max(2 * side + gaps.length * widest, FULL_PX.w),
       top + rows * ROW_PX.most + FOOT_PX,
