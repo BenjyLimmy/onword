@@ -1,0 +1,25 @@
+{
+  "design_model": "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16",
+  "speech_model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+  "licence": "Apache 2.0, both models. The voices are synthetic: made from the descriptions below, no recording of a person.",
+  "voices": {
+    "narrator": {
+      "reference": "voices/narrator.wav",
+      "seed": 1,
+      "description": "A relaxed, friendly man in his mid thirties with a warm, natural mid-low voice and a neutral American accent. He sounds like a patient colleague explaining something at a whiteboard to one person: unhurried, clear, varied intonation, small natural pauses, a hint of a smile. Not an announcer, not an advert.",
+      "reference_text": "Okay, let's look at this together. It's simpler than it sounds. You tell the system what you want, and it does the work for you. And if something goes wrong? It just fixes it.",
+      "words_per_second": 3.0,
+      "pitch_hz": 114,
+      "bright_db": -18.2
+    },
+    "learner": {
+      "reference": "voices/learner.wav",
+      "seed": 7,
+      "description": "A curious young woman in her mid twenties with a natural, medium-low, relaxed voice and a neutral American accent. A junior colleague asking a question in a normal conversation at work, casual, interested, a real person and not a cartoon or an advert.",
+      "reference_text": "Oh, okay, I think I get it. So it keeps checking, even when nothing is broken? How often does it do that?",
+      "words_per_second": 3.3,
+      "pitch_hz": 246,
+      "bright_db": -22.9
+    }
+  }
+}

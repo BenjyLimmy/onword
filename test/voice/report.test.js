@@ -1,0 +1,82 @@
+// What an author is told about words the voice does not know or cannot say.
+import { test } from 'node:test';
+import { plain, unsaid, unsure } from '../../src/voice/index.js';
+import { ok, same } from '../support/assert.js';
+
+const lines = [
+  { who: 'narrator', line: 4, text: 'Priya looks at 4e2.' },
+  { who: 'narrator', line: 9, text: 'The TTL ends.' },
+];
+const RIGHT = { faults: [] };
+
+test('voice: words it does not know are named before anything is spoken, with the line that changes them', () => {
+  const guessed = [
+    { word: 'Priya', say: 'Priya', why: 'guessed' },
+    { word: '4e2', say: 'four E two', why: 'letters and digits' },
+    { word: 'TTL', say: 'T T L', why: 'letters' },
+  ];
+  const text = unsure({ lines: [null, null], guessed }, lines).join('\n');
+  ok(text.includes("{ terms: { Priya: 'Priya', '4e2': 'four E two', TTL: 'T T L' } }"), text);
+  same(unsure({ lines: [RIGHT, RIGHT], guessed }, lines), [], 'of lines that are right:');
+});
+
+test('voice: a word that cannot be said is a problem with its line, what was heard and a repair', () => {
+  const voice = {
+    lines: [{ takes: 8, faults: [['Priya', "heard [p l iː] and 'plea'", 7]] }, RIGHT],
+  };
+  const [problem] = unsaid(voice, lines);
+  same(problem.line, 4);
+  same(problem.what, 'the voice cannot say "Priya": it is heard as "plea", in 7 of 8 takes');
+  ok(/in small letters/.test(problem.fix), problem.fix);
+  ok(problem.fix.includes("terms: { Priya: '...' }"), problem.fix);
+});
+
+test('voice: a spelling that was tried is not proposed again', () => {
+  const voice = { lines: [{ takes: 8, faults: [['Priya', "heard 'plea'", 7]] }, RIGHT] };
+  const [problem] = unsaid(voice, lines, { priya: 'pree ya' });
+  ok(problem.fix.startsWith('"pree ya" does not help; write another spelling'), problem.fix);
+});
+
+test('voice: for a short form, and for the words it stands for, the other form is the mend, not a spelling', () => {
+  const heard = (text, word) => {
+    const voice = { lines: [{ takes: 8, faults: [[word, "heard 'yore'", 7]] }] };
+    return unsaid(voice, [{ who: 'narrator', line: 4, text }])[0].fix;
+  };
+  ok(heard("Now you're done.", "you're").startsWith('write the long form of "you\'re"'));
+  ok(heard('Now you are done.', 'are').startsWith('write "you are" in its short form'));
+  ok(heard('It does not end.', 'not').startsWith('write "does not" in its short form'));
+  ok(heard('The pods are done.', 'are').startsWith('write how it sounds'));
+});
+
+test('voice: a line that is refused before anything is spoken is a problem of that line', () => {
+  const refused = [{ index: 1, what: 'this line has 500 characters', fix: 'make two lines of it' }];
+  const [problem, ...others] = unsaid({ lines: [null, null], refused }, lines);
+  same(
+    [problem.line, problem.what, problem.fix, others],
+    [9, 'this line has 500 characters', 'make two lines of it', []],
+  );
+});
+
+test('voice: a fault of the sentence is mended by other words, not by a spelling', () => {
+  const voice = { lines: [RIGHT, { takes: 8, faults: [['ends.', 'the end is cut off', 8]] }] };
+  const [problem] = unsaid(voice, lines);
+  same([problem.line, problem.fix], [9, 'word the sentence differently']);
+});
+
+test('voice: a word that is said in two ways is told with both lines', () => {
+  const ways = [{ word: 'TTL', lines: [0, 1], heard: ['tea tea ell', 'title'] }];
+  const [problem] = unsaid({ lines: [RIGHT, RIGHT], ways }, lines);
+  same(problem.line, 4);
+  same(problem.what, 'the voice says "TTL" in two ways: "tea tea ell" here, "title" on line 9');
+});
+
+test('voice: when the film was read again, what is told goes by its lines of now', () => {
+  const [now] = plain({
+    lines: [{ who: 'narrator', line: 7, text: 'Zorp ends.', start: 1 }],
+  }).lines;
+  const voice = { script: [now], lines: [{ takes: 8, faults: [['Zorp', "heard 'saw'", 8]] }] };
+  same(
+    unsaid(voice, []).map((problem) => problem.line),
+    [7],
+  );
+});
