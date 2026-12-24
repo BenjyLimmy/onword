@@ -6,6 +6,9 @@ import { clamp, mix, Swap, smooth } from '../time/index.js';
 /** Text sizes at scale 1. */
 export const PX = { s: 40, m: 52, l: 72, xl: 104 };
 
+/** The scale with which a thing comes into its outline. */
+const LEAST_IN_OUTLINE = 0.85;
+
 export const STATES = ['plain', 'ghost', 'off', 'busy', 'ok', 'no'];
 
 /** The colours of what no longer counts: there, but pale and without a fill. */
@@ -41,12 +44,13 @@ export function panel(pen, s, x = 0, y = 0, w = s.w, h = s.h, options = {}) {
   if (!(state instanceof Swap)) return drawn(state);
   const { from, to, p } = state;
   let middle;
-  const layer = (alpha, as) =>
-    pen.group({ alpha }, () => {
+  const layer = (alpha, as, scale = 1) =>
+    pen.group({ alpha, scale, cx: x + w / 2, cy: y + h / 2 }, () => {
       middle = drawn(as);
     });
   if (p < 1) layer(to === 'ghost' ? 1 - p : 1, from);
-  if (p > 0) layer(p, to);
+  // into an empty outline something comes, and fills it
+  if (p > 0) layer(p, to, from === 'ghost' ? mix(LEAST_IN_OUTLINE, 1, p) : 1);
   return middle;
 }
 

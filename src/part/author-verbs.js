@@ -1,6 +1,7 @@
 // The verbs that every part has for the author of a film.
 
 import { called, near, nothing, quote } from '../problems.js';
+import { isBeginning } from './change.js';
 import { Node } from './node.js';
 import { isOptions, known } from './options.js';
 import { problem, rig } from './rig.js';
@@ -116,6 +117,7 @@ export const authorVerbs = {
   },
 
   set(props) {
+    if (Object.entries(props).some(([name, value]) => isBeginning(name, value))) this.beginAnew();
     for (const [name, value] of Object.entries(props)) {
       if (mayChange(this, name, value)) this.change(name, value);
     }
@@ -211,6 +213,7 @@ export const authorVerbs = {
   /** Back to what it was when it was first shown. */
   reset() {
     const t = this.shown;
+    this.beginAnew();
     for (const name of this.names) {
       this.change(name, this.tracks[name].target(t), { d: RESET_S, known: true });
     }

@@ -16,6 +16,9 @@ export const membership = {
     const gone = old.filter((x) => !list.includes(x));
     const isOn = this.onStage(box);
     const { layout } = box.def;
+    // what this very function has ended is seen to be over before something else is in its place
+    const over = isOn ? gone.filter((x) => this.cue && x.ended?.cue === this.cue) : [];
+    for (const { ended } of over) box.ready = Math.max(box.ready, ended.t + LAST.over);
     // parts that go somewhere wait until what has just arrived was seen, unless it is what makes them go
     const goes = added.filter((x) => this.onStage(x) && !x.def.overlay);
     if (isOn && layout && goes.length && !this.isAnswering([box, ...goes])) this.beat();
@@ -29,7 +32,7 @@ export const membership = {
     );
     for (const x of added) box.ever.add(x);
     if (isOn) {
-      changeInSight(this, box, { list, added, gone, t, options });
+      changeInSight(this, box, { list, added, gone, t, options, isAfterEnd: over.length > 0 });
       return;
     }
     changeOutOfSight(box, { list, added, gone, t });
@@ -111,7 +114,7 @@ function changeOutOfSight(box, { list, added, gone, t }) {
   for (const x of gone) if (x.home?.parent === box) x.seen.key(t, 0, 0);
 }
 
-function changeInSight(film, box, { list, added, gone, t, options }) {
+function changeInSight(film, box, { list, added, gone, t, options, isAfterEnd }) {
   const { layout } = box.def;
   const staying = new Set(
     tree(added).filter((n) => film.standsOrJustLeft(n, t) || film.justDelivered(n, t)),
@@ -136,7 +139,7 @@ function changeInSight(film, box, { list, added, gone, t, options }) {
   const { moveSeconds } = film;
   film.moveSeconds = Math.max(moveSeconds, d);
   film.setPace(t, d);
-  settleInTurn(film, box, coming, { list, staying, t, options });
+  settleInTurn(film, box, coming, { list, staying, t, options, isAfterEnd });
   // what one part gives and another gets is one move
   if (coming.some(({ visible }) => visible) || staying.size) film.closesUpAt.delete(t);
   film.moveSeconds = moveSeconds;
@@ -154,13 +157,14 @@ function takeOverWithin(film, node, staying, gone, t) {
   }
 }
 
-function settleInTurn(film, box, coming, { list, staying, t, options }) {
+function settleInTurn(film, box, coming, { list, staying, t, options, isAfterEnd }) {
   const makesRoom =
     list.length > 1 && box.def.arrange && coming.some(({ x }) => !x.def.rect) && !film.still;
   const wait = makesRoom ? AFTER_ROOM_S : 0;
   const step = secondsBetween(film, coming.length);
   coming.forEach(({ x, visible }, i) => {
-    const how = howItComes(film, box, x, visible, options);
+    // what has struck the one before it does not become the next one
+    const how = isAfterEnd ? options : howItComes(film, box, x, visible, options);
     // what comes from somewhere is long enough on its way
     const from = how.from ? Math.max(t, film.t) : t + wait;
     film.settle(x, box, t, visible ? t : from + step * i, visible, how, staying);

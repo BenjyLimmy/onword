@@ -1,7 +1,8 @@
 // The verbs of every layout, which change what stands in it.
 
-import { flat, isOptions, Node, problem } from '../../part/index.js';
+import { flat, isOptions, Node, problem, rig } from '../../part/index.js';
 import { quote } from '../../problems.js';
+import { isEnded } from '../shared/ended.js';
 
 export const VERB_OPTIONS = {
   add: ['from', 'copy', 'before'],
@@ -58,10 +59,12 @@ export const layoutVerbs = {
       );
       return fresh;
     }
+    const lines = linesOfEnded(this, old);
     this.setKids(
       this.kids.map((k) => (k === old ? fresh : k)),
       options,
     );
+    for (const line of lines) goOnTo(line, old, fresh, this.readyAt);
     return fresh;
   },
   fold() {
@@ -71,6 +74,22 @@ export const layoutVerbs = {
     return this.set({ folded: 0 });
   },
 };
+
+/** The lines with traffic to a part that is ended: it goes on to the one that comes in its place. */
+function linesOfEnded(layout, old) {
+  const { film } = rig;
+  if (!film?.onStage(layout) || !isEnded(old, Math.max(film.t, old.readyAt))) return [];
+  return film.overlays.filter((x) => x.traffic?.rate && x.ends.includes(old) && film.onStage(x));
+}
+
+/** At t, when there is somebody again. */
+function goOnTo(line, old, fresh, t) {
+  const { film } = rig;
+  const now = film.t;
+  film.t = Math.max(now, t);
+  line.swap(old, fresh);
+  film.t = now;
+}
 
 function indexOfPlace(i, length) {
   if (i === 'last') return length - 1;

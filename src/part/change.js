@@ -127,6 +127,18 @@ export const changing = {
     return this;
   },
 
+  /**
+   * Somebody is there anew. What this very function has ended is seen to be over before that, so the
+   * one line `web.set({ state: 'ghost' }); web.reset();` stops a thing and starts another one.
+   */
+  beginAnew() {
+    const { ended } = this;
+    if (!ended || !rig.film?.cue || ended.cue !== rig.film.cue) return;
+    this.ready = Math.max(this.ready, ended.t + LAST.over);
+    this.begins = this.ready;
+    this.ended = null;
+  },
+
   /** Moves one prop. Its kind decides how; `d` seconds, `ease` and `t` override that. */
   change(name, given, { d, ease, t, known } = {}) {
     const { film } = rig;
@@ -138,6 +150,7 @@ export const changing = {
       return;
     }
     if (!isLive(value) && Object.is(track.target(), value)) return;
+    if (isBeginning(name, value)) this.beginAnew();
     if (film.onStage(this)) changeInSight(this, name, value, { d, ease, t });
     else changeOutOfSight(this, name, value);
   },
@@ -150,6 +163,12 @@ function changeOutOfSight(node, name, value) {
   if (KINDS[node.kinds[name]].room) node.touched.push(Math.max(start, 0));
   node.tracks[name].key(Math.max(start, node.gone), 0, value);
 }
+
+const isEnding = (name, value) =>
+  (name === 'state' && (value === 'ghost' || value === 'no')) || (name === 'out' && value > 0.5);
+/** With this value it is there again. */
+export const isBeginning = (name, value) =>
+  (name === 'state' && value !== 'ghost' && value !== 'no') || (name === 'out' && value === 0);
 
 function changeInSight(node, name, value, given) {
   const { film } = rig;
@@ -170,7 +189,8 @@ function changeInSight(node, name, value, given) {
     d = LAST.state / 2;
   }
   if (d === 'long') d = film.untilNext(start);
-  if (film.still) d = 0;
+  // what begins anew comes in its colour
+  if (film.still || (name === 'as' && start === node.begins)) d = 0;
 
   if (kind.room) node.touched.push(start);
   if (kind.whole) {
@@ -182,6 +202,7 @@ function changeInSight(node, name, value, given) {
   track.key(start, d, value, given.ease).keys.at(-1).by = cue;
   if (def.layout && kind.room) film.steps.push(start);
   noteTurn(node, name, start, d);
+  if (isEnding(name, value)) node.ended = { cue, t: start };
   node.counting = node.kinds[name] === 'count';
   film.note(node, start, d, 'change');
   if (name === def.main) film.toRead(node, start + d);
