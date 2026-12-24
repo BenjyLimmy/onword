@@ -77,7 +77,7 @@ export const rowVerbs = {};
  */
 function placesThroughFilm(ruler) {
   const { film } = rig;
-  const things = [...ruler.ever].filter((kid) => kid.def !== rider.def);
+  const things = ruler.pieces.filter((kid) => kid.def !== rider.def);
   if (ruler.road?.film === film && ruler.road.n === things.length) return ruler.road.at;
   const isMoving = (node) => endsOf(node).some((track) => track.live || track.keys.length);
   const { t, settled } = clock;
@@ -108,7 +108,7 @@ export function rowsOfEvents(ruler, pen, s, w, solving, t = s.t) {
   const heightOf = (node) => (solving ? natural(node, s.t) : node.naturalSize)?.h ?? 0;
   const tall = Math.max(0, ...riders.map(heightOf));
   if (solving && riders.length) setClock(s.t, true); // measuring moved it
-  const kids = [...ruler.ever];
+  const kids = ruler.pieces;
   const texts = kids.map((kid) => kid.text);
   const key = [Math.round(w), from, to, tall, kids.length, ...texts].join('|');
   ruler.plans ??= new Map();

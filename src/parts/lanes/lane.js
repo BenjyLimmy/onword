@@ -83,7 +83,7 @@ export function kidAt(kids, key) {
 
 /** How wide the widest thing is that ever stands at the head of this row. */
 function headWidth(pen, l) {
-  const things = [...l.ever].filter((kid) => !isBar(kid));
+  const things = l.pieces.filter((kid) => !isBar(kid));
   const name = l.thing ? 0 : pen.measure(l.now.name, WORD_STYLE);
   return Math.max(0, name, ...things.map((kid) => kid.naturalSize?.w ?? 0));
 }

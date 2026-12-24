@@ -10,7 +10,7 @@ function timesOf(all, pictures) {
     ...node.homes.map((home) => home.t),
     ...slotTimes(node),
     ...node.seen.keys.map((key) => key.t),
-    ...[...node.ever].flatMap(slotTimes),
+    ...node.pieces.flatMap(slotTimes),
   ]);
   const unique = new Set([...times, ...pictures.map((picture) => picture.t)]);
   return [...unique].sort((a, b) => a - b);
@@ -50,7 +50,7 @@ function fitPlaces(node, sizes) {
     return [w / 2, h / 2];
   };
   const fit = (to, t) => drawnIn(to, sizeAt(t), middleAt(t));
-  const ownSlots = [...node.ever].flatMap((kid) =>
+  const ownSlots = node.pieces.flatMap((kid) =>
     kid.homes.filter((home) => home.parent === node && home.slot.keys.length),
   );
   for (const { slot } of ownSlots) {

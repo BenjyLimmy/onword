@@ -116,7 +116,7 @@ export const scaleVerbs = {};
 /** Every state it reaches: what is there then, in units and px, and when it begins. */
 function scaleStates(board, pen) {
   const { film } = rig;
-  const nodes = [...board.ever];
+  const nodes = board.pieces;
   const look = () => nodes.filter(isThere).flatMap((node) => boxesOf(node, pen));
   const isWholeFilm = clock.t !== Infinity;
   if (!isWholeFilm) return [{ t: 0, d: 0, items: look() }];

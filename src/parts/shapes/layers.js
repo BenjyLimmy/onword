@@ -79,7 +79,7 @@ export function layersThroughFilm(board) {
   const { film } = rig;
   if (board.drawOrder?.film === film) return board.drawOrder;
   const { t: now, settled } = clock;
-  const shapes = [...board.ever].filter((x) => x.geometry && x.homes.length);
+  const shapes = board.pieces.filter((x) => x.geometry && x.homes.length);
   const rest = [...board.ever].filter((x) => !shapes.includes(x));
   const list = Object.assign([{ t: -Infinity, all: board.ever }], { film });
   let order = [];

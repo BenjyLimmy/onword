@@ -32,7 +32,7 @@ export const centred = (node, since) => since >= (node.middle ?? Infinity) - 1e-
 
 /** The pieces that stand in it at t, also those on their way in or out. */
 export const present = (node, t) =>
-  [...node.ever].filter((k) => isInOrder(k) && k.homes.findLast((h) => h.t <= t)?.parent === node);
+  node.pieces.filter((k) => isInOrder(k) && k.homes.findLast((h) => h.t <= t)?.parent === node);
 
 /** How far a piece that leaves at an end has gone, in its own lengths. */
 export const glideAt = (s) => s.slide * Math.min(1, 10 * (1 - s.enter));

@@ -20,7 +20,7 @@ export function valuesNow(board) {
 
 /** How far the shapes that were ever made reach, in units: what counts as a long way. */
 export function reachOf(board) {
-  const own = [...board.ever].filter((node) => node.geometry && node.def !== board.def.region.def);
+  const own = board.pieces.filter((node) => node.geometry && node.def !== board.def.region.def);
   const points = own.flatMap((shape) => {
     const { x, y } = shape.end();
     const { rings } = shape.def.outline.call(shape, shape.read());

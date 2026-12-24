@@ -100,7 +100,7 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
     }
     // on a card or alone: one of them for the whole film,
     // as another look would seem to be another thing
-    for (const node of all) node.bare = [...node.ever].some((kid) => isEverSmallIn(node, kid));
+    for (const node of all) node.bare = node.pieces.some((kid) => isEverSmallIn(node, kid));
   },
   verbs: {
     keep: ordered.keep,

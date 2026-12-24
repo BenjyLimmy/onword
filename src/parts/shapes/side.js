@@ -87,7 +87,7 @@ export const side = part('side', {
       board.X(x1) > words.x - words.w / 2 &&
       board.Y(y1) < words.y + words.h / 2 &&
       board.Y(y0) > words.y - words.h / 2;
-    const order = [...shape.board.ever];
+    const order = shape.board.pieces;
     let free = 1;
     for (const other of order.slice(order.indexOf(shape) + 1)) {
       if (!other.geometry || !other.homes.length) continue;

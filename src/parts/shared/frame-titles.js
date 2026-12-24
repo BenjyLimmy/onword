@@ -159,7 +159,7 @@ export function foldedSize(node) {
   const names = Object.keys(PX);
   const sizes = [];
   const collect = (frame) => {
-    for (const kid of frame.ever) {
+    for (const kid of frame.pieces) {
       if (kid.def.layout) collect(kid);
       else if (kid.def.name === 'box') sizes.push(names.indexOf(kid.tracks.size.target()));
     }

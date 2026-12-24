@@ -10,7 +10,7 @@ export const PAD_PX = 36;
 
 /** Gives a table its `geometry`: where its columns begin (`xs`), how `wide` they are, and its whole width. Every column is as wide as the widest word it ever holds; numbers stand at its right. */
 export function measureColumns(table, pen) {
-  const rows = [...table.ever].filter((r) => !r.gap);
+  const rows = table.pieces.filter((r) => !r.gap);
   const wide = table.headers.map((header, c) => {
     const words = rows.map((r) => r.kids[c]).filter(Boolean);
     const values = words.filter((w) => !w.head).flatMap(valuesOf);

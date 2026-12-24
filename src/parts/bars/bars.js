@@ -86,7 +86,7 @@ say\`Largest first, \${() => wait.sort((a, b) => b - a)}it is plain where to beg
     const base = s.h - foot - NAME_ROOM_PX;
     pen.line(left, base + 2, s.w - left, base + 2, { stroke: 'faint', width: 4 });
     if (!s.label) return;
-    const hasNames = [...this.ever].some((kid) => kid.now.name);
+    const hasNames = this.pieces.some((kid) => kid.now.name);
     writeLabel(this, pen, s, hasNames ? s.h - foot / 2 : base + 14 + foot / 2);
   },
   wrap: wrapBars,

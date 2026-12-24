@@ -100,7 +100,7 @@ say\`For an hour \${() => day.span('10:30', '11:30', 'errors', { as: 'bad' })}on
   /** The line with its numbers, and all that is on it by now. */
   body(pen, s) {
     let top = s.y - 30;
-    for (const kid of this.ever) {
+    for (const kid of this.pieces) {
       const alpha = kid.seen.at(clock.t);
       const isThere = alpha > 0 && kid.homes.length && kid.homes[0].t <= clock.t;
       if (!isThere || (kid.def === span.def && s.below)) continue;

@@ -42,7 +42,7 @@ export class Node {
     this.kinds = def.kinds;
     this.names = Object.keys(def.kinds);
     this.members = new Track([]);
-    this.ever = new Set(); // kids, and all kids there ever were
+    this.ever = new Set(); // kids, all kids there ever were, and what it ever held
     this.extras = new Track([]); // held and attached parts
     this.homes = [];
     this.seen = new Track(1);
@@ -80,6 +80,13 @@ export class Node {
 
   get kids() {
     return this.members.target();
+  }
+
+  /** Its kids, and all kids there ever were: what it is made of, without what it holds at its side. */
+  get pieces() {
+    if (!this.extras.keys.length) return [...this.ever];
+    const beside = new Set(this.extras.values().flat());
+    return [...this.ever].filter((kid) => !beside.has(kid));
   }
 
   /** The kids from now on, in this order: new ones enter, missing ones leave, the others slide. */

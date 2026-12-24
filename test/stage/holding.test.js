@@ -1,6 +1,22 @@
 // Things that another one holds: they are small, stand beside it and go with it.
 import { test } from 'node:test';
-import { box, col, list, remove, row, say, show } from 'onword';
+import {
+  bars,
+  box,
+  cells,
+  col,
+  histogram,
+  lanes,
+  list,
+  remove,
+  row,
+  ruler,
+  say,
+  shapes,
+  show,
+  table,
+} from 'onword';
+import { inspect } from '../../src/draw/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { expectInsideFrames } from '../support/movement.js';
@@ -81,4 +97,100 @@ test('hold: what is held comes into sight when the frame has room for it', () =>
 
   expectInsideFrames(film);
   same(problemsOf(film), []);
+});
+
+/** A crowd of three, alone or above another one, and a box held by every one that is asked to. */
+const crowdsThatHold = (crowds, holders) => {
+  let heaps;
+  let tags;
+  const film = build(() => {
+    tags = holders.map(() => box('own repo'));
+    heaps = Array.from({ length: crowds }, () => cells(3, { size: 'l', icon: 'cube' }));
+    show(crowds > 1 ? col(...heaps) : heaps[0]);
+    say`Each has ${() => {
+      holders.forEach((nth, i) => {
+        heaps[nth].hold(tags[i]);
+      });
+    }}its own repository and its own code.`;
+  });
+  return { film, heaps, tags };
+};
+
+test('hold: a box held by a crowd stands under it at its own size, however many crowds are in the picture', () => {
+  const alone = crowdsThatHold(1, [0]);
+  const own = placeAt(alone.film, alone.tags[0], 3);
+
+  for (const holders of [[0], [1], [0, 1]]) {
+    const { film, heaps, tags } = crowdsThatHold(2, holders);
+    holders.forEach((nth, i) => {
+      const [crowd, held] = [heaps[nth], tags[i]].map((thing) => placeAt(film, thing, 3));
+      near(held.w / held.k, own.w / own.k, 0.01, 'its width');
+      near(held.h / held.k, own.h / own.k, 0.01, 'its height');
+      ok(held.y > bottom(crowd), 'it lies on the crowd');
+    });
+    same(problemsOf(film), []);
+  }
+});
+
+const HOLDERS = {
+  bars: () => bars({ before: 5, after: 3 }),
+  cells: () => cells(3, { size: 'l', icon: 'cube' }),
+  histogram: () => histogram({ from: 0, to: 100 }),
+  lanes: () => lanes([['web', [0, 14, 'runs']]], { to: 40, unit: 's' }),
+  list: () => list(['one', 'two', 'three']),
+  ruler: () => ruler({ from: 0, to: 10 }),
+  shapes: () => {
+    const board = shapes();
+    board.circle(2, { label: 'round' });
+    return board;
+  },
+  table: () => table(['nr', 'name'], [[1, 'mia']]),
+};
+const HELD = {
+  box: () => box('own repo', { size: 'l' }),
+  list: () => list(['a word that is longer than any in the holder', 'two']),
+  cells: () => cells(2),
+};
+
+test('hold: a part looks the same whatever it holds', () => {
+  for (const [name, make] of Object.entries(HOLDERS)) {
+    /** What is drawn of the part itself while it holds this: rectangles, lines, words. */
+    const drawnWith = (makeHeld) => {
+      let holder;
+      let held;
+      const film = build(() => {
+        holder = make();
+        held = makeHeld?.();
+        show(holder);
+        say`Each has ${() => held && holder.hold(held)}its own repository and its own code.`;
+      });
+      const own = film
+        .drawn(3)
+        .filter(({ node, op }) => op && node.within(holder) && !(held && node.within(held)));
+      const items = own.flatMap(({ op, window }) => inspect([op], window));
+      return { problems: problemsOf(film), items: items.map(({ kind, text }) => text ?? kind) };
+    };
+
+    const plain = drawnWith(null);
+    for (const [what, makeHeld] of Object.entries(HELD))
+      same(drawnWith(makeHeld), plain, `${name} with ${what}:`);
+  }
+});
+
+test('hold: the box into which a frame folds is no larger for what it holds', () => {
+  const widthWith = (size) => {
+    let cards;
+    const film = build(() => {
+      cards = row(box('one', { size: 's' }), box('two', { size: 's' }), { label: 'chart' });
+      show(row(cards, box('cluster')));
+      say`One ${() => {
+        cards.fold();
+        cards.hold(box('image', { size }));
+      }}two three four five.`;
+    });
+    const place = placeAt(film, cards, film.duration - 0.1);
+    return place.w / place.k;
+  };
+
+  near(widthWith('xl'), widthWith('s'), 0.5);
 });

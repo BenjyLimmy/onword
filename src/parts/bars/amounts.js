@@ -8,13 +8,13 @@ const amountsOf = ({ tracks: { value } }) => value.values().filter((v) => typeof
 export function highestAmount(chart) {
   const asked = chart.tracks.max.target();
   if (asked !== undefined && asked !== null) return asked;
-  const amounts = [...chart.ever].flatMap((kid) => [...amountsOf(kid), kid.highestSeen ?? 0]);
+  const amounts = chart.pieces.flatMap((kid) => [...amountsOf(kid), kid.highestSeen ?? 0]);
   return Math.max(0, ...amounts) || 1;
 }
 
 export function numberStyle(chart) {
   const { unit, digits } = chart.tracks;
-  const decimals = () => [...chart.ever].flatMap(amountsOf).map(decimalsOf);
+  const decimals = () => chart.pieces.flatMap(amountsOf).map(decimalsOf);
   return {
     unit: unit.target() ?? '',
     places: digits.target() ?? Math.max(0, ...decimals()),
