@@ -65,6 +65,18 @@ test('formula: a question mark stands as far from the sign before it as a number
   near(gapBeforeLast('1 = ?'), gapBeforeLast('1 = 7'), SLACK_PX);
 });
 
+test('formula: mod, a % between two numbers and a word have the room beside them that was written', () => {
+  const plain = (source) => typeset(source).w;
+  const roomsIn = (source) => Math.round((plain(source) - plain(source.replace(/ /g, ''))) / 0.27);
+  same(roomsIn('417 mod 10'), 2);
+  same(roomsIn('417 % 10'), 2);
+  same(roomsIn('h(x) mod n'), 2);
+  same(roomsIn('3 apples'), 1);
+  same(roomsIn('20 % of 50'), 2, 'a share of something');
+  same(roomsIn('20 %'), 0);
+  same(roomsIn('a + b'), 0, 'a sign has its own room');
+});
+
 test('formula: a red r never becomes the green one', () => {
   let equation;
   const film = build(() => {

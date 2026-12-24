@@ -46,7 +46,8 @@ export const isTex = (source, own) =>
   /\\(left|right|begin|over|\\)/.test(source) ||
   [...source.matchAll(/\\([a-zA-Z]+)\s*[{[]/g)].some(([, name]) => !own.has(name));
 
-const isName = (word) => FUNCTIONS.has(word) || GREEK_NAMES.has(word) || word === 'sqrt';
+const isName = (word) =>
+  FUNCTIONS.has(word) || GREEK_NAMES.has(word) || word === 'sqrt' || word === 'mod';
 const isTall = (tex) => /\\(frac|sqrt|sum|int)/.test(tex);
 
 /**
@@ -87,7 +88,21 @@ function readList(reader, end) {
       items.push(readFactor(reader) ?? readSign(reader));
     }
   }
-  return items.filter((item) => !item.isGap);
+  return items.flatMap((item, i) => {
+    if (!item.isGap) return [item];
+    return isRoomNeeded(items, i) ? [{ tex: '\\;' }] : [];
+  });
+}
+
+/** Whether a space of the author's is seen: beside a word, and round a % that asks what is left. */
+function isRoomNeeded(items, i) {
+  const [before, after] = [items[i - 1], items[i + 1]];
+  if (!before || !after) return false;
+  const isRest = (at) => items[at]?.isPercent && items[at - 1]?.isGap && items[at + 1]?.isGap;
+  const isOf = (at) => items[at + 2]?.isWord; // 20 % of 50
+  if (before.isPercent) return after.factor;
+  if (after.isPercent) return isRest(i + 1) && !isOf(i + 1);
+  return !!before.factor && !!after.factor && !!(before.isWord || after.isWord);
 }
 
 /**
@@ -110,7 +125,7 @@ function readFraction(reader, end, items) {
 
 function readSign(reader) {
   const token = reader.tokens[reader.at++];
-  return { tex: SIGNS[token] ? `${SIGNS[token]} ` : token };
+  return { tex: SIGNS[token] ? `${SIGNS[token]} ` : token, isPercent: token === '%' };
 }
 
 /** One atom with all that stands up or down at it; null, and nothing read, when there is none. */
@@ -172,7 +187,7 @@ function readWord(reader, word) {
   }
   if (FUNCTIONS.has(word) || GREEK_NAMES.has(word)) return { factor: true, tex: `\\${word} ` };
   const isUpright = word.length > 2 || SHORT_WORDS.has(word);
-  return { factor: true, tex: isUpright ? `\\text{${word}}` : word };
+  return { factor: true, isWord: isUpright, tex: isUpright ? `\\text{${word}}` : word };
 }
 
 export const plainToTex = (source) => joined(readList({ tokens: tokensOf(source), at: 0 }));
