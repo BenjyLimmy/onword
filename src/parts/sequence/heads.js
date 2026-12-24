@@ -24,7 +24,7 @@ export function measureHeads(node, kids, sequences) {
 function measureHead({ node, pad, w, h }, sequences) {
   if (node.def.compact) {
     const small = largestCompact(node, sequences);
-    return { ...small, isCompact: true, k: 1, pad, side: Math.max(small.w, pad.wide) };
+    return { ...small, isCompact: true, k: 1, pad, side: Math.max(small.w, pad.wide, pad.across) };
   }
   const most = pad.top ? HIGHEST_HEAD_PX + 70 : HIGHEST_HEAD_PX; // its label must stay readable
   const k = Math.min(1, most / h);
@@ -33,7 +33,7 @@ function measureHead({ node, pad, w, h }, sequences) {
     h: (h - pad.top - pad.bottom) * k,
     k,
     pad,
-    side: Math.max(w * k, pad.wide),
+    side: Math.max(w * k, pad.wide, pad.across),
   };
 }
 

@@ -77,17 +77,24 @@ export function visibleBox(phase, place, t, told, whole = false) {
  */
 function roomAtSides(phase, { node, box: [x, y, w, h, k] }, t) {
   const { pad } = node.naturalSize;
-  const now = phase.opens ? stripsRound(node, (track) => [track.target(t)]) : pad;
+  const now = phase.opens ? stripsAt(node, [w, h, k], t) : pad;
   const [left, top] = [x + pad.left * k, y + pad.top * k];
   const [right, bottom] = [x + w - pad.right * k, y + h - pad.bottom * k];
-  const [middleX, middleY, wide] = [(left + right) / 2, (top + bottom) / 2, now.wide * k];
+  const [middleX, middleY] = [(left + right) / 2, (top + bottom) / 2];
   const strips = [
-    now.top && [middleX - wide / 2, top - now.top * k, wide, now.top * k],
-    now.bottom && [middleX - wide / 2, bottom, wide, now.bottom * k],
+    now.top && [middleX, top - now.top * k, 0, now.top * k],
+    now.bottom && [middleX, bottom, 0, now.bottom * k],
     now.left && [left - now.left * k, middleY, now.left * k, 0],
     now.right && [right, middleY, now.right * k, 0],
   ];
   return strips.filter(Boolean);
+}
+
+/** The strips round a thing in a box of this size for what is there at t. */
+function stripsAt(node, [w, h, k], t) {
+  const { pad } = node.naturalSize;
+  const body = { w: w / k - pad.left - pad.right, h: h / k - pad.top - pad.bottom };
+  return stripsRound(node, body, (track) => [track.target(t)]);
 }
 
 /** A layout without a frame that nobody has come into yet: there is nothing to see of it. */
@@ -97,7 +104,7 @@ const isEmptyGroup = ({ node, inside }) =>
 /** What a thing will hold later, or how it will be called, has its room; nothing is there yet. */
 function withoutRoomRound(node, [x, y, w, h, k], t) {
   const { pad } = node.naturalSize;
-  const now = stripsRound(node, (track) => [track.target(t)]);
+  const now = stripsAt(node, [w, h, k], t);
   const [left, top, right, bottom] = ['left', 'top', 'right', 'bottom'].map(
     (side) => Math.max(0, pad[side] - now[side]) * k,
   );

@@ -144,10 +144,10 @@ function besideIt(film, node, t, { length, flow }) {
 }
 
 /** The axis on which there is less room for one cell more, and that room in px. */
-function shortAxis(own, cells, cell) {
+function shortAxis(room, cells, cell) {
   const [across, down] = AXES.map(({ at, length }) => {
     const starts = cells.map((c) => c[at]);
-    return own[length] * own.k - Math.max(...starts) + Math.min(...starts) - cell;
+    return room[length] * room.k - Math.max(...starts) + Math.min(...starts) - cell;
   });
   return across <= down ? { axis: AXES[0], spare: across } : { axis: AXES[1], spare: down };
 }
@@ -163,10 +163,13 @@ export function reportLostSize(film, node, t, scale) {
   if (cells.length > node.members.first.length) return; // a crowd that came later shares what there is
   const placeOf = (n) => film.at(t, () => film.place(n));
   const own = placeOf(node);
+  // where what it holds is longer than itself, it can grow so far before that takes more room
+  const { across, high } = node.naturalSize.pad;
+  const room = { ...own, w: Math.max(own.w, across), h: Math.max(own.h, high) };
   const places = cells.map(placeOf);
   const cell = places[0].w * places[0].k;
   if (cell > wanted * KEPT) return;
-  const { axis, spare } = shortAxis(own, places, cell);
+  const { axis, spare } = shortAxis(room, places, cell);
   if (spare > cell) return; // it is as small as another heap beside it, which is told
 
   const others = besideIt(film, node, t, axis).slice(0, 3);

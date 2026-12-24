@@ -30,7 +30,7 @@ export function natural(node, t) {
   if (!node.def.layout && isKnown(node.naturalSize, cuts)) return node.naturalSize;
   const own = node.def.layout ? sizeAt(node, t) : largestAt(node, cuts);
   const z = asLargeAs(own, current.even?.get(node));
-  const pad = stripsRound(node);
+  const pad = stripsRound(node, z);
   const dw = pad.left + pad.right;
   const dh = pad.top + pad.bottom;
   node.naturalSize = {
@@ -41,7 +41,7 @@ export function natural(node, t) {
     pad,
     w: Math.max(z.w, pad.wide) + dw,
     h: z.h + dh,
-    min: [Math.max(z.min[0], pad.wide) + dw, z.min[1] + dh],
+    min: [Math.max(z.min[0] + dw, pad.wide + dw, pad.across), Math.max(z.min[1] + dh, pad.high)],
     max: [Math.max(z.max[0], pad.wide) + dw, z.max[1] + dh],
     ratio: z.ratio,
     fixed: current.fixed,
@@ -176,11 +176,14 @@ const valuesInPicture = (track) => [
 ];
 
 /**
- * Room round the body: its label above, a sign beside it, held things and braces at a side.
+ * Room round a body of this size: its label above, a sign beside it, held things and braces at a
+ * side. What stands there does not make the body larger: where it is longer than the side it has
+ * its room beyond both ends. `wide`: the label, as wide as which the body is at least; `across`,
+ * `high`: what is held above or below, and at the left or right.
  * `valuesOf`: what a track is in the time that counts; the whole picture if nothing else is said.
  */
-export function stripsRound(node, valuesOf = valuesInPicture) {
-  const pad = { top: 0, bottom: 0, left: 0, right: 0, wide: 0 };
+export function stripsRound(node, body, valuesOf = valuesInPicture) {
+  const pad = { top: 0, bottom: 0, left: 0, right: 0, wide: 0, across: 0, high: 0 };
   const side = captionSide(node);
   if (!node.def.ownLabel) {
     const size = PX.s * captionScale(node);
@@ -194,27 +197,32 @@ export function stripsRound(node, valuesOf = valuesInPicture) {
   if (!node.def.framed && valuesOf(node.tracks.state).some((s) => ['ok', 'no', 'busy'].includes(s)))
     pad.right = BADGE;
   for (const list of valuesOf(node.extras)) {
-    const { room, across } = heldRoom(list);
-    pad.wide = Math.max(pad.wide, across);
+    const { room, long } = heldRoom(list);
+    pad.across = Math.max(pad.across, long.top, long.bottom);
+    pad.high = Math.max(pad.high, long.left, long.right);
     for (const at in room) {
       const label = at === side && room[at] ? pad[at] : 0;
       pad[at] = Math.max(pad[at], room[at] + label);
     }
   }
+  const beyondX = (pad.across - Math.max(body.w, pad.wide)) / 2;
+  const beyondY = (pad.high - body.h) / 2;
+  for (const at of ['left', 'right']) pad[at] = Math.max(pad[at], beyondX);
+  for (const at of ['top', 'bottom']) pad[at] = Math.max(pad[at], beyondY);
   return pad;
 }
 
-/** What held things take at each side, and how wide those above or below are together. */
+/** What held things take at each side, and how `long` those at one side are together. */
 function heldRoom(list) {
   const room = { top: 0, bottom: 0, left: 0, right: 0 };
-  let across = 0;
+  const long = { ...room };
   for (const x of list) {
     const n = heldSize(x, current.t0);
     const flat = x.side === 'top' || x.side === 'bottom';
     room[x.side] = Math.max(room[x.side], (flat ? n.h : n.w) + BESIDE_GAP);
-    if (flat) across += n.w + BESIDE_GAP;
+    long[x.side] += (long[x.side] && BESIDE_GAP) + (flat ? n.w : n.h);
   }
-  return { room, across: across - BESIDE_GAP };
+  return { room, long };
 }
 
 /** The room beside its owner that a held or attached thing takes: its small form if it has one. */
