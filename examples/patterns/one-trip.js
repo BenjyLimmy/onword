@@ -1,57 +1,61 @@
 // When one thing is followed through all stations, and each adds, takes or changes something.
-import { box, film, grid, list, over, say, show } from 'onword';
+import { box, custom, film, say, show, value } from 'onword';
 
-export default film(
-  'How a word crosses the network',
-  {
-    colours: { word: 'yellow', port: 'blue', address: 'green', stop: 'purple' },
-    terms: { TCP: 'tee see pee', IP: 'eye pee' },
-  },
-  () => {
-    const parts = [
-      ['hi', 'word'],
-      ['port 443', 'port'],
-      ['10.0.0.7', 'address'],
-      ['next stop', 'stop'],
-    ]; // what each layer adds, and its colour
-    const layers = [
-      ['browser', 'server'],
-      ['TCP', 'TCP'],
-      ['IP', 'IP'],
-      ['card', 'card'],
-    ].map((two) => two.map((n) => box(n)));
-    const places = layers.map(() => over());
-    const packets = parts.map((_, k) => {
-      const some = parts.slice(0, k + 1);
-      const packet = list(some.map(([words]) => words).reverse(), { across: true, size: 'm' });
-      for (const [words, as] of some) packet.at(words).as(as);
-      return packet;
-    });
-    const lit = (k, side) => layers[k][side].as(parts[k][1]);
-    const way = grid(3);
-    const comes = (k) => {
-      const [left, right] = layers[k];
-      way.add(left, places[k], right);
-      lit(k, 0);
-    };
-    const down = (k) => {
-      comes(k);
-      places[k].add(packets[k], { from: packets[k - 1], copy: true });
-      packets[k - 1].out();
-    };
-    const up = (k) => {
-      lit(k, 1);
-      packets[k].out();
-      packets[k - 1].back();
-    };
-    const [[browser, server]] = layers;
-    way.add(browser, places[0]);
-    lit(0, 0);
-    places[0].add(packets[0]);
-    show(way);
-    say`Your browser says hi ${() => way.add(server)}to a server. ${() => down(1)}TCP puts a port in front: for which program. ${() => down(2)}IP puts the address in front: for which machine.`;
-    say`The network card ${() => down(3)}adds the next stop, and out it goes.`;
-    say`On the other side ${() => up(3)}the card takes off what a card put on. ${() => up(2)}IP takes the address, ${() => up(1)}TCP the port, ${() => lit(0, 1)}and the server reads hi.`;
-    say`So TCP ${() => packets[1].back()}reads what TCP wrote, ${() => packets[2].back()}and IP reads what IP wrote.`;
-  },
-);
+const settings = {
+  colours: { port: 'blue', address: 'green', stop: 'purple' },
+  terms: { TCP: 'tee see pee', IP: 'eye pee' },
+};
+const STATIONS = ['browser', 'TCP', 'IP', 'card', 'card', 'IP', 'TCP', 'server'];
+/** What the stations 1, 2 and 3 put round the word, and the others take off again. */
+const COVERS = [
+  ['port 443', 'blue'],
+  ['10.0.0.7', 'green'],
+  ['next stop', 'purple'],
+];
+
+/** Where the word is on its way: down on the left, across below, up on the right. */
+function spot(way) {
+  const across = Math.min(1, Math.max(0, way - 3));
+  const row = way < 4 ? Math.min(way, 3) : 7 - way;
+  return [620 + 680 * across, 150 + 250 * row];
+}
+
+function drawWord(pen, way, ease) {
+  for (const k of [3, 2, 1]) {
+    const [words, colour] = COVERS[k - 1];
+    const alpha = Math.min(ease(way, k - 0.5, k), 1 - ease(way, 7 - k, 7.5 - k));
+    const half = 100 + 40 * k;
+    const top = -50 - 62 * k;
+    pen.rect(-half, top, 2 * half, 100 + 74 * k, { fill: colour, radius: 'm', alpha });
+    pen.text(words, 0, top + 32, { size: 's', fill: `${colour}.on`, alpha });
+  }
+  pen.rect(-100, -50, 200, 100, { fill: 'surface', stroke: 'ink', radius: 'm' });
+  pen.text('hi', 0, 0);
+}
+
+export default film('How a word crosses the network', settings, () => {
+  const way = value(0);
+  const beside = (i) => [i < 4 ? 240 : 1680, spot(i)[1]];
+  const wire = custom({
+    w: 1920,
+    h: 1080,
+    name: 'the way',
+    state: { way },
+    places: Object.fromEntries(STATIONS.map((_, i) => [`${i}`, beside(i)])),
+    draw(pen, s, { ease }) {
+      const [x, y] = spot(s.way);
+      pen.poly([0, 3, 4, 7].map(spot), { stroke: 'line', width: 'bold' });
+      pen.group({ x, y }, () => drawWord(pen, s.way, ease));
+    },
+  });
+  for (const [i, name] of STATIONS.entries()) wire.at(`${i}`).put(box(name));
+  const to = (station) => () => way.to(station, { d: 1.4 });
+  show(wire);
+  say`Your browser says hi to a server.`;
+  say`${to(1)}TCP puts a cover round it, with a port: for which program.`;
+  say`${to(2)}IP puts the address on: for which machine.`;
+  say`${to(3)}The network card adds the next stop.`;
+  say`Then ${to(4)}the whole thing goes over the wire, to the other side.`;
+  say`There the card ${to(5)}takes off what a card put on.`;
+  say`IP ${to(6)}takes off the address, and TCP ${to(7)}takes off the port. The server reads hi.`;
+});
