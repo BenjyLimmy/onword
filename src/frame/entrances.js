@@ -16,7 +16,8 @@ export function timeEntrances(film, view) {
     groups.set(entrance.t, [...(groups.get(entrance.t) ?? []), entrance]);
   }
   for (const [t, list] of groups) {
-    const last = Math.max(...list.map((entrance) => entrance.event.t + entrance.event.d));
+    const ends = list.map((entrance) => entrance.event.t + entrance.event.d);
+    const last = Math.max(...ends, t + film.paceAt(t));
     const others = inTheWay(film, list, t);
     const { free, least } = freeFrom(film, view, list, others, t, last);
     list.forEach((entrance, i) => {
@@ -36,6 +37,8 @@ function inTheWay(film, list, t) {
     else if (event.kind === 'move' || event.kind === 'leave') busy.add(event.node);
   }
   for (const picture of film.pictures.filter(now)) for (const n of picture.left ?? []) busy.add(n);
+  for (const { root, roots = [], glides = [] } of film.pictures)
+    if (glides.some(now)) busy.add(roots.findLast((r) => r.t <= t)?.root ?? root); // all of it moves
   const solid = (node) =>
     // a frame nobody sees is no obstacle, its things are
     node.def.layout && !node.framedAt(t) ? node.members.target(t).flatMap(solid) : [node];

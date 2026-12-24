@@ -99,18 +99,21 @@ function writeSlot(node, slot, parent, { t, shift }) {
     return null;
   }
   const seen = wasSeen(node, t);
-  const from = seen && shift ? [old[0] + shift[0], old[1] + shift[1], ...old.slice(2)] : old;
+  const from = seen && shift ? shifted(old, shift) : old;
   if (from === old && slot.every((v, i) => Math.abs(v - old[i]) <= 0.01)) return null;
   if (seen && isBareLayout(node, t)) {
-    // a frame nobody sees has no way to go: its things have
-    const jumps = Math.abs(from[4] - slot[4]) < 1e-6;
-    home.slot.key(t, jumps ? 0 : paceAt(t), slot, travel);
-    return jumps ? [(from[0] - slot[0]) / slot[4], (from[1] - slot[1]) / slot[4]] : null;
+    // a frame nobody sees has no way to go: its things have, each straight to its new place
+    home.slot.key(t, 0, slot);
+    const [x, y, , , k] = slot;
+    return { x: (from[0] - x) / k, y: (from[1] - y) / k, k: from[4] / k };
   }
   if (from !== old) home.slot.key(t, 0, from);
   home.slot.key(t, seen ? paceAt(t) : 0, slot, current.film.closesUpAt.has(t) ? closeUp : travel);
   return null;
 }
+
+/** The place of a thing in its layout when that has jumped, so that nobody sees it. */
+const shifted = ([x, y, w, h, k], by) => [x * by.k + by.x, y * by.k + by.y, w, h, k * by.k];
 
 /** A layout of which nothing is drawn: no frame, nothing at its side, no line to it. */
 const isBareLayout = (node, t) =>
@@ -137,8 +140,7 @@ function leaveBehind(node, shift, t) {
     if (placesIn(node).some((l) => l.includes(x))) continue;
     for (const old of x.homes) {
       if (old.parent !== node || !old.slot.keys.length) continue;
-      const [a, b, ...rest] = old.slot.target(t);
-      old.slot.key(t, 0, [a + shift[0], b + shift[1], ...rest]);
+      old.slot.key(t, 0, shifted(old.slot.target(t), shift));
     }
   }
 }

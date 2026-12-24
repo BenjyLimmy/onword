@@ -38,12 +38,21 @@ export function phasesOf(film, picture) {
     t0,
     ...told,
     ...(current.cuts ?? []),
-    ...(current.late ? [current.late.t] : []),
+    ...current.rooms.map((room) => room.t),
   ]);
   return from.map((t, i) => {
     const end = from[i + 1] ?? t1;
     const times = [t, ...steps.filter((u) => u > t && u < end)];
-    return { t, end, times, root: rootAt(times.at(-1)), first: rootAt(t), slots: new Map() };
+    return {
+      t,
+      end,
+      times,
+      root: rootAt(times.at(-1)),
+      first: rootAt(t),
+      slots: new Map(),
+      opens: current.rooms.some((room) => room.opens && t < room.t),
+      k: t < current.opening?.until - 1e-6 ? current.opening.k : null,
+    };
   });
 }
 

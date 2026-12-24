@@ -1,7 +1,7 @@
 // A frame is drawn only round what is there of all that it keeps room for.
 import { clock, numbers, Track, travel } from '../time/index.js';
 import { placesUnshifted, visibleBox } from './boxes.js';
-import { current } from './current.js';
+import { current, scaleOf } from './current.js';
 import { framedHere } from './phases.js';
 import { wasSeen } from './place.js';
 
@@ -11,7 +11,7 @@ import { wasSeen } from './place.js';
  */
 export function noteHugs(list, k) {
   list.forEach((phase, i) => {
-    const root = placesUnshifted(phase, k);
+    const root = placesUnshifted(phase, scaleOf(phase, k));
     phase.times.forEach((t, j) => {
       const d = i || j ? current.film.paceAt(t) : current.d;
       const told = (node, own, box) => {

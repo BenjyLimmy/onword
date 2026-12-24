@@ -1,12 +1,12 @@
 // Writes down the places of a picture, and of all that changes later in what stands there.
-import { current, inPicture } from './current.js';
+import { current, inPicture, scaleOf } from './current.js';
 import { homeAt, placeBeside, placeInsideAt, placeOwnKids, placePhase } from './place.js';
 
 export function setPlaces(list, sizes, k) {
   const changes = changesAfter(list);
   list.forEach((phase, i) => {
     current.phase = phase;
-    placePhase(phase, sizes[i], k, (node) => changes.enlist(node));
+    placePhase(phase, sizes[i], scaleOf(phase, k), (node) => changes.enlist(node));
   });
   const { events } = changes;
   events.sort((a, b) => a.t - b.t);

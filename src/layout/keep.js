@@ -13,7 +13,7 @@ export const offsetOf = (a, b) => [0, 1].map((i) => a[i] + a[i + 2] / 2 - b[i] -
  */
 export function keepPlaces(plans) {
   const all = plans.flatMap((plan) => plan.phases);
-  const ways = all.map((phase, i) => (i && !phase.apart ? commonShift(all[i - 1], phase) : null));
+  const ways = all.map((phase, i) => (i && !phase.room ? commonShift(all[i - 1], phase) : null));
   const { shifts, joined } = bestRuns(all, ways);
   const first = []; // the number of the first phase of each picture
   let n = 0;
@@ -100,7 +100,7 @@ export function commonShift(one, two) {
 export function bestShift(run, a) {
   const long = run.flatMap(({ phase, at }) =>
     phase.stretches
-      .filter((s) => s.d >= LONG_S)
+      .filter((s) => phase.opens || s.d >= LONG_S)
       .map((s) => ({ d: s.d, off: s.off[a] + at[a], most: phase.most[a] })),
   );
   let low = Math.max(...run.map(({ phase, at }) => phase.spare[a][0] - at[a]));

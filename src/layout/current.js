@@ -12,4 +12,7 @@ export const paceAt = (t) => (Math.abs(t - current.t0) < 1e-6 ? current.d : curr
 
 export const inPicture = (t) => t > current.t0 && t < current.t1;
 
+/** The scale of a phase: the first ones of a picture may have a larger one than the picture. */
+export const scaleOf = (phase, k) => phase.k ?? k;
+
 export const secondsShown = () => Math.min(current.t1, current.film.duration) - current.t0;

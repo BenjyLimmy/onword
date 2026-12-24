@@ -1,13 +1,14 @@
-// Where everything stands: one scale for each picture, one size for each part, and room from the
-// first frame for all that comes, so that nothing moves for what comes or goes.
+// Where everything stands: one scale for each picture, one size for each part, and room for all that
+// comes, made at the start or in one move, so that nothing moves for each thing that comes or goes.
 import { LAST } from '../time/index.js';
 import { measurePhases } from './boxes.js';
 import { chooseCaptionSides } from './captions.js';
-import { current, secondsShown, setCurrent } from './current.js';
+import { current, paceAt, secondsShown, setCurrent } from './current.js';
 import { noteHugs } from './hug.js';
 import { keepPlaces } from './keep.js';
+import { makeRoomLate } from './make-room.js';
 import { LARGER, LEAST, STAGE_HIGH, STEPS } from './measures.js';
-import { glideToMiddle, makeRoomLate } from './middle.js';
+import { glideToMiddle } from './middle.js';
 import { natural, roomsOf } from './natural.js';
 import { phasesOf } from './phases.js';
 import { placeOwnKids, placePhase } from './place.js';
@@ -126,7 +127,8 @@ function openPicture(film, picture, t1, plan) {
     close: picture.close,
     tight: plan?.tight,
     cuts: plan?.cuts,
-    late: plan?.shifts !== undefined ? plan.late : null,
+    rooms: (plan?.shifts !== undefined && plan.rooms) || [],
+    opening: plan?.shifts !== undefined ? plan.opening : null,
     even: null,
     links,
     // a line that ends at a layout has to go along with it
@@ -153,9 +155,10 @@ function layPicture(film, picture, plan, before, final) {
     }
   } else ({ k, list, sizes } = chooseScale(film, picture, { list, sizes }, again, before));
   const refused = film.problems.slice(told);
+  // what stays from the picture before does not grow only to become smaller again
+  const most = picture.stay?.length ? Math.max(k, before.last ?? k) : Infinity;
   before.scales.set(picture.root, k);
   before.last = k;
-  film.scales.push({ t: picture.t, k, d: picture.d ?? LAST.move });
   const fitted = plan?.fitted ?? current.cuts ?? [];
   fixSizes(list, k);
   sizes = roomsOf(list);
@@ -163,7 +166,11 @@ function layPicture(film, picture, plan, before, final) {
     list.forEach((phase, j) => {
       phase.shift = plan.shifts[j];
     });
-  else ({ list, sizes } = glideToMiddle(makeRoomLate(film, { list, sizes }, k, again), k, again));
+  else {
+    const roomy = makeRoomLate(film, { list, sizes }, { picture, k, most }, again);
+    ({ list, sizes } = glideToMiddle(roomy, k, again));
+  }
+  noteScales(film, picture, k);
   const own = {
     p: picture,
     k,
@@ -172,7 +179,8 @@ function layPicture(film, picture, plan, before, final) {
     told: refused,
     tight: current.tight,
     cuts: current.cuts,
-    late: current.late,
+    rooms: current.rooms,
+    opening: current.opening,
     even: !!current.even,
     fills: (at) => fills(sizes, at),
     high: (at) => largest(sizes, at),
@@ -180,6 +188,13 @@ function layPicture(film, picture, plan, before, final) {
   };
   if (final) finishPicture(film, own, list, sizes);
   return own;
+}
+
+/** Writes down how large everything is drawn from when on. */
+function noteScales(film, { t, d = LAST.move }, k) {
+  const { opening } = current;
+  film.scales.push({ t, k: opening?.k ?? k, d });
+  if (opening) film.scales.push({ t: opening.until, k, d: paceAt(opening.until) });
 }
 
 /** The scale of a picture that has no plan yet, drawn tighter where it is too large. */
@@ -236,9 +251,9 @@ function fixSizes(list, k) {
 }
 
 function finishPicture(film, { p: picture, k, fitted }, list, sizes) {
-  if (current.late) {
-    film.setPace(current.late.t, current.late.d);
-    if (current.late.key) film.apart.set(current.late.key, current.late.want);
+  for (const { t, d, key, want } of current.rooms) {
+    film.setPace(t, d);
+    if (key) film.apart.set(key, want);
   }
   if (k < 1 && !film.still) explainScale(list, sizes, k, picture);
   picture.glides = list.slice(1).map((phase) => ({ t: phase.t, why: reasonOf(phase.t, fitted) }));
@@ -258,5 +273,6 @@ function finishPicture(film, { p: picture, k, fitted }, list, sizes) {
 /** Why the picture moves at t: for room, back to the middle, or as part of the story. */
 function reasonOf(t, fitted) {
   if (fitted.includes(t)) return 'room';
-  return current.cuts?.includes(t) || t === current.late?.t ? 'middle' : 'story';
+  const isForRoom = current.rooms.some((room) => room.t === t);
+  return isForRoom || current.cuts?.includes(t) ? 'middle' : 'story';
 }

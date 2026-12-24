@@ -170,13 +170,16 @@ function tenants(node, t) {
   });
 }
 
-const valuesOf = (track) => [
+const valuesInPicture = (track) => [
   track.target(current.t0),
   ...track.keys.filter((key) => inPicture(key.t)).map((key) => key.to),
 ];
 
-/** Room round the body: its label above, a sign beside it, held things and braces at a side. */
-function stripsRound(node) {
+/**
+ * Room round the body: its label above, a sign beside it, held things and braces at a side.
+ * `valuesOf`: what a track is in the time that counts; the whole picture if nothing else is said.
+ */
+export function stripsRound(node, valuesOf = valuesInPicture) {
   const pad = { top: 0, bottom: 0, left: 0, right: 0, wide: 0 };
   const side = captionSide(node);
   if (!node.def.ownLabel) {

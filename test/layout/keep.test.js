@@ -20,7 +20,7 @@ const isInside = (inner, outer) =>
   right(inner) <= right(outer) + 0.5 &&
   bottom(inner) <= bottom(outer) + 0.5;
 
-test('keep: add, insert, swap, remove and a line with words move nothing that is there, early or late', () => {
+test('keep: add, insert, swap, remove and a line with words move nothing in a picture that is nearly complete, early or late', () => {
   let a;
   let b;
   let c;
@@ -30,7 +30,8 @@ test('keep: add, insert, swap, remove and a line with words move nothing that is
     c = box('c');
     const inserted = box('e', { sub: 'a second line' });
     const left = col(a, c);
-    const all = row(left, b);
+    const more = col(box('w'), box('x'), box('y'), box('z'));
+    const all = row(left, b, more);
     show(all);
     say`${words(20)} ${() => left.add(box('d'))}one two three.`;
     say`One ${() => all.insert(2, inserted)}two ${() => left.swap(c, box('g'))}three.`;

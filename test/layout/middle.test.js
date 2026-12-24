@@ -70,8 +70,15 @@ test('keep: a picture stands in the middle until something comes much later, and
     near(placeAt(film, numbers, t).y, y, 0.01, `the list at ${t.toFixed(1)} s`);
 });
 
-test('keep: what comes soon has its room from the start', () => {
-  const { film, numbers } = filmWithLateCompany(0);
+test('keep: what comes at once has its room from the start', () => {
+  let numbers;
+  const film = build(() => {
+    numbers = list([3, 8, 12, 17], { across: true });
+    const column = col(numbers);
+    show(column);
+    say`One ${() => column.add(text('Where is 12?'), list([3, 8, 12, 17], { across: true }))}two three four.`;
+    say`${words(12)}.`;
+  });
 
   same(film.pictures[0].glides, []);
   expectUnmoved(film, numbers);

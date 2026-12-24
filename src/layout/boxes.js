@@ -1,8 +1,8 @@
 // Where everything in a phase would stand if nothing were shifted.
 import { PX } from '../part/index.js';
-import { current } from './current.js';
+import { current, scaleOf } from './current.js';
 import { FRAME, LATER, OFF_MIDDLE } from './measures.js';
-import { natural } from './natural.js';
+import { natural, stripsRound } from './natural.js';
 import { framedHere } from './phases.js';
 import { placePhase } from './place.js';
 
@@ -48,10 +48,11 @@ const boxAround = (list) => {
  */
 export function visibleBox(phase, place, t, told, whole = false) {
   const { node, box: own, inside } = place;
+  if (isEmptyGroup(place)) return null;
   const closed = !node.def.layout || node.def.lanes || !inside.size;
   if (closed || node.tracks.folded?.target(phase.t) > 0.5) {
     if (node.def.layout) told?.(node, own, own);
-    return own;
+    return phase.opens ? withoutRoomRound(node, own, t) : own;
   }
   const framed = framedHere(node);
   const kept = whole || framed;
@@ -68,6 +69,20 @@ export function visibleBox(phase, place, t, told, whole = false) {
   const boxes = list.map((o) => o.box);
   if (framed) return frameRound(place, boxes);
   return boxes.length ? boxAround(boxes) : null;
+}
+
+/** A layout without a frame that nobody has come into yet: there is nothing to see of it. */
+const isEmptyGroup = ({ node, inside }) =>
+  node.def.layout && !node.def.lanes && !inside.size && !framedHere(node);
+
+/** What a thing will hold later, or how it will be called, has its room; nothing is there yet. */
+function withoutRoomRound(node, [x, y, w, h, k], t) {
+  const { pad } = node.naturalSize;
+  const now = stripsRound(node, (track) => [track.target(t)]);
+  const [left, top, right, bottom] = ['left', 'top', 'right', 'bottom'].map(
+    (side) => Math.max(0, pad[side] - now[side]) * k,
+  );
+  return [x + left, y + top, w - left - right, h - top - bottom, k];
 }
 
 /** `kept`: also what has stood in it since the phase began. */
@@ -140,7 +155,7 @@ function measurePhase(phase, k) {
     start,
     end,
     stretches,
-    spare: spareRound(root),
+    spare: spareRound(phase.opens ? stretches.map((s) => s.box) : boxesIn(root)),
   };
 }
 
@@ -169,11 +184,13 @@ function stretchesOf(phase, root) {
   return out;
 }
 
-function spareRound(root) {
-  const parts = allPlaces(root)
-    .filter(({ node: n }) => !n.def.layout || framedHere(n))
-    .map(({ box }) => box);
-  const whole = parts.length ? boxAround(parts) : root.box;
+function boxesIn(root) {
+  const parts = allPlaces(root).filter(({ node: n }) => !n.def.layout || framedHere(n));
+  return (parts.length ? parts : [root]).map(({ box }) => box);
+}
+
+function spareRound(boxes) {
+  const whole = boxAround(boxes);
   return [0, 1].map((a) => {
     const more = a && current.links.length ? 0 : BEYOND;
     const [from, long] = a ? [FRAME.y, FRAME.h] : [FRAME.x, FRAME.w];
@@ -184,23 +201,28 @@ function spareRound(root) {
   });
 }
 
-/** `most`: how far off the middle a phase may stand. */
+/**
+ * `most`: how far off the middle a phase may stand; `room`: what it has made room for at its start;
+ * `opens`: it holds only what the picture opens with.
+ */
 export function measurePhases(list, k) {
   const all = list.map((phase) => ({
-    ...known(phase, k),
-    apart: phase.t === current.late?.t,
+    ...known(phase, scaleOf(phase, k)),
+    room: current.rooms.find((room) => room.t === phase.t),
     most: OFF_MIDDLE,
   }));
   return all.map((phase, i) => {
+    const next = all[i + 1]?.room;
+    if (next?.opens) return { ...phase, opens: true, most: [0, 0] };
     const long = phase.stretches.reduce((n, s) => n + s.d, 0) > LATER.long;
-    return long || all[i + 1]?.apart ? { ...phase, most: LATER.off } : phase;
+    return long || next ? { ...phase, most: LATER.off } : phase;
   });
 }
 
-/** A phase between the same two moments is measured once for each picture. */
+/** A phase between the same two moments is measured once for each picture and scale. */
 function known(phase, k) {
   const { measured } = current;
-  const key = `${phase.t} ${phase.end}`;
+  const key = `${phase.t} ${phase.end} ${k} ${phase.opens}`;
   if (!measured.has(key)) measured.set(key, measurePhase(phase, k));
   return measured.get(key);
 }

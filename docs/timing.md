@@ -31,7 +31,23 @@ Changes in one cue start together. After a journey, the next change in the same 
 
 When a new part comes in, the others make room before its word, up to 1 s earlier. A new picture in the first words of a sentence comes in the silence before that sentence, and what the same function changed before `show` changes with it.
 
-A picture has room from its start for what comes into it later. When that would leave it beside the middle for more than about 8 s, it stands in the middle first. Then it makes the room in one slow move of 1 to 1.6 s, in the silence before the sentence that needs it.
+A picture has room for everything that comes into it until the next `show`, so that `add`, `insert`, `swap` and `remove` move nothing that is there. The room is there from the start when the picture is nearly complete when it opens. Otherwise it is made late, and that is one move for all, not one for each thing:
+
+- **For the second thing.** What a picture opens with stands in the middle, up to twice as large as normal. It makes room in the silence before the sentence that brings the next thing. In the sentence it opens with, or when that silence is more than 1.5 s before the thing, it makes room together with the thing. What comes after that finds its place free.
+- **For something much later.** When the room would hold the picture beside the middle for more than about 8 s, the picture makes it only in the silence before the sentence that needs it, in one slow move of 1 to 1.6 s.
+
+A picture moves twice only when the same things, with nothing coming in, would otherwise stand off the middle for more than 8 s, or nearer to the edge than to the middle for more than 4 s. Things that come one after the other fill the room without a second move. Its size changes at one of the two moves, not at both.
+
+The limits were found by looking at the examples and at 54 films of a course (`OPENING`, `LATER` and `AT_EDGE` in `src/layout/measures.js`):
+
+| the opening stays as it is | why |
+|---|---|
+| when it stands for less than 1 s before the next thing comes | it would set out before it was seen |
+| when it takes more than 45 % of the whole picture | it is the subject already; in a film where it was 47 %, the parts of a frame shifted against each other as the frame grew, right after it had come |
+| when it is less than 230 px across and 130 px down off the middle, and would be less than 1.25 times as large | a move that nobody can give a reason for is worse than a picture that is a little off |
+| in its size, when it stays from the picture before and was smaller there | type that grows and shrinks again looks like a mistake |
+
+One box with an icon is then a third of the frame wide and half of it high. Larger than that, it left no air round it.
 
 ## How long a change lasts
 
