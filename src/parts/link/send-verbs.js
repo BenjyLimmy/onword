@@ -5,6 +5,7 @@ import { nothing, quote } from '../../problems.js';
 import { CONTACT_S } from '../shared/contact.js';
 import { FAIL_S, failureOf } from '../shared/failed-message.js';
 import {
+  getOn,
   isThere,
   LEG_S,
   letFall,
@@ -156,6 +157,7 @@ function sendAlong(link, what = '', { as, locked, stay, ...ending } = {}, back) 
   m.fails = failsOn(link, back, ending);
   const before = stopWaiting(link, begin);
   link.kid(m);
+  getOn(m);
   for (const other of before) letPartIn(other, begin, () => link.unkid(other));
   m.ready = begin;
 

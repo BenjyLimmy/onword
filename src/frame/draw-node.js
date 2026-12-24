@@ -168,7 +168,8 @@ export function drawings(view) {
   function putOff(kid, node, alpha, slides) {
     if (kid.def.carrier && node.def.overlay)
       view.top.push([kid, alpha * shown(kid, kid.seen.at(clock.t))]);
-    else if (inFlight(kid)) {
+    // what goes into a message goes with it, over all that stands
+    else if (inFlight(kid) && !node.def.carrier) {
       if (holdsEnd(kid)) draw(kid, view.presence(kid));
       else view.aloft.push([kid, view.presence(kid)]);
     } else if (!sliding(kid.homes[homeNow(kid)].slot)) return false;

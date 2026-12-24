@@ -26,6 +26,10 @@ export const LOCKED_PX = 84;
 const MOST_LOAD_PX = { w: 260, h: 200 };
 const LETTERS = { size: 's', weight: 700 };
 const ON_ITS_WAY = { x: 0, y: 0, tips: 0 };
+/** Parts that are only words get a face on their way, or the line would run through them. */
+const FACE_PADDING_PX = { item: { x: 0, y: 0 }, text: { x: 26, y: 10 }, number: { x: 26, y: 10 } };
+/** What was in the picture goes from its place to the message in so many seconds. */
+const GETS_ON_S = 0.4;
 const PLAIN_TONE = { fill: 'ink', rim: 'ink', edge: 'ink', text: 'ground' };
 
 export const chipWidth = (pen, text) => Math.max(80, pen.measure(text, LETTERS) + 48);
@@ -62,7 +66,8 @@ export const message = part('message', {
     if (!s.kids?.length) return { w: s.locked ? LOCKED_PX : chipWidth(pen, s.text), h: CHIP };
     const [load] = s.kids;
     const k = Math.min(1, MOST_LOAD_PX.w / load.w, MOST_LOAD_PX.h / load.h);
-    return { w: load.w * k, h: load.h * k };
+    const { x, y } = paddingOf(this.load);
+    return { w: load.w * k + 2 * x, h: load.h * k + 2 * y };
   },
   rect(_pen, s, up) {
     const { w, h } = this.naturalSize;
@@ -91,14 +96,19 @@ export const message = part('message', {
     return this.load ? windowOf(this) : null;
   },
   arrange(_pen, s) {
+    const { x, y } = paddingOf(this.load);
     return s.kids.map((load) => {
-      const k = Math.min(1, s.w / load.w, s.h / load.h);
-      return { x: 0, y: 0, w: load.w * k, h: load.h * k, k };
+      const k = Math.min(1, (s.w - 2 * x) / load.w, (s.h - 2 * y) / load.h);
+      return { x, y, w: load.w * k, h: load.h * k, k };
     });
   },
   draw(pen, s) {
     if (this.failure?.door) drawDoorOf(this, pen, s);
-    if (this.kids.length || this.load) return;
+    if (this.load) {
+      if (this.kids.length && FACE_PADDING_PX[this.load.def.name] && isOnBoard(this.load))
+        panel(pen, { ...s, hue: null }, 0, 0, s.w, s.h, { radius: 14, deep: 4 });
+      return;
+    }
     const there = isHandedOn(this) ? 1 : (this.there ?? 1);
     const alpha = this.stops ? there * shareLeft(s.fall) : visibleShare(s.go);
     const rotate = this.fallen?.tips;
@@ -117,6 +127,9 @@ export const message = part('message', {
     });
   },
 });
+
+const paddingOf = (load) => FACE_PADDING_PX[load?.def.name] ?? { x: 0, y: 0 };
+const isOnBoard = ({ home }) => rig.film.now() >= home.t + home.d;
 
 /** What takes over the message lets it fly on: from then on it does not stand where its link has it. */
 const isHandedOn = ({ handed }) => !!handed && rig.film.now() >= handed;
@@ -214,9 +227,13 @@ export function rideLegs(m, from, to, start, d, one) {
 /** Makes what travels: a word, or any part (a second one of it when it is on the stage already). Several pieces go as their words. */
 export function makeMessage(owner, what, options) {
   const { film } = rig;
-  const cargo = what.nodes ? what.text : what;
+  const again = what.def === message.def ? what : null;
+  const cargo = what.nodes || again ? what.text : what;
   const isPart = cargo instanceof Node;
-  const m = message(isPart ? '' : String(cargo), options);
+  // the same message once more looks as it did
+  const { as = again?.look.as, locked = again?.look.locked } = options;
+  const m = message(isPart ? '' : String(cargo), { as, locked });
+  m.look = { as, locked };
   m.ends = owner.ends ?? [owner]; // it runs over these on purpose
   if (isPart) {
     m.load = cargo;
@@ -247,6 +264,11 @@ export function letPartIn(m, t, remove) {
   m.tracks.into.keys = m.tracks.into.keys.filter((key) => key.t < t);
   film.later(t - film.t, () => m.change('into', d, { t, d, ease: linear }));
   film.later(t - film.t + d, remove);
+}
+
+/** The part that a message takes with it does not take longer to get there than the message has to its goal. */
+export function getOn({ load }) {
+  if (load?.home?.d) load.home.d = Math.min(load.home.d, GETS_ON_S);
 }
 
 /** What does not arrive falls when its way is over, at t. The narration waits as long as for what arrives; but nothing else sets out in this function before it is gone. */

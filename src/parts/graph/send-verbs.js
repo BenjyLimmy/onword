@@ -5,6 +5,7 @@ import { nothing } from '../../problems.js';
 import { failureOf } from '../shared/failed-message.js';
 import {
   chipWidth,
+  getOn,
   isThere,
   LEG_S,
   LOCKED_PX,
@@ -68,6 +69,7 @@ export const sendVerbs = {
     const messages = rides.map((ride) => ride.m);
     this.setKids([...this.kids, ...messages]);
     for (const m of messages) {
+      getOn(m);
       m.ready = begin;
       m.change('go', 0, { t: begin, d: 0 });
     }
