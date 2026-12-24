@@ -283,6 +283,32 @@ test('axes: of two curves that lie on each other both colours are seen', () => {
   ok(first.liesOver.includes(second), 'the first is not wider where the second lies on it');
 });
 
+test('axes: the rim of a curve under another one is thin, and is not there while one of them moves', () => {
+  let below;
+  const film = build(() => {
+    const ax = axes({ x: [0, 10], y: [0, 10] });
+    below = ax.curve((x) => x / 2);
+    const above = ax.curve((x) => 5 - x / 2, { as: 'bad' });
+    show(ax, below, above);
+    say`one two ${() => above.to((x) => x / 2)}three four five.`;
+  });
+  const rimsAt = (t) =>
+    drawnFor(film, below, t)
+      .filter((item) => item.kind === 'path' && item.alpha > 0.02)
+      .map((item) => [item.stroke, item.width]);
+
+  const [[line]] = rimsAt(0.1);
+  same(line, 'ink');
+  const end = film.cues[0].t + 1.2;
+  same(
+    momentsBetween(film.cues[0].t, end, 0.1).filter((t) => rimsAt(t).length > 1),
+    [],
+  );
+  const [[stroke, width], [, own]] = rimsAt(film.duration);
+  same(stroke, 'faint');
+  ok(width > own && width <= own + 6, `${width} px under ${own} px`);
+});
+
 test('axes: the words of a curve through points stay on it while it bends into another one', () => {
   let curve;
   const film = build(() => {

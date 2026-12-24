@@ -5,36 +5,10 @@ import { readerOf } from '../shared/numbers.js';
 import { numeric, ownerOf } from '../shared/plot.js';
 import { drawnShare, GHOST_PX, outlined, paler, withGhost } from '../shared/strokes.js';
 import { checkCurve, curveFromPoints } from './arguments.js';
-import {
-  curvePieces,
-  drawnRange,
-  screenAngle,
-  sharedStretches,
-  tangent,
-} from './curve-geometry.js';
+import { curvePieces, drawnRange, screenAngle, tangent } from './curve-geometry.js';
+import { drawOverlapBands } from './overlap-band.js';
 import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { drawPieceWords, wordsShown } from './piece-words.js';
-
-const OVERLAP_WIDTH = 20;
-
-/** Under a line that another one lies on, a wide band in its own colour, so that both are seen. */
-export function drawOverlapBands(pen, node, s, up) {
-  for (const other of node.liesOver ?? []) {
-    const alpha = rig.film.presence(other);
-    if (alpha < 0.01) continue;
-    const mine = node.def.placeAlong.call(node, s, up);
-    const theirs = other.def.placeAlong.call(other, other.read(), up);
-    for (const [from, to] of sharedStretches(mine, theirs)) {
-      const points = Array.from({ length: 49 }, (_, i) => {
-        const x = mix(from, to, i / 48);
-        return [x - up.x0, mine.f(x) - up.y1];
-      });
-      pen.group({ alpha }, () =>
-        pen.poly(points, { stroke: s.tone.line, width: OVERLAP_WIDTH, cap: 'flat' }),
-      );
-    }
-  }
-}
 
 /** Where a curve leaves the window on the way to x, looked for backwards from there. */
 function lastInside(fn, lo, x, [bottom, top]) {
@@ -116,15 +90,17 @@ export const curve = part('curve', {
     const across = up.toX(x) - up.x0;
     return { ends: [across, up.y0 - up.y1, across, up.toY(y) - up.y1] };
   },
-  /** Its height over every px of the plot, and how far it has been drawn. */
+  /** Its height over every px of the plot, how far it has been drawn, and its points between two px. */
   placeAlong(s, up) {
     const [lo, hi] = drawnRange(s, up, this);
     const [share] = drawnShare(this, { t: clock.t, enter: this.seen.at(clock.t) });
     const pxPerUnit = (up.x1 - up.x0) / (up.x[1] - up.x[0]);
+    const valueAt = (px) => up.x[0] + (px - up.x0) / pxPerUnit;
     return {
-      f: (x) => up.toY(s.fn(up.x[0] + (x - up.x0) / pxPerUnit)),
+      f: (x) => up.toY(s.fn(valueAt(x))),
       lo: up.toX(lo),
       hi: up.toX(mix(lo, hi, share)),
+      pieces: (from, to) => curvePieces(s.fn, up, valueAt(from), valueAt(to)),
     };
   },
   body() {

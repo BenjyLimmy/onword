@@ -5,7 +5,7 @@ import { clock } from '../../time/index.js';
 import { ownerOf } from '../shared/plot.js';
 import { drawnShare, outlined } from '../shared/strokes.js';
 import { checkInside } from './arguments.js';
-import { drawOverlapBands } from './curve.js';
+import { drawOverlapBands } from './overlap-band.js';
 import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
 import { drawPieceWords, wordsShown } from './piece-words.js';
 import { EDGE_FADE_PX } from './ticks.js';
@@ -30,7 +30,9 @@ export const level = part('level', {
   },
   placeAlong(s, up) {
     const [share] = drawnShare(this, { t: clock.t, enter: this.seen.at(clock.t) });
-    return { f: () => up.toY(s.y), lo: up.x0, hi: mix(up.x0, up.x1, share) };
+    const y = up.toY(s.y);
+    const pieces = (from, to) => [[from, to].map((x) => [x - up.x0, y - up.y1])];
+    return { f: () => y, lo: up.x0, hi: mix(up.x0, up.x1, share), pieces };
   },
   body() {
     const s = this.read();
