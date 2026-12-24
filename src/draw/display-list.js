@@ -188,17 +188,20 @@ const DESCRIBE = {
       size: size * Math.hypot(m[0], m[1]),
       fill,
       upTo,
+      look: [size, font, weight, even === 1],
     };
   },
   p([, path, fill, stroke, width]) {
     const box = emptyBox();
-    for (const [x, y] of pathPoints(path)) {
+    const points = pathPoints(path);
+    for (const [x, y] of points) {
       box[0] = Math.min(box[0], x);
       box[1] = Math.min(box[1], y);
       box[2] = Math.max(box[2], x);
       box[3] = Math.max(box[3], y);
     }
-    return { kind: 'path', box, fill, stroke, width };
+    const middle = points[points.length >> 1];
+    return { kind: 'path', box, fill, stroke, width, middle };
   },
 };
 

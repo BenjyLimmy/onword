@@ -21,10 +21,12 @@ export const coming = {
     if (x.owner && x.seen.target() === 0 && x.owner.kids.includes(x)) {
       return revealPiece(this, x, options);
     }
-    if (this.onStage(x) && !options.from) {
+    if (this.onStage(x)) {
       this.problem(
         `${x.title} is already in the picture`,
-        'leave this add out, or remove it first',
+        options.from
+          ? 'to compare the two, lay one on the other: b.layOn(a); from is for something new'
+          : 'leave this add out, or remove it first',
       );
       return x;
     }

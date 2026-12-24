@@ -1,6 +1,7 @@
 // What a viewer would notice, found on the built film. Each check names a line of the film file and a repair.
 import { unsayable } from '../film/index.js';
 import { reportCrossings } from './crossings.js';
+import { laidOnOthers } from './laid.js';
 import { linesNotDrawn, linesRoundTheBack } from './lines.js';
 import { checkMoment } from './moment.js';
 import { moments } from './moments.js';
@@ -48,6 +49,7 @@ export function check(film) {
   linesNotDrawn(film);
   linesRoundTheBack(film);
   queuesTooLong(film);
+  laidOnOthers(film);
   checkMoments(film);
   reportPassedWords(film);
   reportCrossings(film);

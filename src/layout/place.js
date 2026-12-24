@@ -2,7 +2,7 @@
 import { clamp, setClock, travel } from '../time/index.js';
 import { current, paceAt } from './current.js';
 import { BESIDE_GAP, FRAME } from './measures.js';
-import { heldSize, kidsOf, natural } from './natural.js';
+import { heldSize, kidsOf, leastSize, natural } from './natural.js';
 import { placesIn } from './phases.js';
 
 const nobody = () => {};
@@ -207,6 +207,18 @@ export function placeOwnKids(kid, t, fn = nobody) {
 
 /** Puts what a node holds beside it: in the middle of its side, one after the other. */
 export function placeBeside(node, held, w, h, t, fn = nobody) {
+  for (const x of held.filter((one) => one.side === 'on')) {
+    // as large as what it lies on, so that its edges fall together with those below
+    const { pad } = natural(x, t);
+    const [least, high] = leastSize(x, t);
+    const box = {
+      x: -pad.left,
+      y: -pad.top,
+      w: Math.max(w, least) + pad.left + pad.right,
+      h: Math.max(h, high) + pad.top + pad.bottom,
+    };
+    placeNode(x, box, node, { t, fn, shift: null, scaled: false });
+  }
   for (const side of ['bottom', 'top', 'left', 'right']) {
     const here = held.filter((x) => x.side === side).map((x) => heldSize(x, t));
     if (!here.length) continue;

@@ -4,7 +4,15 @@ import { isDrawing } from './drawing-repairs.js';
 import { commonOf, isSolid, itemsOf, shareIn } from './drawn-items.js';
 import { standStill } from './size.js';
 import { touches } from './touch.js';
-import { areInOneOver, areLaidOver, isGrowing, partOnStage, seatOf, standsIn } from './where.js';
+import {
+  areInOneOver,
+  areLaidOver,
+  isGrowing,
+  isLaid,
+  partOnStage,
+  seatOf,
+  standsIn,
+} from './where.js';
 import { atTime } from './wording.js';
 
 const PARTS_PX = 8;
@@ -101,6 +109,8 @@ function isHidden(a, b, between) {
 /** A focused piece is written over its quiet self, and a stretch over what it is a part of. */
 const mayMeet = (film, a, b, t) =>
   a.text === b.text ||
+  isLaid(a.node, t) ||
+  isLaid(b.node, t) ||
   [a, b].some(({ node }) => film.moving(node, t) || node.def.name === 'stretch') ||
   (a.part !== b.part && !areInOneOver(a.part, b.part, t));
 

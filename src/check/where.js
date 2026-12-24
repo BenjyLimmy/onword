@@ -52,6 +52,10 @@ function placesOf(node, t) {
 /** In a message, what is small is so on purpose: it is on its way. */
 export const isInMessage = (node, t) => placesOf(node, t).some((n) => n.def.carrier);
 
+/** What was laid on another thing, and goes there now or lies there. */
+export const isLaid = (node, t) =>
+  [node, ...placesOf(node, t)].some((n) => n.homes.findLast((home) => home.t <= t)?.on);
+
 /** Two parts in one over() lie on each other on purpose, a scene and all others, and a drawing and what stands in it. */
 export function areInOneOver(a, b, t) {
   if (a.def.scene || b.def.scene) return true;
@@ -59,8 +63,9 @@ export function areInOneOver(a, b, t) {
   return areLaidOver(a, b, t);
 }
 
-/** Two parts that an author laid over each other with over(). */
+/** Two parts that an author laid over each other with over(), or one on the other. */
 export function areLaidOver(a, b, t) {
+  if (isLaid(a, t) || isLaid(b, t)) return true;
   const places = placesOf(b, t);
   return placesOf(a, t).some((n) => n.def.name === 'over' && places.includes(n));
 }

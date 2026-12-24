@@ -5,6 +5,7 @@ export { brush } from './brush.js';
 export { emptyGroup, hash, inGroup, inspect, oneAfterTheOther } from './display-list.js';
 export { loadFonts } from './fonts.js';
 export { alias, icons } from './icons.js';
+export { runWidth } from './measure.js';
 export { paint } from './paint.js';
 export { createPen } from './pen.js';
 export { badge, between, depth, dot, piece, ring, slot, tone } from './surfaces.js';

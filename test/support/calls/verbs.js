@@ -26,6 +26,13 @@ export const COMMON_VERBS = {
     },
   ],
   focus: [(c, p) => o.focus(...[c.x, p].filter(Boolean)), { hold: true }],
+  layOn: [(c) => c.x.layOn(c.z)],
+  liftOff: [
+    (c) => {
+      c.x.layOn(c.z);
+      c.x.liftOff();
+    },
+  ],
   remove: [(c) => o.remove(c.x)],
 };
 

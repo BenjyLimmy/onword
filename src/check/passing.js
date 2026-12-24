@@ -3,7 +3,7 @@ import { bare, called } from '../problems.js';
 import { clamp, mix, travel } from '../time/index.js';
 import { commonOf, hasLetters, itemsOf } from './drawn-items.js';
 import { around } from './touch.js';
-import { parentAt, partOnStage, standsIn } from './where.js';
+import { isLaid, parentAt, partOnStage, standsIn } from './where.js';
 import { atTime } from './wording.js';
 
 const LOOK_S = 0.08; // from one look to the next
@@ -119,20 +119,23 @@ function reportMessage(film, drawnAt, e) {
 }
 
 /** What a flight goes between: the two parts, and what each stands in. */
-function endsOf({ from, to, t, d }) {
+function endsOf({ from, to, seat, t, d }) {
   const near = (node) => [
     node,
     parentAt(node, t - 0.01) ?? node.owner ?? node,
     parentAt(node, t + d) ?? node.owner ?? node,
   ];
-  return [...near(from), ...near(to)].filter((n) => !n.def.layout);
+  const ends = [from, to, seat].filter(Boolean).flatMap(near);
+  // what lies on something is one with it for the eye
+  const below = ends.filter((n) => isLaid(n, t - 0.01)).map((n) => parentAt(n, t - 0.01));
+  return [...ends, ...below].filter((n) => n && !n.def.layout);
 }
 
 /** The box of a flight on its way, as large as what set out. */
-function flightBox(film, { start, to, t: begins, d }, t) {
+function flightBox(film, { start, to, seat, t: begins, d }, t) {
   return film.at(t, () => {
     const p = travel(clamp((t - begins) / d));
-    const end = film.place(to);
+    const end = film.place(seat ?? to);
     const x = mix(start.x + (start.w * start.k) / 2, end.x + (end.w * end.k) / 2, p);
     const y = mix(start.y + (start.h * start.k) / 2, end.y + (end.h * end.k) / 2, p);
     const w = (start.w * start.k) / 2;

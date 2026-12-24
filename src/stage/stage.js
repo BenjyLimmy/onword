@@ -3,6 +3,7 @@
 import { attention } from './attention.js';
 import { coming } from './coming.js';
 import { holding } from './holding.js';
+import { laying } from './laying.js';
 import { leaving } from './leaving.js';
 import { membership } from './membership.js';
 import { showing } from './show.js';
@@ -46,4 +47,4 @@ export class Stage {
   }
 }
 
-Object.assign(Stage.prototype, showing, coming, leaving, membership, holding, attention);
+Object.assign(Stage.prototype, showing, coming, leaving, membership, holding, laying, attention);

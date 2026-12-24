@@ -213,6 +213,13 @@ export function stripsRound(node, body, valuesOf = valuesInPicture) {
       pad[at] = Math.max(pad[at], room[at] + label);
     }
   }
+  for (const x of valuesOf(node.extras).flat()) {
+    // what lies on it stands over its edges where it is larger
+    if (x.side !== 'on') continue;
+    const least = leastSize(x, current.t0);
+    pad.right = Math.max(pad.right, least[0] - Math.max(body.w, pad.wide));
+    pad.bottom = Math.max(pad.bottom, least[1] - body.h);
+  }
   const beyondX = (pad.across - Math.max(body.w, pad.wide)) / 2;
   const beyondY = (pad.high - body.h) / 2;
   for (const at of ['left', 'right']) pad[at] = Math.max(pad[at], beyondX);
@@ -220,11 +227,18 @@ export function stripsRound(node, body, valuesOf = valuesInPicture) {
   return pad;
 }
 
+/** The least room for the content of a part, whatever room it was given in this picture. */
+export function leastSize(node, t) {
+  const { min, pad } = natural(node, t);
+  return node.raw?.z.min ?? [min[0] - pad.left - pad.right, min[1] - pad.top - pad.bottom];
+}
+
 /** What held things take at each side, and how `long` those at one side are together. */
 function heldRoom(list) {
   const room = { top: 0, bottom: 0, left: 0, right: 0 };
   const long = { ...room };
   for (const x of list) {
+    if (x.side === 'on') continue;
     const n = heldSize(x, current.t0);
     const flat = x.side === 'top' || x.side === 'bottom';
     room[x.side] = Math.max(room[x.side], (flat ? n.h : n.w) + BESIDE_GAP);

@@ -193,6 +193,18 @@ export const authorVerbs = {
     return part ?? this;
   },
 
+  /**
+   * Goes onto another thing as a clear sheet: what is the same at the same place in both becomes
+   * one, what differs stands on itself. liftOff() takes it back to where it was.
+   */
+  layOn(other) {
+    return rig.film.layOn(this, other);
+  },
+
+  liftOff() {
+    return rig.film.liftOff(this);
+  },
+
   /** Back to what it was when it was first shown. */
   reset() {
     const t = this.shown;

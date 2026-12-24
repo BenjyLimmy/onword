@@ -3,6 +3,7 @@ import { badge, emptyGroup } from '../draw/index.js';
 import { CAPTION, captionScale, captionSide } from '../layout/index.js';
 import { PX, share, standsIn } from '../part/index.js';
 import { clock, setClock } from '../time/index.js';
+import { clearness, clearPaper, keepDifferent, lyingOn, paler } from './clear-sheet.js';
 import { dim, markOn, quiet, scopeOf } from './emphasis.js';
 import { homeNow, inFlight, NOWHERE, sliding } from './homes.js';
 import { entered, shown, veil } from './showing.js';
@@ -28,7 +29,42 @@ export function drawings(view) {
     }
   }
 
+  /** Also as a clear sheet, on its way to another thing on which it lies, or back. */
   function drawAll(node, alpha) {
+    const clear = clearness(node);
+    if (!clear) {
+      drawWhole(node, alpha);
+      return;
+    }
+    const from = pen.list.length;
+    drawWhole(node, alpha);
+    const ops = takeBack(from);
+    if (clear < 1) pen.list.push(paler(structuredClone(ops), 1 - clear));
+    clearPaper(ops);
+    pen.list.push(...ops);
+  }
+
+  /** What was drawn from there on, taken out of the list to be drawn in another way. */
+  function takeBack(from) {
+    for (const [node, own] of view.recorded)
+      if (own.list === pen.list && own.from >= from) view.recorded.delete(node);
+    return pen.list.splice(from);
+  }
+
+  function drawWhole(node, alpha) {
+    const from = pen.list.length;
+    drawWithKids(node, alpha);
+    for (const x of lyingOn(node)) {
+      const below = pen.list.slice(from);
+      const start = pen.list.length;
+      drawKid(x, alphaIn(node, x, alpha));
+      const ops = takeBack(start);
+      x.fallsTogether = keepDifferent(ops, below);
+      pen.list.push(...ops);
+    }
+  }
+
+  function drawWithKids(node, alpha) {
     // it is not there yet, but some of what stands in it is
     if (alpha < 0.004) {
       if (node.ferry && clock.t < node.ferry && node.homes[0].t <= clock.t) drawKids(node, 0);
@@ -212,5 +248,6 @@ export const common = (window, outer) =>
 function isDrawnIn(node, kid, free) {
   if (free !== undefined && !!kid.def.free !== free) return false;
   const home = kid.homes[homeNow(kid)];
+  if (home?.on && !inFlight(kid)) return false; // drawn last, against what is below
   return home?.parent === node && home.t <= clock.t && !(kid.def.under && inFlight(kid));
 }
