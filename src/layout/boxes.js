@@ -68,7 +68,26 @@ export function visibleBox(phase, place, t, told, whole = false) {
     }
   const boxes = list.map((o) => o.box);
   if (framed) return frameRound(place, boxes);
-  return boxes.length ? boxAround(boxes) : null;
+  return boxes.length ? boxAround([...boxes, ...roomAtSides(phase, place, t)]) : null;
+}
+
+/**
+ * The room at the sides of a layout for what it holds there, `[x, y, w, h][]`: like that of a frame
+ * or a box it is there from the start, but while the picture opens.
+ */
+function roomAtSides(phase, { node, box: [x, y, w, h, k] }, t) {
+  const { pad } = node.naturalSize;
+  const now = phase.opens ? stripsRound(node, (track) => [track.target(t)]) : pad;
+  const [left, top] = [x + pad.left * k, y + pad.top * k];
+  const [right, bottom] = [x + w - pad.right * k, y + h - pad.bottom * k];
+  const [middleX, middleY, wide] = [(left + right) / 2, (top + bottom) / 2, now.wide * k];
+  const strips = [
+    now.top && [middleX - wide / 2, top - now.top * k, wide, now.top * k],
+    now.bottom && [middleX - wide / 2, bottom, wide, now.bottom * k],
+    now.left && [left - now.left * k, middleY, now.left * k, 0],
+    now.right && [right, middleY, now.right * k, 0],
+  ];
+  return strips.filter(Boolean);
 }
 
 /** A layout without a frame that nobody has come into yet: there is nothing to see of it. */
