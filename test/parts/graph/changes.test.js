@@ -258,3 +258,22 @@ test('graph: names that are not there, and nodes that cannot', () => {
     'node "a" cannot be cut at 1',
   ]);
 });
+
+test('graph: two parts that say the same both come into it, and each is found by the words it came with', () => {
+  let net;
+  let first;
+  let second;
+  const film = build(() => {
+    net = graph({ a: 'b' });
+    show(net);
+    [first, second] = [box('???'), box('???')];
+    say`one ${() => net.add(first, { from: 'b' })}two three ${() => first.to('7c5')}four five.`;
+    say`one ${() => net.add(second, { from: 'b' })}two three four five.`;
+  });
+  same(problemsOf(film), []);
+  same([net.at('???') === first, net.at('??? 2') === second], [true, true]);
+  same(
+    ['7c5', '???'].filter((word) => clearWordsAt(film, film.duration).includes(word)),
+    ['7c5', '???'],
+  );
+});

@@ -31,11 +31,15 @@ export const structureVerbs = {
     return had;
   },
   add(x, { from, to, between, label, dashed, copy, ...options } = {}) {
-    const key = x instanceof Node ? x.text : String(x);
-    if (nodeOf(this, key)) {
-      problem(`the graph has a node "${key}" already`, 'connect it, or use another name');
-      return nodeOf(this, key);
+    const had = x instanceof Node ? this.kids.includes(x) && x : nodeOf(this, x);
+    if (had) {
+      problem(
+        `the graph has a node "${had.text}" already`,
+        `connect it, use another name, or add a part of your own, which may say the same: .add(box('${had.text}'), { from })`,
+      );
+      return had;
     }
+    const key = x instanceof Node ? freeName(this, x) : String(x);
     if (between) [from, to] = between;
     const listed = (v) => (v === undefined ? [] : [v].flat());
     const isOutside = (k) => k instanceof Node && !nodeOf(this, k);
@@ -44,7 +48,7 @@ export const structureVerbs = {
     const downs = inGraph(to);
     const outside = listed(from ?? undefined).filter(isOutside);
     this.keyed.delete(key);
-    const n = x instanceof Node ? nodeFor(this, x) : nodeFor(this, key, node(key, options));
+    const n = nodeFor(this, key, x instanceof Node ? x : node(key, options));
     const gone = between ? edgeBetween(this, nodeOf(this, ups[0]), nodeOf(this, downs[0])) : null;
     const lines = [
       ...ups.map((a) => addEdge(this, a, n, { label, dashed })),
@@ -136,6 +140,14 @@ export const structureVerbs = {
     return n ? turnBranch(this, n, 0) : this;
   },
 };
+
+/** The name of a ready part: what it says, and with a number behind it when another one says the same. */
+function freeName(graph, x) {
+  const said = x.text || `node ${graph.keyed.size + 1}`;
+  let name = said;
+  for (let i = 2; nodeOf(graph, name); i++) name = `${said} ${i}`;
+  return name;
+}
 
 /** Right behind `after`, before what came next so far; or behind all. */
 function placeInOrder(order, after) {

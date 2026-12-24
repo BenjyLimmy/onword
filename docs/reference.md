@@ -371,7 +371,7 @@ say`And then ${() => laptop.print('ready')}it is there.`;
 
 `graph({ a: ['b', 'c'], b: { d: 'words on the line' } }, { direction: 'right'|'down'|'round', align: 'start', arrows: 'back', rows: { main: 'b' }, nodes: { a: box('a') or { icon, as } } })` places itself, with room from the start for what comes later; `align: 'start'` keeps a branch in its own lane (a git history); `arrows: 'back'` points every arrow from the second node to the first (a commit to its parent), `arrows: false` draws plain lines (friends, wires); rows writes a name before the row in which a node stands, and `.row('main', 'd')` gives it to the row of another one.
 
-`.at('b')` is a node, `.at('a', 'b')` the line between two: `.as()` `.set({ label })` `.mark()`, and `.send(x)` `.reply(x)` `.cut()` `.mend()` `.from(piece)` on a line.
+`.at('b')` is a node, by the words it came with, `.at('a', 'b')` the line between two: `.as()` `.set({ label })` `.mark()`, and `.send(x)` `.reply(x)` `.cut()` `.mend()` `.from(piece)` on a line.
 
 `.add('e', { from: 'b', to: 'd', as, icon, label })` or `.add('e', { between: ['a', 'b'] })`; from may be a piece of a node, `list.at(2)`, and the line then starts there `.connect(a, b, { label, dashed, as })` `.disconnect(a, b)` `.remove('e')` `.split('b', 'b2')` a node beside the old one, with the same lines into it.
 
