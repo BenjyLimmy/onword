@@ -100,8 +100,8 @@ const changedAt = async (file) => (await stat(file).catch(() => null))?.mtime;
 
 /** What is said beside an error when an mp4 made before is still in its place. */
 async function stillThere(target, before) {
-  if (!before || Number(await changedAt(target)) !== Number(before)) return '';
-  return `\n${target} is still the one made before, on ${before.toLocaleString('sv-SE').slice(0, 16)}`;
+  if (!before || Number(await changedAt(target)) !== Number(before)) return null;
+  return `${target} is still the one made before, on ${before.toLocaleString('sv-SE').slice(0, 16)}`;
 }
 
 /** @param {{ out?: string, theme: string, captions?: boolean, speaker: object }} how */
@@ -156,7 +156,7 @@ export async function makeFilm(file, { out, theme, captions = false, speaker }) 
       `${target}  ${film.duration.toFixed(1)} s, ${megabytes}, made in ${seconds.toFixed(1)} s\nsheet${voice ? ', with the real voice' : ''}: ${sheet}`,
     );
   } catch (error) {
-    error.message += await stillThere(target, before);
+    error.beside = await stillThere(target, before);
     throw error;
   } finally {
     await studio.close();

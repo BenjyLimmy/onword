@@ -67,7 +67,7 @@ const COMMANDS = {
 const FAILED = 2;
 const ASKS_FOR_HELP = ['help', '--help', '-h'];
 
-/** What nobody expected. What the browser throws has its stack in its message. */
+/** What nobody expected, without the stack that the browser writes into its message. `beside`: what `make` adds about the old mp4. */
 const inOneLine = (error) =>
   `${String(error?.message ?? error).split('\n')[0]} (ONWORD_DEBUG=1 shows where)`;
 
@@ -97,11 +97,9 @@ export async function main(args) {
   try {
     return (await runCommand(args)) ?? 0;
   } catch (error) {
-    if (error instanceof Stop) {
-      console.error(error.message);
-      return error.code;
-    }
-    console.error(process.env.ONWORD_DEBUG ? error.stack : inOneLine(error));
-    return FAILED;
+    const isKnown = error instanceof Stop;
+    const unexpected = process.env.ONWORD_DEBUG ? error.stack : inOneLine(error);
+    console.error([isKnown ? error.message : unexpected, error?.beside].filter(Boolean).join('\n'));
+    return isKnown ? error.code : FAILED;
   }
 }
