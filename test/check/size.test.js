@@ -192,3 +192,42 @@ test('check: a message that is just growing is not too small', () => {
     );
   }
 });
+
+test('check: words that stick out of their shape are named, also when their middle is outside too', () => {
+  const WORDS = 'own repository';
+  const widthOver = (draw) => {
+    const film = build(() => {
+      show(custom({ w: 900, h: 200, draw }));
+      say`One.`;
+    });
+    const told = problemsOf(film).find((what) => /than the shape/.test(what));
+    return told && Number(/is (\d+) px wider/.exec(told)[1]);
+  };
+  /** A shape from 400 to 510 with words that begin, end or have their middle at x. */
+  const wordsAt =
+    (x, align, style = { fill: 'blue.soft' }) =>
+    (pen) => {
+      pen.rect(400, 50, 110, 100, style);
+      pen.text(WORDS, x, 100, { size: 44, align });
+    };
+
+  const [middle, begin, end] = [
+    wordsAt(455, 'center'),
+    wordsAt(440, 'left'),
+    wordsAt(470, 'right'),
+  ].map(widthOver);
+  ok(middle > 100, `on the middle: ${middle}`);
+  ok(begin > middle && end > middle, `begin: ${begin}, end: ${end}, middle: ${middle}`);
+
+  const beside = [wordsAt(530, 'left'), wordsAt(505, 'left'), wordsAt(380, 'right')];
+  for (const draw of beside) same(widthOver(draw), undefined, 'words beside a shape:');
+
+  const outline = { stroke: 'blue' };
+  same(widthOver(wordsAt(455, 'center', outline)), middle, 'an outline:');
+  same(widthOver(wordsAt(440, 'left', outline)), begin, 'an outline where they begin:');
+  const ringInCard = (pen) => {
+    pen.rect(100, 20, 700, 160, { fill: 'grey.soft' });
+    wordsAt(455, 'center', outline)(pen);
+  };
+  same(widthOver(ringInCard), undefined, 'a ring round one word on a card:');
+});

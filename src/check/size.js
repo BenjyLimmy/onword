@@ -76,20 +76,32 @@ export const standStill = (film, node, t, words) =>
     );
   });
 
-const huesOf = (item) => String(item?.fill ?? '').split('.')[0];
+const huesOf = (item) => String(item?.fill || item?.stroke || '').split('.')[0];
 
-/** How far a text sticks out of the ground it is written on, in px. Several shapes of one colour side by side are one ground. */
+/**
+ * How far a text sticks out of the ground it is written on, in px. Several shapes of one colour side by side are one ground.
+ * Where its middle is on none, the text may begin or end on one: by half a letter's height, as less only touches what stands beside it.
+ * An outline is a ground where nothing is filled: inside a filled shape it may be a ring round one word.
+ */
 function pastGround(text, below) {
   const middle = (text.y0 + text.y1) / 2;
-  const under = (x) =>
-    below.findLast(
-      ({ kind, fill, x0, x1, y0, y1 }) =>
-        kind === 'rect' && fill && x0 <= x && x1 >= x && y0 <= middle && y1 >= middle,
-    );
-  const ground = under((text.x0 + text.x1) / 2);
-  if (!ground) return 0;
-  const isOff = [text.x0 + 4, text.x1 - 4].some((x) => huesOf(under(x)) !== huesOf(ground));
-  return isOff ? Math.max(ground.x0 - text.x0, text.x1 - ground.x1) : 0;
+  const rects = below.filter(({ kind, y0, y1 }) => kind === 'rect' && y0 <= middle && y1 >= middle);
+  const filled = rects.filter(({ fill }) => fill);
+  const outlines = rects.filter(({ fill, stroke }) => !fill && stroke);
+  const under = (shapes, x) => shapes.findLast(({ x0, x1 }) => x0 <= x && x1 >= x);
+
+  const far = text.size / 2;
+  for (const x of [(text.x0 + text.x1) / 2, text.x0 + far, text.x1 - far]) {
+    for (const shapes of [filled, outlines]) {
+      const ground = under(shapes, x);
+      if (!ground) continue;
+      const isOff = [text.x0 + 4, text.x1 - 4].some(
+        (end) => huesOf(under(shapes, end)) !== huesOf(ground),
+      );
+      return isOff ? Math.max(ground.x0 - text.x0, text.x1 - ground.x1) : 0;
+    }
+  }
+  return 0;
 }
 
 /** Words that stick out of the shape they are written on. */
