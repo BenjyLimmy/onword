@@ -38,7 +38,12 @@ export function numbers(a, b, p) {
 const points = (a, b, p) => (a ? { ...b, at: () => numbers(a.at(), b.at(), p) } : b);
 
 /** A colour on its way is `[from, to, share]`, which the pen mixes. */
-const colour = (a, b, p) => (a === b ? b : [Array.isArray(a) ? a[1] : a, b, p]);
+function colour(a, b, p) {
+  const from = Array.isArray(a) ? a[1] : a;
+  // a function may give one that is on its way itself
+  const to = Array.isArray(b) ? b[b[2] < 0.5 ? 0 : 1] : b;
+  return from === to ? to : [from, to, p];
+}
 
 /**
  * Marks a function of numbers, the rule of a curve, as

@@ -1,6 +1,6 @@
 // The part `cells`: many equal things that count as one.
 
-import { clamp, isLive, isOptions, part, problem } from '../../part/index.js';
+import { isLive, isOptions, Node, part, problem } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { followMembers } from '../shared/order.js';
 import { ordered } from '../shared/ordered-verbs.js';
@@ -9,6 +9,7 @@ import { blockOf, columnsOf } from './block.js';
 import { drawBound, setBound } from './bounds.js';
 import { BARE_BELOW_PX, cell } from './cell.js';
 import { evenOut } from './even-out.js';
+import { fillWith } from './fill-with.js';
 import { edgeOf, NAMED_PX } from './size.js';
 import { spotsOf } from './spots.js';
 
@@ -20,7 +21,7 @@ const LEAST_CELL_PX = 22;
 
 export const cells = part('cells', {
   doc: `cells(n, { columns, icon, label, as }): n equal things (servers, requests, bytes) that count as one.
-.fill(k, { as, order: 'scatter', except: 47 }) fills the first k, one after the other while the words are said; k may be a value(). .empty() leaves empty places.
+.fill(k, { as, order: 'scatter', except: 47 }) fills the first k, one after the other while the words are said; k may be a value(): as it goes, places fill and empty again, but what was filled in another colour before keeps it until its turn comes. .empty() leaves empty places. .as() colours all of them, .at(7).as() one.
 .at(7) or .at([2, 5]) from 2 to 5: .as() .fill() .empty() .out() .mark(). .to(5): there are five now; a crowd gathers round those that were there, as fast as a number() counts that is told the same. .keep([2, 5]): only these stay, and close up in the middle. .most(4, { as }): a wall after place 4, no more may be filled; .least(3, { as }): a line under the first three, so many must stay filled; .most(5) moves it, .most(null) takes it away. .reset(): as at first.
 Always square; cells that are seen together are equally large, and shrink and grow together. An icon that would be under 24 px is a problem that says so. size: 's'|'m'|'l'|'xl' asks for one; check says when there is no room for it, and what takes it.`,
   example: `const page = cells(100, { columns: 10, label: 'one page, a hundred servers' });
@@ -105,6 +106,11 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
     for (const node of all) node.bare = node.pieces.some((kid) => isEverSmallIn(node, kid));
   },
   verbs: {
+    /** A colour for the whole is one for each of them, also where one had its own. */
+    set(props) {
+      if ('as' in props) for (const kid of this.kids) if (kid.now.as) kid.as(null);
+      return Node.prototype.set.call(this, props);
+    },
     keep: ordered.keep,
     /**
      * No more than n of its places may be filled: a wall stands
@@ -119,12 +125,7 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
     },
     fill(count = this.kids.length, { as, order, except = [] } = {}) {
       if (count?.isValue || isLive(count)) {
-        const now = count.isValue ? () => count.now : count;
-        this.kids.forEach((kid, i) => {
-          if (as !== undefined) kid.as(as);
-          kid.setOwn({ on: () => clamp(now() - i) });
-        });
-        return this;
+        return fillWith(this, count.isValue ? () => count.now : count, as);
       }
       if (typeof count !== 'number') {
         problem(

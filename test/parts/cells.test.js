@@ -288,3 +288,39 @@ test('cells: with free places in their only row, the label and a line keep to th
   near(kept, four, 1);
   same(problemsOf(film), []);
 });
+
+test('cells: a value fills beside another colour, which gives way and comes back', () => {
+  let notes;
+  const film = build(() => {
+    const rent = value(4);
+    notes = cells(10).fill(10, { as: 'good' });
+    notes.at(10).empty();
+    notes.fill(rent, { as: 'bad' });
+    show(notes);
+    say`Now ${() => rent.to(7)}more of it is rent ${FILLER}. ${() => rent.to(2)}And now less ${FILLER}.`;
+  });
+
+  const huesAt = (t) =>
+    notes.kids.map((cell) =>
+      propAt(film, cell, 'on', t) ? hueAt(film, cell, t).replace(/(.).*/, '$1') : '-',
+    );
+  same(huesAt(0.6).join(''), 'rrrrggggg-');
+  same(huesAt(cueAt(film, 0, 'And')).join(''), 'rrrrrrrgg-');
+  same(huesAt(film.duration).join(''), 'rrggggggg-');
+});
+
+test('cells: a colour for all of them is one for each, also for those that had their own', () => {
+  let heap;
+  const film = build(() => {
+    heap = cells(4);
+    heap.at(2).as('bad');
+    show(heap);
+    say`Now ${() => heap.as('good')}all of them are fine ${FILLER}. ${() => heap.as(null)}And now they are plain.`;
+  });
+
+  const facesAt = (t) =>
+    heap.kids.map((cell) => propAt(film, cell, 'hue', t) ?? heap.now.as ?? null);
+  same(facesAt(0.5), [null, 'red', null, null]);
+  same(facesAt(cueAt(film, 0, 'And') - 0.1), ['green', 'green', 'green', 'green']);
+  same(facesAt(film.duration), [null, null, null, null]);
+});
