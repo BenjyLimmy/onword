@@ -1,4 +1,5 @@
 // Assertions on what `onword check` says about a film.
+import { whatComes } from '../../src/check/what-comes.js';
 import { ok, same } from './assert.js';
 import { build, everyProblem, problemsOf } from './build.js';
 
@@ -24,3 +25,12 @@ export const expectNoProblem = (body, options) => same(problemsOf(build(body, op
 
 /** The check finds nothing, in the story neither. */
 export const expectNoProblemAtAll = (body, options) => same(everyProblem(build(body, options)), []);
+
+/** No sentence brings too much, or something too early: "sentence: what comes with it". */
+export const expectNothingTooEarly = (film) =>
+  same(
+    whatComes(film)
+      .filter(({ isNoted }) => isNoted)
+      .map(({ text, things }) => `${text}: ${things.map(({ name }) => name).join(', ')}`),
+    [],
+  );

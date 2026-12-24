@@ -5,6 +5,7 @@ import { notes } from './notes.js';
 import { findings } from './pace-findings.js';
 import { table } from './pace-table.js';
 import { story } from './story.js';
+import { whatComes } from './what-comes.js';
 
 const rowFacts = ({ line, n, who, text, start, end, lasting, moving, told, running, points }) => {
   const said = { n, who, text, start, end, line: line.line };
@@ -24,11 +25,12 @@ const smallPictures = (film) =>
 
 function storyFacts(film) {
   if (film.broken || !film.lines.length) {
-    return { story: [], pace: [], findings: [], still: [], share: 0 };
+    return { comes: [], story: [], pace: [], findings: [], still: [], share: 0 };
   }
   const rows = story(film);
   const busy = rows.busy.reduce((sum, [from, to]) => sum + to - from, 0);
   return {
+    comes: whatComes(film),
     story: rows.map(rowFacts),
     pace: table(film),
     findings: findings(film),
@@ -37,7 +39,7 @@ function storyFacts(film) {
   };
 }
 
-/** @returns {{ broken, pictures, problems, story, pace, findings, still, share, small }} share: of the film in which the picture stands still; small: what the author has to judge */
+/** @returns {{ broken, pictures, problems, comes, story, pace, findings, still, share, small }} comes: what is seen for the first time, and when; share: of the film in which the picture stands still; small: what the author has to judge */
 export function examine(film) {
   const broken = !!film.broken;
   if (!broken) check(film);

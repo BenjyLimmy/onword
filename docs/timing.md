@@ -88,3 +88,13 @@ These limits are about time. `check` names the line, and a repair, for each.
 With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So what passes without a voice also passes with it.
 
 Everything else that `check` says about the pace is a remark and does not refuse the film.
+
+## What comes when
+
+A viewer reads everything that is on the stage, also what nobody speaks of yet, and misses what is said meanwhile. So `check` begins with a short list of the sentences with which too much comes, or something too early:
+
+- three or more things at once, at the start or at a sentence. Equal things, such as three pods, are one; so is a frame with its title and one thing in it; a line between two things does not count.
+- a thing at the start, beside another, that the first sentence neither names nor uses.
+- a thing that comes later, and is named or used more than 4 s after that.
+
+The list is a hint. It refuses nothing, and it is not there when no sentence has either. It reads words and not meanings: a thing that the narration calls by another name than the screen does can be in it wrongly. `--all` lists every sentence with which something comes.

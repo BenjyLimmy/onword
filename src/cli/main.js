@@ -3,8 +3,8 @@ import { COMMAND } from '../project.js';
 import { Stop } from '../system/index.js';
 import { readArguments } from './arguments.js';
 
-const USE = `${COMMAND} check <film.js>                    what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
-       --all  every remark on the pace   --story  what each sentence changes
+const USE = `${COMMAND} check <film.js>                    what comes too early or with too much; what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
+       --all  every remark, all that comes   --story  what each sentence changes
 ${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws, sounds, proves: one mp4 beside the film file
 ${COMMAND} look <film.js> 12 14.5            full-size frames at these seconds, and all of them side by side
 ${COMMAND} look <film.js> --from 66 --to 68  one picture with 12 frames of this stretch, for what happens in a motion

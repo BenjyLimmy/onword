@@ -2,7 +2,14 @@
 import { test } from 'node:test';
 import { ask, box, cells, say, show } from 'onword';
 import { examine } from '../../src/check/index.js';
-import { reportLeft, reportPace, reportProblems, reportStory, wrap } from '../../src/cli/report.js';
+import {
+  reportComes,
+  reportLeft,
+  reportPace,
+  reportProblems,
+  reportStory,
+  wrap,
+} from '../../src/cli/report.js';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
 
@@ -53,6 +60,46 @@ test('report: five remarks at most, all of them with --all', () => {
   const long = printed((say) => reportProblems(found, '', { say, all: true }));
   same(short[0], '9 remarks on the pace, which do not refuse the film; the worst 5 (--all: each)');
   same([short.length - 1, long.length - 1], [5, 9]);
+});
+
+test('report: what comes when names the sentence, how much comes, and when it is first needed', () => {
+  const early = {
+    line: 8,
+    t: 0,
+    text: 'The program web is working.',
+    things: [
+      { name: 'Service', silentUntil: 20.64 },
+      { name: 'web', silentUntil: null },
+      { name: 'you', silentUntil: null },
+    ],
+    isStart: true,
+    isMany: true,
+    isNoted: true,
+  };
+  const things = [{ name: 'kubelet', silentUntil: null }];
+  const fine = {
+    ...early,
+    line: 9,
+    t: 12.34,
+    things,
+    isStart: false,
+    isMany: false,
+    isNoted: false,
+  };
+  const [heading, ...lines] = printed((say) =>
+    reportComes({ comes: [early, fine] }, { say }),
+  ).filter((line) => !line.startsWith('thing'));
+  ok(/^what comes when, a hint that refuses nothing: /.test(heading), heading);
+  same(lines, [
+    '  line 8, at the start: "The program web is working."',
+    '       3 at once: Service (first needed at 20.6 s), web, you',
+  ]);
+  const all = printed((say) => reportComes({ comes: [early, fine] }, { say, all: true }));
+  same(all.slice(-2), ['  line 9, 12.3 s: "The program web is working."', '       kubelet']);
+  same(
+    printed((say) => reportComes({ comes: [fine] }, { say })),
+    [],
+  );
 });
 
 test('report: the last line counts what is left and names the lines, or the command that makes the film', () => {

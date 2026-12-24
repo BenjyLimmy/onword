@@ -5,7 +5,7 @@ import { COMMAND } from '../../project.js';
 import { chooseSpeaker, SIZE, unsaid, unsure } from '../../voice/index.js';
 import { filmFile, inPage, openSpoken } from '../film-file.js';
 import { saveSheet } from '../pictures.js';
-import { reportLeft, reportPace, reportProblems, reportStory } from '../report.js';
+import { reportComes, reportLeft, reportPace, reportProblems, reportStory } from '../report.js';
 import { speakLater } from '../waiting.js';
 
 const PROBLEMS_LEFT = 1; // exit code
@@ -41,6 +41,7 @@ export async function check([file], { all, story, theme, voice: asked }) {
     if (voice.notHere) {
       console.log(`no voice yet: ${COMMAND} setup --voice fetches the built-in one, ${SIZE}`);
     }
+    reportComes(found, { all });
     const problems = reportProblems(found, source, { all });
     reportPace(found);
     if (story) reportStory(found);

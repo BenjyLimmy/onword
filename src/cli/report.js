@@ -5,6 +5,9 @@ import { COMMAND } from '../project.js';
 const WIDTH = 130; // letters of a printed line
 const REMARKS = 5; // a longer list is not read
 
+const cut = (text, width) =>
+  text.length > width ? `${text.slice(0, width - 3).trimEnd()}...` : text;
+
 const plural = (n, word) => `${word}${n > 1 ? 's' : ''}`;
 
 /** Lines of at most `width` letters. */
@@ -16,6 +19,31 @@ export function wrap(text, width) {
     else lines[lines.length - 1] = line ? `${line} ${word}` : word;
   }
   return lines;
+}
+
+const COMES =
+  'what comes when, a hint that refuses nothing: a viewer reads all that is on the stage, also what nobody speaks of yet; add() each thing with the sentence that needs it';
+
+/** The things that come, each with the second at which it is first needed, if that is later. */
+function thingsThatCome({ things, isMany }) {
+  const names = things.map(({ name, silentUntil }) =>
+    silentUntil === null ? name : `${name} (first needed at ${silentUntil.toFixed(1)} s)`,
+  );
+  return `${isMany ? `${things.length} at once: ` : ''}${names.join(', ')}`;
+}
+
+/** The sentences with which too much comes, or something too early; with `all`, each with which something comes. */
+export function reportComes({ comes = [] }, { all = false, say = console.log } = {}) {
+  const shown = comes.filter(({ isNoted }) => all || isNoted);
+  if (!shown.length) return;
+  for (const text of wrap(COMES, WIDTH)) say(text);
+  for (const row of shown) {
+    const { line, t, isStart, text } = row;
+    const when = isStart ? 'at the start' : `${t.toFixed(1)} s`;
+    const head = `  line ${line || '?'}, ${when}: `;
+    say(`${head}"${cut(text, WIDTH - head.length - 2)}"`);
+    for (const part of wrap(thingsThatCome(row), WIDTH - 7)) say(`       ${part}`);
+  }
 }
 
 function repairOf(problem, cut) {
@@ -117,9 +145,6 @@ export function reportStory({ story, still, share }, say = console.log) {
   for (const row of story) reportSentence(row, long, say);
   say(`the picture stands still for ${Math.round(share * 100)} % of the film`);
 }
-
-const cut = (text, width) =>
-  text.length > width ? `${text.slice(0, width - 3).trimEnd()}...` : text;
 
 const column = (text, width) => cut(text, width).padEnd(width);
 
