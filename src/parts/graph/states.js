@@ -82,7 +82,7 @@ function sizesInState(all, nodes, t, until, loops) {
     size.set(name, room);
     rect.set(n, { w, h, pad });
     all.here.add(name);
-    const known = all.nodes.get(name) ?? { ...room, node: n };
+    const known = all.nodes.get(name) ?? { ...room, node: n, straight: g.straight.has(n) };
     const larger = (axis) => known[axis].map((v, i) => Math.max(v, room[axis][i]));
     all.nodes.set(name, { ...known, m: larger('m'), c: larger('c') });
   }

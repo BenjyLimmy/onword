@@ -277,3 +277,22 @@ test('graph: two parts that say the same both come into it, and each is found by
     ['7c5', '???'],
   );
 });
+
+test('graph: what is added with straight: true goes on in the line of what it hangs on, also after another one', () => {
+  const heightsWith = (options) => {
+    let net;
+    const film = build(() => {
+      net = graph({ a: 'b' }, { align: 'start' });
+      show(net);
+      say`one ${() => net.add('mine', { from: 'b' })}two three four five.`;
+      say`one ${() => net.add('main', { from: 'b', ...options })}two three four five.`;
+    });
+    same(problemsOf(film), []);
+    return ['b', 'mine', 'main'].map((key) => middleY(placeAt(film, net.at(key), film.duration)));
+  };
+  const [line, mine, main] = heightsWith({ straight: true });
+  near(main, line, 1);
+  ok(mine > line + 40, 'the branch has no lane of its own');
+  const [before, first] = heightsWith({});
+  near(first, before, 1);
+});

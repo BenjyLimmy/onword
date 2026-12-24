@@ -369,7 +369,7 @@ say`And then ${() => laptop.print('ready')}it is there.`;
 
 ### graph
 
-`graph({ a: ['b', 'c'], b: { d: 'words on the line' } }, { direction: 'right'|'down'|'round', align: 'start', arrows: 'back', rows: { main: 'b' }, nodes: { a: box('a') or { icon, as } } })` places itself, with room from the start for what comes later; `align: 'start'` keeps a branch in its own lane (a git history); `arrows: 'back'` points every arrow from the second node to the first (a commit to its parent), `arrows: false` draws plain lines (friends, wires); rows writes a name before the row in which a node stands, and `.row('main', 'd')` gives it to the row of another one.
+`graph({ a: ['b', 'c'], b: { d: 'words on the line' } }, { direction: 'right'|'down'|'round', align: 'start', arrows: 'back', rows: { main: 'b' }, nodes: { a: box('a') or { icon, as } } })` places itself, with room from the start for what comes later; `align: 'start'` keeps a branch in its own lane (a git history): the first child goes straight on, or the one added with `straight: true`; `arrows: 'back'` points every arrow from the second node to the first (a commit to its parent), `arrows: false` draws plain lines (friends, wires); rows writes a name before the row in which a node stands, and `.row('main', 'd')` gives it to the row of another one.
 
 `.at('b')` is a node, by the words it came with, `.at('a', 'b')` the line between two: `.as()` `.set({ label })` `.mark()`, and `.send(x)` `.reply(x)` `.cut()` `.mend()` `.from(piece)` on a line.
 

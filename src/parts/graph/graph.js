@@ -11,11 +11,11 @@ import { sendVerbs } from './send-verbs.js';
 import { addEdge, addRowName, edgeBetween, nodeFor, structureVerbs } from './structure-verbs.js';
 
 export const graph = part('graph', {
-  doc: `graph({ a: ['b', 'c'], b: { d: 'words on the line' } }, { direction: 'right'|'down'|'round', align: 'start', arrows: 'back', rows: { main: 'b' }, nodes: { a: box('a') or { icon, as } } }) places itself, with room from the start for what comes later; align: 'start' keeps a branch in its own lane (a git history); arrows: 'back' points every arrow from the second node to the first (a commit to its parent), arrows: false draws plain lines (friends, wires); rows writes a name before the row in which a node stands, and .row('main', 'd') gives it to the row of another one.
+  doc: `graph({ a: ['b', 'c'], b: { d: 'words on the line' } }, { direction: 'right'|'down'|'round', align: 'start', arrows: 'back', rows: { main: 'b' }, nodes: { a: box('a') or { icon, as } } }) places itself, with room from the start for what comes later; align: 'start' keeps a branch in its own lane (a git history): the first child goes straight on, or the one added with straight: true; arrows: 'back' turns the arrows round (a commit to its parent), arrows: false draws plain lines; rows writes a name before the row of a node, and .row('main', 'd') moves it to another one.
 .at('b') is a node, by the words it came with, .at('a', 'b') the line between two: .as() .set({ label }) .mark(), and .send(x) .reply(x) .cut() .mend() .from(piece) on a line.
 .add('e', { from: 'b', to: 'd', as, icon, label }) or .add('e', { between: ['a', 'b'] }); from may be a piece of a node, list.at(2), and the line then starts there .connect(a, b, { label, dashed, as }) .disconnect(a, b) .remove('e') .split('b', 'b2') a node beside the old one, with the same lines into it.
 .move('d', { from: 'c' }) hangs a node, and all that follows it, on another one; with leave: true the old ones stay, pale, and copies go there (a rebase): d', or names: ['x', 'y'], in the colour as. .walk(['a', 'b'], each?, { as }) leaves a trail.
-.send(x, ['a', 'b', 'd'], { as, locked, refused, lost }) goes from node to node, [[...], [...]] on several ways at once; refused, lost: as on a link. .open('b', graph({...})) shows what is inside a node, .close('b').`,
+.send(x, ['a', 'b', 'd'], { as, locked, refused, lost }) goes from node to node, [[...], [...]] on several ways at once; .open('b', graph({...})) shows what is inside a node, .close('b').`,
   example: `const site = graph({ browser: 'balancer', balancer: ['web 1', 'web 2'], 'web 1': 'database', 'web 2': 'database' });
 show(site);
 say\`A page \${() => site.send('GET /', ['browser', 'balancer', 'web 1', 'database'], { as: 'request' })}goes through one of two servers.\`;
@@ -36,7 +36,7 @@ say\`And a new one \${() => site.add('web 3', { from: 'balancer', to: 'database'
     nodes: 'fixed',
   },
   options: {
-    add: ['from', 'to', 'between', 'label', 'dashed', 'as', 'state', 'icon', 'copy'],
+    add: ['from', 'to', 'between', 'label', 'dashed', 'as', 'state', 'icon', 'copy', 'straight'],
     connect: ['label', 'dashed', 'as'],
     move: ['from', 'leave', 'names', 'as'],
     walk: ['as'],
@@ -47,6 +47,7 @@ say\`And a new one \${() => site.add('web 3', { from: 'balancer', to: 'database'
     this.keyed = new Map();
     this.order = new Map();
     this.moves = [];
+    this.straight = new Set();
     this.given = nodes;
     checkChoices(direction, arrows);
     if (!isOptions(spec)) {

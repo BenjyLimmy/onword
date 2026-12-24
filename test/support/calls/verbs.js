@@ -143,6 +143,7 @@ export const VERBS = {
           as: when({ from: 'a' }, { as: 'good' }),
           state: when({ from: 'a' }, { state: 'ghost' }),
           icon: when({ from: 'a' }, { icon: 'house' }),
+          straight: when({ from: 'a' }, { straight: true }),
           between: untried(
             'it takes the line between two nodes, and is one more way to write from and to',
           ),

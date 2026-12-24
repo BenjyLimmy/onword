@@ -30,7 +30,7 @@ export const structureVerbs = {
     if (film?.onStage(this)) film.note(had, t, film.still ? 0 : ARRANGE_S, 'arrange');
     return had;
   },
-  add(x, { from, to, between, label, dashed, copy, ...options } = {}) {
+  add(x, { from, to, between, label, dashed, straight, copy, ...options } = {}) {
     const had = x instanceof Node ? this.kids.includes(x) && x : nodeOf(this, x);
     if (had) {
       problem(
@@ -49,6 +49,7 @@ export const structureVerbs = {
     const outside = listed(from ?? undefined).filter(isOutside);
     this.keyed.delete(key);
     const n = nodeFor(this, key, x instanceof Node ? x : node(key, options));
+    if (straight) goStraight(this, n);
     const gone = between ? edgeBetween(this, nodeOf(this, ups[0]), nodeOf(this, downs[0])) : null;
     const lines = [
       ...ups.map((a) => addEdge(this, a, n, { label, dashed })),
@@ -147,6 +148,16 @@ function freeName(graph, x) {
   let name = said;
   for (let i = 2; nodeOf(graph, name); i++) name = `${said} ${i}`;
   return name;
+}
+
+/** Of all that hangs on the same node this one goes on in its line. */
+function goStraight(graph, n) {
+  if (graph.now.align !== 'start')
+    problem(
+      `straight: true says nothing in ${graph.title}`,
+      "a line of its own for every branch comes with graph(..., { align: 'start' })",
+    );
+  graph.straight.add(n);
 }
 
 /** Right behind `after`, before what came next so far; or behind all. */

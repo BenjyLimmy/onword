@@ -162,10 +162,12 @@ function placeEvenly(net, rows, size) {
   return places;
 }
 
-/** The first child goes on in the line of its parent, every other branch gets the nearest free line. The same for all states. */
+/** The first child, or the one that is to go `straight`, goes on in the line of its parent, every other branch gets the nearest free line. The same for all states. */
 export function placeInLanes({ ids, info, rank, rows, next, prev, gapC }) {
   const laneOf = new Map();
   const taken = [];
+  const goesOn = (parent) =>
+    next.get(parent).find((v) => info.get(v)?.straight) ?? next.get(parent)[0];
   const isFree = (lane, from, to) => {
     for (let r = from; r <= to; r++) if (taken[lane]?.has(r)) return false;
     return true;
@@ -176,7 +178,7 @@ export function placeInLanes({ ids, info, rank, rows, next, prev, gapC }) {
       const to = rank.get(v);
       const from = parent === undefined ? to : rank.get(parent) + 1;
       let lane = parent === undefined ? 0 : laneOf.get(parent);
-      if (parent !== undefined && next.get(parent)[0] !== v) lane++;
+      if (parent !== undefined && goesOn(parent) !== v) lane++;
       while (!isFree(lane, from, to)) lane++;
       laneOf.set(v, lane);
       taken[lane] ??= new Set();
