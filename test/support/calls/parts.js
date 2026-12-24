@@ -136,6 +136,7 @@ export const PARTS = {
       xUnit: 's',
       yUnit: 'm',
       ticks: false,
+      frame: 'ground',
       xTicks: [1, 2],
       yTicks: [1, 2],
       wide: true,

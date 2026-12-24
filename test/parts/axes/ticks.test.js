@@ -5,7 +5,7 @@ import { marksShown } from '../../../src/parts/axes/tick-verbs.js';
 import { ok, same } from '../../support/assert.js';
 import { build, problemsOf } from '../../support/build.js';
 import { square } from '../../support/plot.js';
-import { clearWordsAt, momentsBetween, placeAt, textsAt } from '../../support/probe.js';
+import { clearWordsAt, drawnFor, momentsBetween, placeAt, textsAt } from '../../support/probe.js';
 
 test('axes: at rest an axis has 3 to 6 round numbers, and they never lie on each other', () => {
   const windows = [
@@ -140,4 +140,22 @@ test('axes: two charts side by side have ticks of 36 px or more, fewer of them, 
     const left = underTheAxes[i];
     ok(tick.x0 > left.x1 + BETWEEN_TICKS_PX, `${left.text} and ${tick.text} touch`);
   }
+});
+
+test("axes: frame: 'ground' leaves one line, the one below; another word is told", () => {
+  const linesOf = (options) => {
+    let ax;
+    const film = build(() => {
+      ax = axes({ x: [-2, 6], y: [-1, 6], ticks: false, ...options });
+      show(ax);
+      say`One two three.`;
+    });
+    return { film, lines: drawnFor(film, ax, 0.5).filter((item) => item.kind === 'path') };
+  };
+  const { film, lines } = linesOf({ frame: 'ground' });
+  same(problemsOf(film), []);
+  same(lines.length, 1);
+  ok(lines[0].x1 - lines[0].x0 > 100 && lines[0].y1 - lines[0].y0 < 10, 'it is no level line');
+  same(linesOf({}).lines.length, 3);
+  same(problemsOf(linesOf({ frame: false }).film), ['frame: false']);
 });

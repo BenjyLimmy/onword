@@ -617,7 +617,7 @@ say`That rare slow end is called ${() => times.span(700, 1000, 'the tail', { as:
 
 `.step(p, q, { across, up })` one along, one up, with their numbers; across and up are words in place of a number, or false for none; `add(low.dot(t), { from: step.at('up'), copy: true })` writes the height into another chart. `.steps([50, 75, 87.5], { as })` several along the last curve, one after the other. `.span(80, 100, { label, as, on: 'y' })`: a stretch of an axis, its ends may be a `value()`. `.area(a, b, { under, over, show: 'total' })` down to the axis or to a second curve, `.total`. `.points([[x, y], ...])`.
 
-`ticks: false`, or xTicks, `yTicks: false`, `[0, 5, 10]` or `{ 5: 'crash' }`. `.at(x, y)` is a place for `.put(part)`, `.hold(part)` or a link. `zoom(dot, 20)` narrows the window, `zoom()` returns, `.to({ x, y })` sets it; `.to({ yTimes: 60, yUnit: 's' })` tells the same picture in another unit
+`ticks: false`, or xTicks, `yTicks: false`, `[0, 5, 10]` or `{ 5: 'crash' }`; `frame: 'ground'` leaves only the line below. `.at(x, y)` is a place for `.put(part)`, `.hold(part)` or a link. `zoom(dot, 20)` narrows the window, `zoom()` returns, `.to({ x, y })` sets it; `.to({ yTimes: 60, yUnit: 's' })` tells the same picture in another unit
 
 ```js
 const ax = axes({

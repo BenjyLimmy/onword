@@ -76,13 +76,13 @@ function drawZeroLines(pen, { x0, x1, y0, y1, toX, toY }) {
 function drawAxes(pen, s) {
   const { x0, x1, y0, y1 } = s;
   drawTicks(pen, this, s);
-  drawZeroLines(pen, s);
-  const frame = [
-    [x0, y1 - 6],
+  const ground = [
     [x0, y0],
     [x1, y0],
   ];
-  pen.poly(frame, { stroke: 'faint', width: 4 });
+  const isGround = s.frame === 'ground';
+  if (!isGround) drawZeroLines(pen, s);
+  pen.poly(isGround ? ground : [[x0, y1 - 6], ...ground], { stroke: 'faint', width: 4 });
   pen.text(s.yName, 4, 18, { ...NAME_STYLE, fill: 'muted' });
   pen.text(s.xName, x1, s.h - 22, { ...NAME_STYLE, fill: 'muted', align: 'right' });
 }
@@ -115,11 +115,11 @@ function findOnAxes(x, y, of, nth) {
 
 export const axes = part('axes', {
   doc: `axes({ x: [0, 6], y: [0, 36], xLabel, yLabel, xUnit, yUnit }). Its pieces are made, then shown with add(piece); each reads the others at every frame.
-.curve(fn, { upTo, from, to, as, label }) or .curve([[0, 35], [3, 110], ...], { smooth }) through points: traced while the words are said, or upTo a value() (what was drawn stays when it goes back; keep: false takes it along); .to(fn2) bends it and leaves the old one faint. Its words stand still beside it.
+.curve(fn, { upTo, from, to, as, label }) or .curve([[0, 35], [3, 110], ...], { smooth }) through points: traced while the words are said, or upTo a value() (what was drawn stays when it goes back; keep: false takes it along); .to(fn2) bends it and leaves the old one faint.
 .level(1000, '1 core', { as }): one height with a name.
 .dot(x, { on, y, show: 'x'|'y'|'both', label, drop }) rides the last curve; .to(x). .line(p, q, { show: 'slope' }) through two dots, places or [x, y]; .slope; the tangent when they meet.
 .step(p, q, { across, up }) one along, one up, with their numbers; across and up are words in place of a number, or false for none; add(low.dot(t), { from: step.at('up'), copy: true }) writes the height into another chart. .steps([50, 75, 87.5], { as }) several along the last curve, one after the other. .span(80, 100, { label, as, on: 'y' }): a stretch of an axis, its ends may be a value(). .area(a, b, { under, over, show: 'total' }) down to the axis or to a second curve, .total. .points([[x, y], ...]).
-ticks: false, or xTicks, yTicks: false, [0, 5, 10] or { 5: 'crash' }. .at(x, y) is a place for .put(part), .hold(part) or a link. zoom(dot, 20) narrows the window, zoom() returns, .to({ x, y }) sets it; .to({ yTimes: 60, yUnit: 's' }) tells the same picture in another unit`,
+ticks: false, or xTicks, yTicks: false, [0, 5, 10] or { 5: 'crash' }; frame: 'ground' leaves only the line below. .at(x, y) is a place for .put(part), .hold(part) or a link. zoom(dot, 20) narrows the window, zoom() returns, .to({ x, y }) sets it; .to({ yTimes: 60, yUnit: 's' }) tells the same picture in another unit`,
   example: `const ax = axes({ x: [0, 6], y: [0, 36], xLabel: 'seconds', yLabel: 'metres', xUnit: 's', yUnit: 'm' }), gap = value(2);
 const trip = ax.curve((t) => t * t, { as: 'distance' }), a = ax.dot(3, { show: 'both' }), b = ax.dot(() => 3 + gap.now), chord = ax.line(a, b, { as: 'speed', show: 'slope' });
 show(ax);
@@ -135,6 +135,13 @@ say\`\${() => gap.run(0)}Let one dot slide into the other, and the line becomes 
       problem(`${name}: ${quote(good[name])} is not a window`, `write ${name}: [0, 6]`);
       delete good[name];
     }
+    if (good.frame !== undefined && good.frame !== 'ground') {
+      problem(
+        `frame: ${quote(good.frame)}`,
+        "write frame: 'ground' for the line below alone, or leave it out",
+      );
+      delete good.frame;
+    }
     return good;
   },
   hidden: ['wide'],
@@ -148,6 +155,7 @@ say\`\${() => gap.run(0)}Let one dot slide into the other, and the line becomes 
     ticks: 'fixed',
     xTicks: 'fixed',
     yTicks: 'fixed',
+    frame: 'fixed',
     wide: 'fixed',
   },
   options: {
