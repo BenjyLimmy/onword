@@ -27,11 +27,18 @@ test('commands: a film with a problem ends with 1', async () => {
   same(code, 1, out);
 });
 
-test('commands: an error nobody expected is told in one line, with its stack only for ONWORD_DEBUG', async () => {
-  const folder = path.join(cache, 'folder.js'); // a folder where a file should be
+test('commands: a folder in the place of a film is told as what it is', async () => {
+  const folder = path.join(cache, 'folder.js');
   mkdirSync(folder);
-  const plain = await command('check', folder);
-  same([plain.code, plain.out.includes('\n    at ')], [REFUSED, false], plain.out);
-  const debug = await withEnv({ ONWORD_DEBUG: '1' }, () => command('check', folder));
+  const { code, out } = await command('check', folder);
+  same([code, out], [REFUSED, `${folder} is a folder: give the film file in it`]);
+});
+
+test('commands: an error nobody expected is told in one line, with its stack only for ONWORD_DEBUG', async () => {
+  const noText = { toString: null }; // no file has such a name
+  const plain = await command('check', noText);
+  same([plain.code, plain.out.split('\n').length], [REFUSED, 1], plain.out);
+  ok(plain.out.endsWith('(ONWORD_DEBUG=1 shows where)'), plain.out);
+  const debug = await withEnv({ ONWORD_DEBUG: '1' }, () => command('check', noText));
   same([debug.code, debug.out.includes('\n    at ')], [REFUSED, true], debug.out);
 });

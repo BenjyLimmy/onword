@@ -1,7 +1,7 @@
 // A film file as the commands use it: where its things are kept, and the film in the page, with the times of its voice where they are known.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { openPage } from '../page/index.js';
 import { COMMAND, NAME } from '../project.js';
@@ -21,9 +21,10 @@ export async function filmFile(file) {
   if (!file) {
     throw new Stop(`which film? give a file: ${COMMAND} patterns shows some to start from`);
   }
-  await access(file).catch(() => {
+  const found = await stat(file).catch(() => {
     throw new Stop(`there is no file ${file}`);
   });
+  if (found.isDirectory()) throw new Stop(`${file} is a folder: give the film file in it`);
   const full = path.resolve(file);
   const base = path.basename(file).replace(/\.m?js$/, '');
   const name = `${path.basename(path.dirname(full))}-${base}`;

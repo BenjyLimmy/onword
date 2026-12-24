@@ -67,6 +67,10 @@ const COMMANDS = {
 const FAILED = 2;
 const ASKS_FOR_HELP = ['help', '--help', '-h'];
 
+/** What nobody expected. What the browser throws has its stack in its message. */
+const inOneLine = (error) =>
+  `${String(error?.message ?? error).split('\n')[0]} (ONWORD_DEBUG=1 shows where)`;
+
 async function runCommand([name, ...rest]) {
   if (!name) throw new Stop(USE);
   if (!Object.hasOwn(COMMANDS, name)) {
@@ -93,8 +97,11 @@ export async function main(args) {
   try {
     return (await runCommand(args)) ?? 0;
   } catch (error) {
-    const isKnown = error instanceof Stop;
-    console.error(isKnown || !process.env.ONWORD_DEBUG ? error.message : error.stack);
-    return isKnown ? error.code : FAILED;
+    if (error instanceof Stop) {
+      console.error(error.message);
+      return error.code;
+    }
+    console.error(process.env.ONWORD_DEBUG ? error.stack : inOneLine(error));
+    return FAILED;
   }
 }
