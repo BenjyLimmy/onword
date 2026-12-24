@@ -14,8 +14,9 @@ const SIGNALS = { SIGINT: 2, SIGTERM: 15, SIGHUP: 1 };
 process.on('exit', end);
 for (const [signal, number] of Object.entries(SIGNALS)) {
   process.on(signal, () => {
-    process.exitCode = 128 + number;
-    end();
+    // Last of all: a browser that is still starting is known to playwright only, which ends it on 'exit' too.
+    process.off('exit', end);
+    process.on('exit', end);
     process.exit(128 + number);
   });
 }

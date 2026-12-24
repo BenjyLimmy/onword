@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { atExit } from './exit.js';
 
-const pids = new Map(); // pid -> whether it leads a process group of its own
+const pids = new Set(); // each leads a process group of its own
 
 export const gone = (pid) => {
   try {
@@ -21,21 +21,22 @@ export function start(command, args, options = {}) {
     detached: true,
   });
   if (child.pid) {
-    pids.set(child.pid, true);
+    pids.add(child.pid);
     child.once('exit', () => pids.delete(child.pid));
   }
   return child;
 }
 
-/** A process that was started elsewhere, by its number. */
+/** A process that was started elsewhere, by its number. It leads a process group of its own too, as the browser does that playwright starts. */
 export const adopt = (pid) => {
-  pids.set(pid, false);
+  pids.add(pid);
 };
 
+/** Ends a program with everything it has started. A helper of the browser that outlives it writes once more, and makes the folder for that again when it is gone. */
 export function stop(pid) {
   if (!pids.has(pid)) return;
   try {
-    process.kill(pids.get(pid) ? -pid : pid, 'SIGKILL');
+    process.kill(-pid, 'SIGKILL');
   } catch {
     /* it has ended */
   }
@@ -43,7 +44,7 @@ export function stop(pid) {
 }
 
 atExit(() => {
-  for (const pid of [...pids.keys()]) stop(pid);
+  for (const pid of [...pids]) stop(pid);
 });
 
 /** Calls `heard` with every whole line of a stream. */

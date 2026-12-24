@@ -21,7 +21,7 @@ atExit(() => {
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-/** The helpers of a browser that was just stopped write for a moment longer, so this tries again. What is left even then goes with the next run. */
+/** A program that was just stopped may still finish the file it was making, so this tries again. What is left even then goes with the next run. */
 export function remove(dir) {
   const until = performance.now() + REMOVE_FOR_MS;
   while (true) {
