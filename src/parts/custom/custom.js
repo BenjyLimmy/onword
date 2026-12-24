@@ -2,6 +2,7 @@
 import { oneAfterTheOther, STAGE } from '../../draw/index.js';
 import { FRAME as FITS } from '../../layout/index.js';
 import { clamp, LAST, part, problem, rig } from '../../part/index.js';
+import { quote } from '../../problems.js';
 import { NAME } from '../../project.js';
 import { drawPicture, givesWidth, INNER, TOOLS } from './author-pen.js';
 import { namedPlace, tellEmptyPlaces } from './named-places.js';
@@ -66,14 +67,15 @@ const isWholePicture = ({ w, h }) => w >= STAGE.w && h >= STAGE.h;
 const placesOf = (pic) => pic.kids.filter((kid) => kid.def === namedPlace.def);
 
 /** The part for one drawing: `states` are its props, `places` its named places. */
-const makePart = (picture, { name, states, places }) =>
+const makePart = (picture, { name, states, places, ends }) =>
   part('custom', {
+    ends,
     holds: true,
     sizes: false,
     sizesWhy: 'w and h say how large it is',
     states: Object.keys(states),
     scene: isWholePicture(picture) && { w: picture.w, h: picture.h },
-    takes: ['w', 'h', 'name', 'state', 'places', 'draw'],
+    takes: ['w', 'h', 'name', 'state', 'places', 'ends', 'draw'],
     main: name ? 'called' : undefined,
     hidden: ['called'],
     ownGhost: true,
@@ -130,6 +132,8 @@ const makePart = (picture, { name, states, places }) =>
           for (const [key, value] of Object.entries(next)) {
             if (states[key]) {
               this.change(key, value, { t: t + i * each, d: each });
+              const last = this.tracks[key].keys.at(-1);
+              if (last && seconds === undefined) last.isAsLongAsWords = true;
             } else {
               this.set({ [key]: value });
             }
@@ -140,16 +144,41 @@ const makePart = (picture, { name, states, places }) =>
     },
   });
 
-const DOC = `custom({ w, h, name, state, places, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
+/** The values with which a drawing is ended, of states that it has. */
+function knownEnds(ends, states) {
+  const wrong = Object.keys(ends).find((name) => !states[name]);
+  if (wrong !== undefined) {
+    const names = Object.keys(states);
+    problem(
+      `custom() has no state ${quote(wrong)} that could end it`,
+      names.length
+        ? `write in ends one of its states with the value at which it is over: ends: { ${names[0]}: 0 }`
+        : 'give it a state first: state: { alive: 1 }, ends: { alive: 0 }',
+    );
+  }
+  return ends;
+}
+
+const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
 w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. What is drawn may run off the screen, its words may not.
 state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is, .to({ angle: 2 }, { d: 3 }) in 3 s; a value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
+ends: { on: 0 }: with this value of a state it is over, as a part is with .out(). A message sent in the same function strikes it, .to({ on: 0 }) then happens in that moment, and traffic to it stops until it has another value.
 s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.
 What draws nothing keeps a place free: lines go through it.
 places: { radius: (s) => [x, y, w, h], tip: [x, y] }: pic.at('radius') can be marked, braced, linked. pic.at('tip').put(web) stands a real part there; it goes where the place goes, in its usual size, or as small as [x, y, w, h].
 add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r.
 pen.write('pi r^2', x, y, { size, fill }) writes in the face of formula, its middle at x, y. Any style may have alpha: 0..1. ease(x, a, b): 0 before a, 1 after b, softly in between. mix(a, b, u).`;
 
-export const custom = ({ w, h, name, state = {}, places = {}, draw, ...options } = {}) => {
+export const custom = ({
+  w,
+  h,
+  name,
+  state = {},
+  places = {},
+  ends = {},
+  draw,
+  ...options
+} = {}) => {
   const picture = mended({ w, h, draw });
   const taken = Object.keys(state).find((key) => OWN_NAMES.includes(key));
   if (taken) {
@@ -166,7 +195,10 @@ export const custom = ({ w, h, name, state = {}, places = {}, draw, ...options }
     ]),
   );
   const followed = Object.fromEntries(entries.filter(([, value]) => isFollowed(value)));
-  return makePart(picture, { name, states, places })({ ...followed, ...options });
+  return makePart(picture, { name, states, places, ends: knownEnds(ends, states) })({
+    ...followed,
+    ...options,
+  });
 };
 custom.def = {
   name: 'custom',

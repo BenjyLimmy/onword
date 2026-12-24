@@ -1,10 +1,9 @@
 // What the function that sends a message does to the receiver when it is there: from that follows how the message meets it.
 
-import { holderAt, PX, rig, standsIn } from '../../part/index.js';
+import { holderAt, PX, rig, saysEnd, standsIn } from '../../part/index.js';
 import { wordsIn } from '../../stage/index.js';
-import { linear, STAND, setClock } from '../../time/index.js';
+import { linear, STAND, setClock, smooth } from '../../time/index.js';
 import { CONTACT_S, LOST_HUE, STRUCK_S } from './contact.js';
-import { saysEnd } from './ended.js';
 import { easeHit } from './hit.js';
 import { outerFramedPart } from './homes.js';
 
@@ -13,10 +12,13 @@ const SAME_MOMENT_S = 0.06;
 /** What is struck is another thing at once: so long its new look, and its new words, take. */
 const LOOKS_NEW_S = 0.08;
 const WORDS_NEW_S = 0.24;
+const DRAWING_ENDS_S = 0.25;
 /** Props with words that a viewer reads. */
 const WORDS = new Set(['text', 'sub', 'label', 'src']);
 /** Props with which a thing looks another way. */
 const LOOKS = new Set(['as', 'state', 'out', 'broken', 'on']);
+const OF_ALL_PARTS = new Set(['as', 'state', 'label', 'out']);
+
 /** Looks at a message when its function is done, and again once everything has its place and its time. */
 export function watchContacts(film, m) {
   if (m.met.cue && !m.fails && !m.load) m.met.cue.whenDone.push(() => findSeat(film, m));
@@ -39,10 +41,10 @@ function goInAtOnce(film, m) {
   const { t, cue, goal } = m.met;
   if (m.load.home?.parent !== m) return;
   setClock(t);
-  const drawing = goal.def.name === 'place' ? holderAt(goal) : null;
-  const isMeant = (node) => node === goal || node === drawing || standsIn(node, goal);
-  const done = changesIn(film, m, isMeant, t, cue);
+  const drawing = drawingOf(goal);
+  const done = changesIn(film, m, isAt(goal), t, cue);
   if (!done.length) return;
+  done.forEach(setOutAtOnce);
   const { into } = m.tracks;
   into.keys = [];
   into.key(t, CONTACT_S, CONTACT_S, linear);
@@ -50,12 +52,21 @@ function goInAtOnce(film, m) {
   m.meets = target ? { how: 'becomes', target } : { how: 'goes in' };
 }
 
+/** The drawing of the film's own of which this is a named place, or null. */
+const drawingOf = (goal) => (goal.def.name === 'place' ? holderAt(goal) : null);
+
+/** What is at the goal of a message. What happens at a place of a drawing, the drawing does. */
+function isAt(goal) {
+  const drawing = drawingOf(goal);
+  return (node) => node === goal || node === drawing || standsIn(node, goal);
+}
+
 /** `how`: 'strikes', 'becomes' (then `target` gives where, at every frame) or 'goes in' (`where`: the place it keeps). */
 function meeting(film, m, view) {
   const { t, cue, goal } = m.met;
   setClock(t);
-  const isInGoal = (node) => node === goal || standsIn(node, goal);
-  const done = changesIn(film, m, isInGoal, t, cue);
+  const done = changesIn(film, m, isAt(goal), t, cue);
+  done.forEach(setOutAtOnce);
   if (done.some(isEnd) && !done.some(isBeginning)) {
     for (const change of changesIn(film, m, () => true, t, cue)) strike(film, m, change);
     m.tracks.go.keys.at(-1).ease = easeHit;
@@ -103,7 +114,8 @@ const isPointer = ({ pointsOnly, drawnByWhole }) => !!(pointsOnly || drawnByWhol
 
 /** The thing goes out, fails or is gone. */
 const isEnd = ({ node, kind, name, key }) =>
-  kind === 'leaves' || (kind === 'changes' && saysEnd(node, name, key.to));
+  kind === 'leaves' ||
+  (kind === 'changes' && (saysEnd(node, name, key.to) || (name === 'broken' && key.to > 0.5)));
 
 /** Something else is there from now on: the one is exchanged for the other. */
 const isBeginning = ({ kind, name, key }) =>
@@ -111,6 +123,9 @@ const isBeginning = ({ kind, name, key }) =>
 
 /** It happens in the frame of the blow, and what is told of the film says so. */
 function strike(film, m, { node, kind, name, key }) {
+  // the states of a drawing have names that the film gives them
+  if (kind === 'changes' && isOpenDrawing(node) && !OF_ALL_PARTS.has(name))
+    return strikeDrawing(node, name, key);
   const d = struckSeconds(kind, name);
   if (!key?.d || !d) return;
   const event = film.events.find((e) => e.node === node && e.t === key.t && e.d === key.d);
@@ -118,6 +133,17 @@ function strike(film, m, { node, kind, name, key }) {
   key.d = d;
   const isPaler = name === 'out' || (name === 'state' && key.to === 'ghost');
   if (isPaler && m.tracks.as.target() === LOST_HUE) goPaleAfterBlow(node, key);
+}
+
+/** What a blow ends in a drawing is over soon, where the author does not say how long it takes. */
+function strikeDrawing(node, name, key) {
+  if (saysEnd(node, name, key.to) && key.isAsLongAsWords) key.d = Math.min(key.d, DRAWING_ENDS_S);
+}
+
+/** What a message changes in a drawing sets out in the moment in which it is there, with all its pace. */
+function setOutAtOnce({ node, kind, key }) {
+  if (kind === 'changes' && isOpenDrawing(node) && key.ease === smooth)
+    key.ease = (p) => 1 - (1 - p) ** 2;
 }
 
 /**
@@ -211,6 +237,7 @@ function pieceThatChanges(done, goal, t) {
   const [piece] = pieces;
   if (pieces.size !== 1 || (piece === goal && !isOpenDrawing(goal))) return null;
   if (!isSeen(piece, t)) return null;
+  if (piece === drawingOf(goal)) return (up) => ({ r: up.of(goal) });
   return (up) => {
     const r = up.of(piece);
     return r.w > 0 ? { r } : null;

@@ -117,7 +117,8 @@ export const authorVerbs = {
   },
 
   set(props) {
-    if (Object.entries(props).some(([name, value]) => isBeginning(name, value))) this.beginAnew();
+    if (Object.entries(props).some(([name, value]) => isBeginning(this, name, value)))
+      this.beginAnew();
     for (const [name, value] of Object.entries(props)) {
       if (mayChange(this, name, value)) this.change(name, value);
     }

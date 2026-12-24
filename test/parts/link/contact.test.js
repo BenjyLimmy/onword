@@ -1,12 +1,21 @@
 // What a message does with the thing to which it comes, and that thing with it.
 import { test } from 'node:test';
-import { add, box, cells, col, link, list, remove, row, say, show } from 'onword';
+import { add, box, cells, col, custom, link, list, remove, row, say, show } from 'onword';
 import { propertyText } from '../../../src/check/property-text.js';
 import { inspect } from '../../../src/draw/index.js';
 import { near, ok, same } from '../../support/assert.js';
 import { build, problemsOf } from '../../support/build.js';
 import { seenAt } from '../../support/links.js';
-import { cueAt, journeyOf, middleX, middleY, placeAt, propAt, right } from '../../support/probe.js';
+import {
+  cueAt,
+  drawnFor,
+  journeyOf,
+  middleX,
+  middleY,
+  placeAt,
+  propAt,
+  right,
+} from '../../support/probe.js';
 
 /** Two things with a line between them, and what a function does with them. */
 function filmOf(act, receiver = () => box('web', { as: 'good', sub: 'runs' })) {
@@ -247,4 +256,107 @@ test('contact: the place of the words is no thing of the film until the author p
   same(marked.nodes.filter(({ def }) => def.pointsOnly).length, 1);
   const [coming] = comings(marked).filter(({ kind }) => kind === 'enter');
   near(coming.t, cueAt(marked, 1, 'nine'), 0.01); // when it is pointed at, not when the message came
+});
+
+/** A lamp drawn by the film, with a line to it or to its bulb. */
+function lampFilm(act, options = {}, where = (lamp) => lamp) {
+  const made = {};
+  made.film = build(() => {
+    made.a = box('you');
+    made.b = custom({
+      w: 300,
+      h: 300,
+      name: 'the lamp',
+      state: { on: 1, level: 0 },
+      places: { bulb: [20, 20, 120, 120] },
+      draw(pen, s) {
+        pen.rect(0, 0, 300, 300, { fill: s.on > 0.5 ? 'yellow' : 'sunk' });
+      },
+      ...options,
+    });
+    made.line = link(made.a, where(made.b));
+    show(row(made.a, made.b), made.line);
+    say`One two ${() => {
+      made.sent = act(made);
+    }}three four five six seven eight nine ten eleven.`;
+  });
+  made.lands = journeyOf([made.sent].flat()[0])[1];
+  return made;
+}
+
+test('contact: a drawing says at which value of a state it is over, and is struck then', () => {
+  const goesOut = ({ line, b }) => {
+    const message = line.send('stone');
+    b.to({ on: 0 });
+    return message;
+  };
+  const isLit = ({ film, b }, t) => drawnFor(film, b, t).some(({ fill }) => fill === 'yellow');
+  for (const where of [(lamp) => lamp, (lamp) => lamp.at('bulb')]) {
+    const made = lampFilm(goesOut, { ends: { on: 0 } }, where);
+    same(problemsOf(made.film), []);
+    same(made.sent.meets.how, 'strikes');
+    same(
+      [-0.02, 0.12].map((u) => isLit(made, made.lands + u)),
+      [true, false],
+    );
+    near(seenAt(made.film, made.sent, made.lands + 0.45).share, 1, 0.01);
+  }
+  same(lampFilm(goesOut).sent.meets.how, 'becomes', 'a state that is no end is struck');
+  const slowly = lampFilm(
+    ({ line, b }) => {
+      const message = line.send('stone');
+      b.to({ on: 0 }, { d: 1 });
+      return message;
+    },
+    { ends: { on: 0 } },
+  );
+  near(turnsAt(slowly.b, 'on').d, 1, 0.001, 'its own seconds');
+});
+
+test('contact: what a message brings to a drawing begins in the moment in which it is there', () => {
+  for (const where of [(lamp) => lamp, (lamp) => lamp.at('bulb')]) {
+    const { film, b, sent, lands } = lampFilm(
+      ({ line, b }) => {
+        const message = line.send('more');
+        b.to({ level: 1 });
+        return message;
+      },
+      {},
+      where,
+    );
+    same(problemsOf(film), []);
+    same(sent.meets.how, 'becomes');
+    same(propAt(film, b, 'level', lands), 0);
+    ok(propAt(film, b, 'level', lands + 0.2) > 0.1, 'it begins too softly to be its effect');
+  }
+});
+
+test('contact: traffic to a drawing that is over stops, and takes up again when it is not', () => {
+  const made = {};
+  made.film = build(() => {
+    made.a = box('you');
+    made.b = custom({
+      w: 200,
+      h: 200,
+      state: { on: 1 },
+      ends: { on: 0 },
+      draw: (pen, s) => pen.rect(0, 0, 200, 200, { fill: 'blue', alpha: 0.2 + 0.8 * s.on }),
+    });
+    made.line = link(made.a, made.b);
+    show(row(made.a, made.b), made.line);
+    made.line.flow(3);
+    say`One two ${() => made.b.to({ on: 0 })}three four five six seven eight.`;
+    say`One two ${() => made.b.to({ on: 1 })}three four five six seven eight.`;
+  });
+  const { film, line } = made;
+  const marks = (t) => drawnFor(film, line, t).filter(({ kind }) => kind === 'rect').length;
+  const [over, back] = [0, 1].map((n) => cueAt(film, n, 'three'));
+  ok(marks(over - 0.1) > 2);
+  same(marks(back), 0);
+  ok(marks(film.duration) > 2, 'nobody comes back');
+});
+
+test('contact: an end of a state that a drawing does not have is told', () => {
+  const { film } = lampFilm(({ line }) => line.send('stone'), { ends: { of: 0 } });
+  ok(/no state 'of' that could end it/.test(problemsOf(film).join()), problemsOf(film).join());
 });

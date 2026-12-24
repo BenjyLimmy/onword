@@ -10,6 +10,7 @@ Object.assign(Node.prototype, changing, authorVerbs);
 export { badge, dot, ring, slot } from '../draw/index.js';
 export { amount, clamp, isLive, LAST, linear, mix, out, Swap, smooth } from '../time/index.js';
 export { part } from './define.js';
+export { saysEnd, tellsEnd } from './ends.js';
 export { chainOf, holderAt, parentAt, standsIn } from './homes.js';
 export { all, flat } from './many.js';
 export { isOptions, known, lastOptions } from './options.js';

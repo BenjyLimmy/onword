@@ -1,22 +1,9 @@
 // When a part is ended: it goes out, fails, becomes an outline or is taken out of the picture. From
 // then on it takes nothing in, until something is there again.
 
-import { rig } from '../../part/index.js';
+import { rig, saysEnd, tellsEnd } from '../../part/index.js';
 
-/** The states in which nobody is there who could take something in. */
-const ENDS = new Set(['ghost', 'no']);
-
-/** Whether a prop of a part says with this value that it is ended. */
-export function saysEnd({ def }, name, value) {
-  if (name === 'state') return ENDS.has(value);
-  if (name === 'out' || name === 'broken') return value > 0.5;
-  return !!def.ends && name in def.ends && value === def.ends[name];
-}
-
-/** The props of a part that can say that it is ended. */
-const TELLING = ['state', 'out'];
-const tellingOf = ({ def, tracks }) =>
-  [...TELLING, ...Object.keys(def.ends ?? {})].filter((name) => tracks[name]);
+const tellingOf = (node) => node.names.filter((name) => tellsEnd(node, name));
 
 /** When a change is there: one that is struck looks different a moment later (contacts.js). */
 const timeOf = (key) => key.blow ?? key.t;
