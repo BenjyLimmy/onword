@@ -2,7 +2,7 @@ const LINGER_S = 0.25;
 const APART_S = 0.02;
 const SENTENCE_END = /[.?!]["')\]]*$/;
 
-function sentencesOf(words) {
+export function sentencesOf(words) {
   const sentences = [];
   let from = 0;
   words.forEach((word, i) => {

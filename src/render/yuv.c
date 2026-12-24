@@ -69,18 +69,19 @@ static inline int is_flat(
 
 // Returns how many blocks of 16 x 2 pixels took the short path: one flat colour, the pixels to
 // their left included, and the same as the last such block.
-__attribute__((export_name("conv"))) int conv(const uint8_t *pixels, uint8_t *y) {
+__attribute__((export_name("conv"))) int conv(
+    const uint8_t *pixels, uint8_t *y, int rows) {
   const vec to_u = WEIGHTS(14392, -11094, -3298);
   const vec to_v = WEIGHTS(-1320, -13072, 14392);
-  uint8_t *u = y + LUMA_SIZE;
-  uint8_t *v = u + CHROMA_SIZE;
+  uint8_t *u = y + luma_size(rows);
+  uint8_t *v = u + chroma_size(rows);
   uint32_t last_colour = 0;
   int has_last = 0;
   int repeated = 0;
   vec last_y = wasm_i32x4_const_splat(0);
   vec last_u = last_y;
   vec last_v = last_y;
-  for (int row = 0; row < HEIGHT; row += 2) {
+  for (int row = 0; row < rows; row += 2) {
     for (int x = 0; x < WIDTH; x += 16) {
       const uint8_t *above = pixels + 4 * x;
       const uint8_t *below = above + WIDTH * 4;

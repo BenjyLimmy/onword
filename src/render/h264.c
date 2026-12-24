@@ -81,7 +81,7 @@ static inline void raw_chroma(const uint8_t *from) {
 // One picture in I420 as one slice, `before` being the one before it. `n` is its number in the
 // chunk: 0 is the IDR frame.
 __attribute__((export_name("pack"))) int pack(
-    const uint8_t *picture, const uint8_t *before, uint8_t *out, int n) {
+    const uint8_t *picture, const uint8_t *before, uint8_t *out, int n, int rows) {
   start_stream(out);
   start_unit(n ? 0x61 : 0x65);
   ue(0); // first macroblock
@@ -95,10 +95,10 @@ __attribute__((export_name("pack"))) int pack(
   ue(1); // deblocking off
 
   uint32_t skipped = 0;
-  const uint8_t *all_u = picture + LUMA_SIZE;
-  const uint8_t *all_v = all_u + CHROMA_SIZE;
+  const uint8_t *all_u = picture + luma_size(rows);
+  const uint8_t *all_v = all_u + chroma_size(rows);
   const long back = before - picture;
-  for (int row = 0; row < CODED_HEIGHT / 16; row++) {
+  for (int row = 0; row < coded_rows(rows) / 16; row++) {
     for (int column = 0; column < WIDTH / 16; column++) {
       const uint8_t *y = picture + row * 16 * WIDTH + column * 16;
       const uint8_t *u = all_u + row * 8 * CHROMA_WIDTH + column * 8;
@@ -130,7 +130,7 @@ __attribute__((export_name("pack"))) int pack(
 }
 
 // The sequence and picture parameter sets.
-__attribute__((export_name("head"))) int head(uint8_t *out) {
+__attribute__((export_name("head"))) int head(uint8_t *out, int rows) {
   start_stream(out);
   start_unit(0x67);
   bits(66, 8); // baseline
@@ -142,14 +142,14 @@ __attribute__((export_name("head"))) int head(uint8_t *out) {
   ue(1); // one reference
   bits(0, 1);
   ue(WIDTH / 16 - 1);
-  ue(CODED_HEIGHT / 16 - 1);
+  ue(coded_rows(rows) / 16 - 1);
   bits(1, 1); // frames, no fields
   bits(1, 1);
   bits(1, 1); // cropped: left, right, top, bottom
   ue(0);
   ue(0);
   ue(0);
-  ue((CODED_HEIGHT - HEIGHT) / 2);
+  ue((coded_rows(rows) - rows) / 2);
   bits(1, 1); // what follows describes the picture
   bits(1, 1);
   bits(1, 8); // square pixels

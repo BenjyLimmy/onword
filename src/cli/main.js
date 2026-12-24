@@ -6,6 +6,7 @@ import { readArguments } from './arguments.js';
 const USE = `${COMMAND} check <film.js>                    what comes too early or with too much; what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
        --all  every remark, all that comes   --story  what each sentence changes
 ${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws, sounds, proves: one mp4 beside the film file
+       --captions  for places where people watch without sound: the words being said stand in a strip below the picture. film.captions.mp4, 1920 × 1440
 ${COMMAND} look <film.js> 12 14.5            full-size frames at these seconds, and all of them side by side
 ${COMMAND} look <film.js> --from 66 --to 68  one picture with 12 frames of this stretch, for what happens in a motion
 ${COMMAND} parts [name]                      what a film can show; with a name: its arguments, verbs, an example and its picture
@@ -32,7 +33,7 @@ const COMMANDS = {
     run: async (...given) => (await import('./commands/look.js')).look(...given),
   },
   make: {
-    options: { ...FILM, out: text },
+    options: { ...FILM, out: text, captions: flag },
     most: 1,
     run: async (...given) => (await import('./commands/make.js')).make(...given),
   },

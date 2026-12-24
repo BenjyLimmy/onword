@@ -5,4 +5,5 @@ export { assemble } from './mp4.js';
 export { painters } from './painters.js';
 export { proveFile } from './proof.js';
 export { provePictures } from './proof-pictures.js';
+export { rowsOf, WIDTH } from './shape.js';
 export { subtitles } from './subtitles.js';

@@ -52,8 +52,10 @@ async function readSubtitles(file) {
     .filter(Boolean);
 }
 
-function videoFaults(video, frames, fps) {
+function videoFaults(video, { width, height, frames, fps }) {
   const wrong = [];
+  if (video?.width !== width || video?.height !== height)
+    wrong.push(`it is ${video?.width} × ${video?.height} px, and not ${width} × ${height}`);
   const seconds = frames / fps;
   if (Number(video?.nb_frames) !== frames)
     wrong.push(`it has ${video?.nb_frames} frames, and the film ${frames}`);
@@ -81,7 +83,8 @@ function subtitleFaults(said, subs) {
 }
 
 /** What is wrong with the file. Its picture must be, byte for byte, the one provePictures saw. */
-export async function proveFile(file, { picture, frames, fps, title, subs = [], sound }) {
+export async function proveFile(file, expected) {
+  const { picture, fps, title, subs = [], sound } = expected;
   const { indexFirst, subtitlesOn } = readLayout(file);
   const [found, sum, provenSum, measured, said] = await Promise.all([
     probe(file),
@@ -95,7 +98,7 @@ export async function proveFile(file, { picture, frames, fps, title, subs = [], 
   if (!indexFirst) wrong.push('the index is at the end, so it cannot start while it loads');
   if (!sum || sum !== provenSum)
     wrong.push('its picture is not the one that was compared with the film');
-  wrong.push(...videoFaults(video, frames, fps));
+  wrong.push(...videoFaults(video, expected));
   if (found.title !== title) wrong.push(`its title is "${found.title}"`);
   if (audio && !sound) wrong.push('it has sound, and none was made');
   if (sound && !audio) wrong.push('it has no sound');

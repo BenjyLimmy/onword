@@ -19,6 +19,8 @@ const sound = path.join(cache, 'sound.m4a');
 const film = path.join(cache, 'film.mp4');
 const facts = {
   picture,
+  width: 320,
+  height: 180,
   frames: FPS * SECONDS,
   fps: FPS,
   title: TITLE,
@@ -92,12 +94,18 @@ test('proof: a file that is right has no fault', async () => {
 test('proof: what is not as the film has it is told', async () => {
   const other = path.join(cache, 'other.mp4');
   await ffmpeg(['-i', film, '-map', '0', '-c', 'copy', '-c:s', 'mov_text', '-t', '1', other]);
-  const expected = { ...facts, title: 'Another', subs: [{ ...subs[0], text: 'Not this.' }] };
+  const expected = {
+    ...facts,
+    height: 240,
+    title: 'Another',
+    subs: [{ ...subs[0], text: 'Not this.' }],
+  };
   const { wrong } = await proveFile(other, expected);
   const says = wrong.join('\n');
   for (const what of [
     /the index is at the end/,
     /its picture is not the one that was compared/,
+    /it is 320 × 180 px, and not 320 × 240/,
     /it has \d+ frames, and the film 120/,
     /its title is "A "small" film/,
     /its subtitle 1 is "The first sentence\.", and the script says "Not this\."/,

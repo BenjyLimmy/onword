@@ -2,8 +2,8 @@
 
 import { run, sideBySide } from '../system/index.js';
 import { flags } from './ffmpeg-flags.js';
+import { WIDTH } from './shape.js';
 
-const PICTURE_BYTES = 1920 * 1080 * 1.5;
 const MOST_DECODERS = 10;
 const LEAST_DB = 40;
 const CLOSER_DB = 3; // a picture so much more like a neighbour is that neighbour
@@ -26,7 +26,8 @@ function byChunk(frames, starts) {
   return groups;
 }
 
-async function decode(file, start, frames, fps) {
+async function decode(file, start, frames, { fps, rows }) {
+  const pictureBytes = WIDTH * rows * 1.5;
   const seek = Math.max(0, start / fps - 0.004);
   const picked = frames.map((frame) => `eq(n,${frame - start})`).join('+');
   const command = [
@@ -35,7 +36,7 @@ async function decode(file, start, frames, fps) {
     ...flags(`-map 0:v -vf select='${picked}' -fps_mode passthrough -frames:v ${frames.length}`),
     ...flags('-f rawvideo -pix_fmt yuv420p -'),
   ];
-  const wanted = frames.length * PICTURE_BYTES;
+  const wanted = frames.length * pictureBytes;
   let result = await run('ffmpeg', command, { raw: true });
   // on a busy computer it now and then ends early
   if (result.out.length !== wanted) result = await run('ffmpeg', command, { raw: true });
@@ -44,11 +45,11 @@ async function decode(file, start, frames, fps) {
     throw new Error(
       `of the ${frames.length} pictures from ${(start / fps).toFixed(2)} s on ${out.length} bytes came out of the mp4, twice, and not ${wanted}; ffmpeg ended with ${code}${err && `: ${err.trim()}`}`,
     );
-  return frames.map((_, i) => out.subarray(i * PICTURE_BYTES, (i + 1) * PICTURE_BYTES));
+  return frames.map((_, i) => out.subarray(i * pictureBytes, (i + 1) * pictureBytes));
 }
 
 /** Decodes the frames at these moments; a worker compares each with the frame it should be. */
-export async function provePictures(file, view, paint, { hashes, starts, fps, times }) {
+export async function provePictures(file, view, paint, { hashes, starts, rows, fps, times }) {
   const last = hashes.length - 1;
   const asked = times.map((t) => Math.max(0, Math.min(last, Math.round(t * fps))));
   const wanted = [...new Set(asked)].sort((a, b) => a - b);
@@ -79,7 +80,7 @@ export async function provePictures(file, view, paint, { hashes, starts, fps, ti
       wrong.push(`${name} is the one of a frame beside it`);
   };
   await eachOf(byChunk(wanted, starts), sideBySide(MOST_DECODERS), async ([start, frames]) => {
-    const pictures = await decode(file, start, frames, fps);
+    const pictures = await decode(file, start, frames, { fps, rows });
     await Promise.all(frames.map((frame, i) => prove(frame, pictures[i])));
   });
   return { wrong, count: wanted.length, worst };

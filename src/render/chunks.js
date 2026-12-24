@@ -7,6 +7,7 @@ import path from 'node:path';
 import { CACHE, ROOT, run, sideBySide } from '../system/index.js';
 import { encode } from './encode.js';
 import { slotFiles } from './painters.js';
+import { rowsOf } from './shape.js';
 
 const CHUNKS = path.join(CACHE, 'chunks');
 const MOST_ENCODERS = 12;
@@ -18,9 +19,9 @@ const SAMPLES = [0.21, 0.5, 0.83]; // of the film: where the workers are compare
 const SHORTEST_S = 0.4;
 
 /** Everything that decides what a chunk looks like, apart from its display lists. */
-async function basisOf(view, how, theme) {
+async function basisOf(view, how, theme, rows) {
   const sum = createHash('sha256');
-  sum.update(JSON.stringify([view.version, view.revision, how, theme]));
+  sum.update(JSON.stringify([view.version, view.revision, how, theme, rows]));
   for (const folder of PAINTERS) {
     for (const file of readdirSync(path.join(ROOT, folder)).sort())
       sum.update(readFileSync(path.join(ROOT, folder, file)));
@@ -124,15 +125,20 @@ async function drawChunks(view, paint, jobs, how) {
 /**
  * @param {object} view from openPage
  * @param {object} paint from painters
- * @param {{ file: string, voice?: object[], theme: string, cuts?: number[], how?: object }} film
+ * @param {{ file: string, voice?: object[], theme: string, captions?: boolean, cuts?: number[], how?: object }} film
  *   cuts: the seconds at which a line begins
  * @returns {Promise<object>} chunks: mp4 files of about a second, in order; starts: the first frame
- *   of each
+ *   of each; rows: how high a frame is; captions: what the strip below the picture says, and when
  */
-export async function render(view, paint, { file, voice, theme, cuts = [], how = FULL }) {
+export async function render(
+  view,
+  paint,
+  { file, voice, theme, captions = false, cuts = [], how = FULL },
+) {
   const { fps } = how;
-  const basis = basisOf(view, how, theme);
-  const frames = await openFilm(paint, { url: view.url(file), voice, theme, fps });
+  const rows = rowsOf(captions);
+  const basis = basisOf(view, how, theme, rows);
+  const frames = await openFilm(paint, { url: view.url(file), voice, theme, captions, fps });
   const hashes = await hashFrames(paint, frames);
   const starts = beginnings(
     frames,
@@ -142,5 +148,6 @@ export async function render(view, paint, { file, voice, theme, cuts = [], how =
   const { chunks, jobs } = planChunks(hashes, starts, await basis);
   await drawChunks(view, paint, jobs, how);
   const drawn = jobs.flatMap((job) => job.same).filter((same) => !same).length;
-  return { chunks, starts, frames, hashes, how, made: jobs.length, drawn };
+  const said = await paint.call(0, 'captions');
+  return { chunks, starts, frames, hashes, how, rows, captions: said, made: jobs.length, drawn };
 }

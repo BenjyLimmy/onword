@@ -1,7 +1,7 @@
 // From a film file to its mp4: voice, check, frames beside sound, one file, and the proof of that file.
 import { stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { assemble, FULL, proveFile, subtitles } from '../../render/index.js';
+import { assemble, FULL, proveFile, subtitles, WIDTH } from '../../render/index.js';
 import { track } from '../../sound/index.js';
 import { Stop, whole } from '../../system/index.js';
 import { toldOfSilence, unsaid } from '../../voice/index.js';
@@ -12,8 +12,10 @@ import { count, printStage, stopwatch, timer } from './stages.js';
 import { drawFilm, openStudio } from './studio.js';
 import { speakRest, spokenIn } from './voice.js';
 
-async function targetOf({ full, base }, out) {
-  const target = path.resolve(out ?? path.join(path.dirname(full), `${base}.mp4`));
+/** A film with captions has another shape, for another place, so it lies beside the one without. */
+async function targetOf({ full, base }, { out, captions }) {
+  const name = captions ? `${base}.captions.mp4` : `${base}.mp4`;
+  const target = path.resolve(out ?? path.join(path.dirname(full), name));
   const folder = path.dirname(target);
   await stat(folder).catch(() => {
     throw new Stop(`there is no folder ${folder}`);
@@ -69,13 +71,16 @@ const soundOf = (film, voice, frames) =>
   });
 
 /** Puts picture, sound and subtitles into one file and proves it. It is not kept when anything in it is wrong. */
-function assembled(target, { film, voice, frames, picture, seen, sound, timed }) {
+function assembled(target, { film, voice, made, sound, timed }) {
+  const { picture, rows, frames, seen } = made;
   const subs = subtitles(film.lines);
   const { title } = film;
   return whole(target, async (part) => {
     await timed('assemble', assemble({ picture, sound: sound.file, subs, title }, part));
     const expected = {
       picture,
+      width: WIDTH,
+      height: rows,
       frames,
       fps: FULL.fps,
       title,
@@ -99,13 +104,14 @@ async function stillThere(target, before) {
   return `\n${target} is still the one made before, on ${before.toLocaleString('sv-SE').slice(0, 16)}`;
 }
 
-export async function makeFilm(file, { out, theme, speaker }) {
+/** @param {{ out?: string, theme: string, captions?: boolean, speaker: object }} how */
+export async function makeFilm(file, { out, theme, captions = false, speaker }) {
   const from = performance.now();
   const lap = stopwatch();
   const { took, timed } = timer();
   const own = await filmFile(file);
   const { full, folder } = own;
-  const target = await targetOf(own, out);
+  const target = await targetOf(own, { out, captions });
   const before = await changedAt(target);
   if (!speaker.call) console.log(toldOfSilence(speaker));
   const studio = await openStudio();
@@ -116,14 +122,14 @@ export async function makeFilm(file, { out, theme, speaker }) {
 
     const frames = Math.round(film.duration * FULL.fps);
     const [made, sound] = await Promise.all([
-      drawFilm(studio, { film, full, voice: voice?.lines, theme, frames, timed }),
+      drawFilm(studio, { film, full, voice: voice?.lines, theme, captions, frames, timed }),
       timed('sound', soundOf(film, voice, frames)),
     ]);
-    const { drawn, chunks, hashes, picture, seen } = made;
+    const { rows, drawn, chunks, hashes } = made;
     const drawnNow = `${frames} frames, ${drawn} drawn; ${made.made} of ${chunks.length} chunks new`;
     printStage('picture', `${drawnNow}; and the sound`, lap());
 
-    const facts = await assembled(target, { film, voice, frames, picture, seen, sound, timed });
+    const facts = await assembled(target, { film, voice, made, sound, timed });
     const { size } = await stat(target);
     const loudness = voice ? `${facts.lufs} LUFS` : 'effects';
     const proven = `${facts.compared} pictures, ${loudness}, subtitles, lengths`;
@@ -141,12 +147,13 @@ export async function makeFilm(file, { out, theme, speaker }) {
       drawn,
       made: made.made,
       hashes,
+      captions: captions ? made.captions : undefined,
       film,
     };
     await writeFile(path.join(folder, 'make.json'), JSON.stringify(record, null, 1));
-    const megabytes = (size / 1e6).toFixed(1);
+    const megabytes = `${(size / 1e6).toFixed(1)} MB${captions ? `, ${WIDTH} × ${rows}` : ''}`;
     console.log(
-      `${target}  ${film.duration.toFixed(1)} s, ${megabytes} MB, made in ${seconds.toFixed(1)} s\nsheet${voice ? ', with the real voice' : ''}: ${sheet}`,
+      `${target}  ${film.duration.toFixed(1)} s, ${megabytes}, made in ${seconds.toFixed(1)} s\nsheet${voice ? ', with the real voice' : ''}: ${sheet}`,
     );
   } catch (error) {
     error.message += await stillThere(target, before);

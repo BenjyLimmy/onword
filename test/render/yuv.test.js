@@ -5,10 +5,9 @@ import { test } from 'node:test';
 import { ok, same } from '../support/assert.js';
 
 const WIDTH = 1920;
-const HEIGHT = 1080;
-const CODED_HEIGHT = 1088; // a video has whole blocks of 16 rows
-const LUMA_BYTES = WIDTH * CODED_HEIGHT;
-const CHROMA_BYTES = LUMA_BYTES / 4;
+/** Rows of a frame, and of the video, which has whole blocks of 16: without captions and with them. */
+const PLAIN = { height: 1080, coded: 1088 };
+const WITH_CAPTIONS = { height: 1440, coded: 1440 };
 
 const wasm = readFileSync(new URL('../../src/render/yuv.wasm', import.meta.url));
 
@@ -24,17 +23,19 @@ const video = {
 };
 
 /** Lets the program convert a picture that is given as a function from a place to [blue, green, red]. */
-async function convert(colourAt) {
+async function convert(colourAt, { height, coded } = PLAIN) {
+  const lumaBytes = WIDTH * coded;
+  const chromaBytes = lumaBytes / 4;
   const { instance } = await WebAssembly.instantiate(wasm);
   const { memory, conv, __heap_base: heap } = instance.exports;
   const from = Math.ceil(heap.value / 64) * 64;
-  const to = from + WIDTH * HEIGHT * 4;
-  const canvas = new Uint8Array(memory.buffer, from, WIDTH * HEIGHT * 4);
-  for (let y = 0; y < HEIGHT; y++)
+  const to = from + WIDTH * height * 4;
+  const canvas = new Uint8Array(memory.buffer, from, WIDTH * height * 4);
+  for (let y = 0; y < height; y++)
     for (let x = 0; x < WIDTH; x++) canvas.set(colourAt(x, y), 4 * (y * WIDTH + x));
-  conv(from, to);
-  const bytes = new Uint8Array(memory.buffer, to, LUMA_BYTES + 2 * CHROMA_BYTES);
-  const chroma = (plane, x, y) => bytes[LUMA_BYTES + plane * CHROMA_BYTES + (y * WIDTH) / 2 + x];
+  conv(from, to, height);
+  const bytes = new Uint8Array(memory.buffer, to, lumaBytes + 2 * chromaBytes);
+  const chroma = (plane, x, y) => bytes[lumaBytes + plane * chromaBytes + (y * WIDTH) / 2 + x];
   return {
     y: (x, y) => bytes[y * WIDTH + x],
     u: (x, y) => chroma(0, x, y),
@@ -58,15 +59,15 @@ function meanAt(colourAt, x, y) {
 }
 
 /** Compares both at places all over the picture, also at its edges. */
-async function expectSameAsPlain(colourAt) {
-  const converted = await convert(colourAt);
+async function expectSameAsPlain(colourAt, size = PLAIN) {
+  const converted = await convert(colourAt, size);
   const expectClose = (kind, x, y, expected) =>
     ok(
       Math.abs(converted[kind](x, y) - expected) <= 1,
       `${kind} at ${x}, ${y}: ${converted[kind](x, y)}, and plainly ${expected.toFixed(2)}`,
     );
   const columns = [0, 1, 2, 7, 8, 9, 15, 16, 17, 400, 959];
-  const rows = [0, 1, 2, 270, 539];
+  const rows = [0, 1, 2, 270, size.height / 2 - 1];
   for (const y of rows)
     for (const x of columns) {
       expectClose('y', x, y, video.y(colourAt(x, y)));
@@ -90,8 +91,13 @@ test('colours: black, white and the full hues become the values of BT.709', asyn
   }
 });
 
+const manyColours = (x, y) => [(x * 37 + y * 11) % 256, (x * 5 + y * 91) % 256, (x ^ y) % 256];
+
 test('colours: a picture in which each pixel differs comes out as the plain conversion has it', () =>
-  expectSameAsPlain((x, y) => [(x * 37 + y * 11) % 256, (x * 5 + y * 91) % 256, (x ^ y) % 256]));
+  expectSameAsPlain(manyColours));
+
+test('colours: so it does in the higher frame of a film with captions', () =>
+  expectSameAsPlain(manyColours, WITH_CAPTIONS));
 
 test('colours: next to flat areas, which are done faster, the edges are right too', () =>
   expectSameAsPlain((x, y) => (x < 8 || (x > 398 && y < 300) ? [200, 40, 10] : [20, 220, 130])));
