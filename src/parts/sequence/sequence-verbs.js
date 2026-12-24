@@ -3,6 +3,7 @@
 import { clamp, Node, problem, rig } from '../../part/index.js';
 import { near, nothing, quote } from '../../problems.js';
 import { TRAVEL } from '../../time/index.js';
+import { watchContacts } from '../shared/contacts.js';
 import { call, isCall } from './call.js';
 import { isNote, note, noteSize } from './note.js';
 
@@ -35,6 +36,10 @@ export const sequenceVerbs = {
       (t, d) => film.at(t + d, () => fastestBetween(ends, d)),
     );
     m.ready = film.t; // what is done with it waits for it
+    if (!m.now.lost) {
+      m.met = { t: film.t, cue: film.cue, goal: to, inRow: true };
+      watchContacts(film, m);
+    }
     film.sound('send', film.t);
     return said;
   },

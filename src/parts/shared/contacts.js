@@ -21,13 +21,15 @@ const OF_ALL_PARTS = new Set(['as', 'state', 'label', 'out']);
 
 /** Looks at a message when its function is done, and again once everything has its place and its time. */
 export function watchContacts(film, m) {
-  if (m.met.cue && !m.fails && !m.load) m.met.cue.whenDone.push(() => findSeat(film, m));
+  if (m.met.cue && !m.fails && !m.load && !m.met.inRow)
+    m.met.cue.whenDone.push(() => findSeat(film, m));
   if (film.watchesContacts) return;
   film.watchesContacts = true;
   film.whenPlaced.push((view) => {
     for (const m of film.nodes)
       if (m.met && !m.fails && !m.handed) {
-        if (m.load) goInAtOnce(film, m);
+        if (m.met.inRow) m.meets = meetingFromRow(film, m);
+        else if (m.load) goInAtOnce(film, m);
         else m.meets = meeting(film, m, view);
       }
   });
@@ -67,9 +69,8 @@ function meeting(film, m, view) {
   setClock(t);
   const done = changesIn(film, m, isAt(goal), t, cue);
   done.forEach(setOutAtOnce);
-  if (done.some(isEnd) && !done.some(isBeginning)) {
-    for (const change of changesIn(film, m, () => true, t, cue)) strike(film, m, change);
-    m.tracks.go.keys.at(-1).ease = easeHit;
+  if (isStruck(done)) {
+    strikeAll(film, m);
     return { how: 'strikes', leaves: done.some(({ kind }) => kind === 'leaves') };
   }
   const target = wordsThatChange(m, t, view) ?? pieceThatChanges(done, goal, t);
@@ -80,6 +81,26 @@ function meeting(film, m, view) {
   const { front, at, edge } = m.metAt;
   // nothing holds it where there is no side: it does not go along with a thing that goes away
   return { how: 'goes in', where: edge ? null : { front, at } };
+}
+
+/** What is written in its row stays there, whatever comes of it. */
+function meetingFromRow(film, m) {
+  const { t, cue, goal } = m.met;
+  setClock(t);
+  const done = changesIn(film, m, isAt(goal), t, cue);
+  done.forEach(setOutAtOnce);
+  if (!isStruck(done)) return { how: 'tells' };
+  strikeAll(film, m);
+  return { how: 'strikes' };
+}
+
+const isStruck = (done) => done.some(isEnd) && !done.some(isBeginning);
+
+/** All that its function does in that moment belongs to the blow. */
+function strikeAll(film, m) {
+  const { t, cue } = m.met;
+  for (const change of changesIn(film, m, () => true, t, cue)) strike(film, m, change);
+  m.tracks.go.keys.at(-1).ease = easeHit;
 }
 
 /** What changes, comes or goes in this moment by this function, among the parts that `isMeant` takes: { node, kind, name, key }. */
