@@ -20,11 +20,14 @@ export function drawDots(pen, x, y, across, alpha = 1) {
   });
 }
 
-/** The band behind a coloured piece, and the card it is while it is carried past others. `frame`: the box it stands in. */
-export function drawBand(pen, s, frame, solid = 0) {
+/**
+ * The band behind a coloured piece, and the card it is while it is carried past others. `frame`:
+ * the box it stands in. `solid`: in the full colour, as a box or a cell, and not pale.
+ */
+export function drawBand(pen, s, frame, solid = false) {
   const fill = tint(s.as, (hue) => {
     if (!hue) return 'surface';
-    return solid ? [`${hue}.soft`, hue, solid] : `${hue}.soft`;
+    return solid ? hue : `${hue}.soft`;
   });
   if (colourShare(s.as) && s.lift < 1 && frame?.t === s.t) {
     const drawFill = () => pen.rect(0, 0, s.w, s.h, { fill });

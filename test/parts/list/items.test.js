@@ -7,6 +7,7 @@ import { FILLER, orderDown } from '../../support/lists.js';
 import {
   bottom,
   clearWordsAt,
+  drawnFor,
   middleX,
   momentsBetween,
   placeAt,
@@ -292,4 +293,24 @@ test('list: lists beside each other begin at one height, also the one that will 
     near(now[1], now[0], 0.5);
     near(now[2], now[0], 0.5);
   }
+});
+
+test('list: a coloured item has the full colour in an upright list as in one across', () => {
+  const fillsOf = (options) => {
+    let items;
+    const film = build(
+      () => {
+        items = list(['a', 'b'], options);
+        items.at(1).as('good');
+        show(items);
+        say`one two three`;
+      },
+      { colours: { good: 'green' } },
+    );
+    return drawnFor(film, items.at(1), film.duration)
+      .map(({ kind, fill }) => `${kind} ${fill}`)
+      .sort();
+  };
+  same(fillsOf({}), fillsOf({ across: true }));
+  ok(fillsOf({}).includes('rect green'), fillsOf({}).join(', '));
 });

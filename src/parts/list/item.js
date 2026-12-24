@@ -38,12 +38,12 @@ export const item = part('item', {
     const glide = glideAt(s);
     const isPale = this.frame?.t === s.t ? this.frame.off : 0;
     pen.group({ x: glide * s.w * s.mid, y: glide * s.h * (1 - s.mid) }, () => {
-      drawBand(pen, s, this.frame, s.mid);
+      drawBand(pen, s, this.frame, true);
       const dots = dotsShare(s.text);
       if (dots) drawDots(pen, s.w / 2, s.h / 2, s.mid, dots);
       const words = wordsBesideDots(s.text);
       const centred = s.w / 2 - pen.measure(words, { size: s.px, weight: 600 }) / 2;
-      const fill = tint(s.as, (hue) => (hue && s.mid ? ['ink', `${hue}.on`, s.mid] : 'ink'));
+      const fill = tint(s.as, (hue) => (hue ? `${hue}.on` : 'ink'));
       const x = mix(INDENT_PX, centred, s.mid);
       pen.group({ alpha: 1 - 0.6 * isPale }, () =>
         drawItemWords(pen, words, x, s.h / 2, { size: s.px, fill }, colourShare(s.as)),
