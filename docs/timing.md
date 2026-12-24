@@ -1,0 +1,90 @@
+# How a film gets its times
+
+A film file holds no times. It says at which word something changes. This page says how onword makes seconds of that, so that you can read what `onword check` prints. The numbers stand in `src/time/`, `src/film/` and `src/check/`.
+
+Four words used here:
+
+- A **line** is one `` say`...` `` or `` ask`...` ``.
+- A **cue** is a function inside a line. It belongs to the word after it. A function at the end of a line belongs to the end of that line.
+- A **step** is what one cue sets going.
+- A **journey** is a change in which something travels or is written: a message on a link, a new picture, a command that is typed.
+
+## Where the words lie
+
+A voice gives the start and the end of every word. As long as a line was not spoken, onword estimates these times from the number of syllables. For the built-in voices the estimate of a line is about 8 % off on average. `check` says on its first line which times it used: `estimated voice`, `real voice`, some of both, or `no speech, estimated times` when nobody shall speak.
+
+The first line starts 0.5 s into the film. Every line starts on a frame, a sixtieth of a second.
+
+## When a change starts
+
+- At a word: 0.15 s before the word, so that it is seen when the word is heard.
+- At the end of a line: when the line ends.
+- Written between two lines: 0.1 s after the first of them, or later, when all that this line set going is over and its last step has stood for 1 s.
+
+Changes in one cue start together. After a journey, the next change in the same cue waits:
+
+- until the journey has arrived, for a change of something that is there;
+- 0.4 s longer, for the next journey;
+- 1 s longer, for a new part or a new picture.
+
+`{ lands: true }` turns this round: what is sent sets out early enough to arrive at its word.
+
+When a new part comes in, the others make room before its word, up to 1 s earlier. A new picture in the first words of a sentence comes in the silence before that sentence, and what the same function changed before `show` changes with it.
+
+A picture has room from its start for what comes into it later. When that would leave it beside the middle for more than about 8 s, it stands in the middle first. Then it makes the room in one slow move of 1 to 1.6 s, in the silence before the sentence that needs it.
+
+## How long a change lasts
+
+| Change | Seconds |
+|---|---|
+| colour, state, text or icon | 0.42 |
+| a part comes in or leaves | 0.5 |
+| a part moves to another place | 0.8, longer for a long way |
+| a curve bends into another one | 1.0 |
+| the camera moves (`zoom`) | 1.2 |
+| a count, a wave over more than eight things, a walk along things | as long as the words up to the next cue, 0.6 to 4 |
+
+A long way takes longer, so that an eye can follow it: at its fastest, a thing goes 800 px in a second, a dot or a mark without words 1,200 px. The picture is 1,920 px wide. When a part would need more than 1.8 s for its way, it goes out where it stands and comes in at its new place. A message on a link always travels.
+
+## The rests
+
+After the last word of a sentence there is at least this much silence:
+
+| Before | Seconds |
+|---|---|
+| the next sentence of the same line | 0.65 |
+| the next line | 0.85 |
+| a line of the other speaker | 1.0 |
+| whatever follows a question | 1.15 |
+
+The narration also waits for the picture:
+
+- A step stands for 1 s before the next one, when something travels in one of the two. `` say.quick`...` `` leaves this second out.
+- The next line waits until what is moving has come to rest and new words on the screen can be read: 0.22 s for a word, 1.7 s at most.
+- `pause()` adds 1 s after the line before it, `pause(2)` adds 2 s.
+- After the last line the picture stands for 2 s.
+
+A sentence is never stretched. Longer rests are made by cutting the voice in its own silence: between two sentences, by up to 6 s, or after a comma or a colon where the voice is silent for 0.3 s or more, by up to 0.6 s.
+
+## Why the body of a film runs more than once
+
+How far a message travels is known only when every part has its place, and the places follow from the whole film. So onword runs the function you give to `film()` two to five times. Each run uses the distances and times that the run before it found, until they no longer change.
+
+For this the function must do the same each time. It must not use `Math.random` or the time of day. `make` builds the film several times, side by side, and stops when two of them differ.
+
+## What refuses a film
+
+These limits are about time. `check` names the line, and a repair, for each.
+
+| Refused | Limit |
+|---|---|
+| nobody speaks, and `pause()` did not ask for it | more than 2 s, or 2.6 s when a new picture comes in that silence or the picture makes room in it |
+| the picture stands still while the narrator speaks | more than 8 s of speech |
+| something with words on it goes too fast | more than 1,500 px a second |
+| something without words goes too fast | more than 4,000 px a second |
+| a change comes after its word, because something else is still on its way | more than 1 s |
+| a long sentence | more than 22 words |
+
+With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So what passes without a voice also passes with it.
+
+Everything else that `check` says about the pace is a remark and does not refuse the film.

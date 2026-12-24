@@ -1,0 +1,120 @@
+# How to write a part
+
+A part is a thing a film can show: `box`, `cells`, `list`. You say what it holds, how large it is and how it looks for given values. onword does everything else: when a change starts and how it moves, where the part stands, how it enters, leaves, travels, is marked, held or made quiet. You never write a time, an easing or a place on the stage.
+
+For a drawing that one film needs, use `custom()` in the film (`onword parts custom`). Write a part when several films need it.
+
+Each family of parts has a file or a folder in `src/parts/` and a line in `src/index.js`. Every part has two texts, which `onword parts <name>` prints: `doc`, its arguments and verbs, and `example`, the body of a film in 5 to 12 lines that runs as it is. If the example uses colours of the film, they stand beside it: `colours: { quick: 'blue' }`. After this page read `src/parts/brace.js`, a part in one file.
+
+Four words used here:
+
+- A **prop** is a value of a part that can change during the film.
+- A **kid** is a part that stands inside another one.
+- A **verb** is a method that an author calls in a film: `.put()`, `.fill()`.
+- The **pen** records what is drawn in one frame.
+
+## A complete one
+
+```js
+import { part, panel, amount } from '../part/index.js';
+
+const letter = part('letter', {
+  args: ['text'], main: 'text', framed: true, ownLabel: true,
+  props: { text: 'text', open: ['amount', 0] },
+  size: (pen, s) => ({ w: pen.measure(s.text, { size: 's' }) + 60, h: 76 }),
+  draw(pen, s) {
+    const mid = panel(pen, s, 0, 0, s.w, s.h, { radius: 'm' });
+    pen.text(s.text, mid.x, mid.y, { size: 's', align: 'center', fill: s.tone.text });
+    if (s.open > 0) pen.line(20, s.h - 18, 20 + (s.w - 40) * s.open, s.h - 18, { stroke: s.tone.text });
+  },
+});
+
+export const inbox = part('inbox', {
+  doc: "inbox([...], { label, as }); .put(x) .take(i) .readAll(each?)",
+  example: "inbox(['invoice', 'reminder'], { label: 'new' })",
+  args: ['letters'], framed: true, look: 'rimmed',
+  make({ letters }) { this.setKids(letters.map((x) => letter(x))); },
+  size: (pen, s) => ({ w: Math.max(220, ...s.kids.map((k) => k.w)) + 48, h: 24 + Math.max(1, s.kids.length) * 100 }),
+  arrange: (pen, s) => s.kids.map((k, i) => ({ x: 24, y: 24 + i * 100, w: s.w - 48 })),
+  draw(pen, s) { pen.rect(0, 0, s.w, s.h, { fill: 'sunk', stroke: s.tone.rim, width: 'thin', radius: 'l' }); },
+  verbs: {
+    put(x, options) { return this.kid(typeof x === 'string' ? letter(x) : x, options); },
+    take(i = 1) { return this.unkid(this.at(i)); },
+    readAll(each) { return this.visit(this.kids, (x, n) => { x.set({ open: 1 }); each?.(n); }); },
+  },
+});
+```
+
+With this alone all of these work: `b.put(a.take(2))` travels from one inbox to the other, `box.at('invoice').as('paid')`, `box.mark(2)`, `link(box.at(1), server)`, `focus(box.at(1))`, `box.put('x', { from: server, copy: true })`, `box.hold(key)`, `box.reset()`.
+
+## Props: the kind decides how a change moves
+
+`props: { name: 'kind' }` or `{ name: ['kind', first value] }`. Every part also has `as`, `state`, `label`, `size`.
+
+| Kind | For | A change |
+|---|---|---|
+| `amount` | 0 to 1: lit, open, struck out | 0.42 s |
+| `number`, `numbers` | a place, a size, a window `[a, b]` | slides, 0.8 s |
+| `count` | a quantity the viewer reads | fills the words about it, 0.6 to 4 s |
+| `text`, `icon` | words, an icon's name | the old goes, then the new comes, 0.42 s |
+| `colour` | a second colour beside `as` | 0.42 s |
+| `shape` | a function of x (a curve) | one bends into the other, 1 s |
+| `fixed` | what never changes, or jumps | at once |
+
+An author may give a function or a `value()` for any prop but `fixed` and `shape`; you read a plain value either way.
+
+## What you write
+
+Every function gets `(pen, s)`; `this` is the part. Coordinates are px of the part's own box, from its top left corner; text at size `s` is 40 px.
+
+- `args`: names of the arguments in order, `'...rest'` for all of them; an options object may follow. Or a function that returns the props.
+- `main`: the prop that `.to(x)` changes and `.at('text')` matches.
+- `make(args)`: runs once; `this.setKids([...])`. What it sets is the starting state.
+- `size(pen, s)`: `{ w, h }` for these values. onword asks for every state the part reaches in a picture and keeps room for the largest, so `s.w`, `s.h` in `draw` can be larger than what you ask for now: say where the content stands in it. What can take more or less room adds `min: [w, h]`, `max: [w, h]`, and `ratio: true` if its shape must stay. Text parts do not grow. Words or digits that follow a value keep their place: `settleWidths` and `widthNow` in `src/parts/shared/steady-width.js`; all digits in a `text` prop that is a function get the same room by themselves. A piece without `size` takes what its part's `arrange` gives it, and keeps that size when it is shown elsewhere.
+- `arrange(pen, s)`: a place for each of `s.kids` (each has `w`, `h`, `node`), in the same order: `{ x, y, w, h, k }`; `k` is a scale, and what you leave out keeps the kid's size. Asked again whenever kids or props change; the kids slide there.
+- `draw(pen, s)`: draws this one frame from `s`. It must depend on nothing else: no counters, no `Math.random`, no measuring of the page. Kids draw themselves, on top.
+- `find(key)`: the piece (or a list of pieces, which then act as one) for `.at(key)`, or nothing; `keys()`: what to offer when the key is wrong. Without them: position from 1, or the text of `main`. `.at(-1)`, `.at('last')` and ranges with them are worked out for you when `find` takes positions from 1; it is asked with the key as written first, so a pair `[row, column]` is yours to read.
+- `options: { put: ['as', 'from', 'copy'] }`: the options each verb takes, by name. Any other is reported with the nearest right name and does not reach the verb. Where the arguments before them may be objects themselves (`bars.push({ name: 2 })`), `objects: { push: 1 }` says how many there are. A verb that takes none has no line here; `inner: ['plan']` names verbs that only onword itself calls.
+- `sizes: false, sizesWhy: 'it takes the room of its frame'`: this part has no size, and `size` given to it is an error. Without that it must obey `s`, `m`, `l` and `xl`.
+- `reads()`: how many words must be read when it enters or its `main` changes; the next line waits for them.
+- `get: { slope(s, up) }`: a number others may read, `line.slope`, also at every frame.
+- Flags: `framed` (has a border: signs sit on its corner), `empty()` (true while nothing of it is seen: lines go through it, nobody looks for its name), `ownLabel` (you draw `label`; otherwise it stands above the part), `look: 'rimmed'` (it holds others: pale inside, coloured border), `enter: 'draw'` (no fade; you draw the first `s.enter` of the strokes with `upTo`; on the way out `s.enter` stays and the part is faded for you), `enters: 'long'` (it comes while the words about it are said; seconds or a function also do), `ownMark` (you draw the mark yourself from `s.marked`, 0 to 1: a curve is hugged, not boxed), `under: true` (drawn below the other kids, also while it travels), `last(pen)` on a piece of a piece, with `wordsLast: true` on the part (0 to 1: how much of it is drawn over all that the part holds; the names in `shapes`), `scope: 'terminal'` (colours of the dark window for it, its pieces and the ring round them), `small: true` (its kids, like any held thing, take the size and form of their own `compact(pen, s)` if they have one).
+- `body(pen, s)`: `[x, y, w, h]`, what is there now of the room it keeps (a list with room for six and two items in it): links, the label and what it holds keep to that. `ring: [dx, dy]`, or a getter `ring()` in `get`: how far outside its box a mark goes round it (a third of their size from the ends of letters: `clear(px)`, `roundThing(this)` in `src/parts/shared/rings.js`); less than nothing where neighbours touch; `[dx, above, below]` where these differ. A getter `ground` on a piece gives the ring the colour of the words on a filled face; without it the ring is ink with a thin rim of the ground. `named: { s: 48, m: 76 }`: px of a kid at each named size; `check` says when one could not be kept.
+- `entered(t)`: runs when it has been put into a picture, for pieces that come out of something already there.
+- `settle(film, setClock)`: runs once after the layout, for what must be chosen for the whole film, such as the side of a label; `film.place(x)` and `film.presence(x)` answer for the moment you set.
+- `dim(s)`: 0 to 1, how quiet it is by itself; a focus or a mark on it lifts that.
+
+### Kids that say themselves where they are
+
+A dot on a curve, a note on a timeline: give the kid `rect(pen, s, up)` returning `{ x, y, w, h }` in the parent's px. It is read at every frame, so it can follow a function. `up` is the parent's `s`; what the parent works out once a frame goes in its `live(pen, s) { s.toX = ... }`. `clip(pen, s)` on the parent returns the window its kids are cut to (`free: true` on a kid lets it out). `this.kid(dot, { hidden: true })` makes it without showing it: the author's `add(dot)` or `show(axes, dot)` does. `zoom(x, times)` on the parent takes over `zoom()` for what is inside it; it is called without `x` to go back.
+
+## In `s`
+
+Your props (of a piece whose own colour may be missing: `inherit(s.as, up.as)` from `src/parts/shared/tint.js`, or it goes through ink while it changes), plus `w h` (the box), `t` (seconds, for a turning sign only), `px` (its text size), `enter`, `ghost off out` (0 to 1; `out`: the author said `.out()`; the part is made pale and loses its fill for you), `hue` (or null), `ink` (words in its colour), `tone`: `fill rim edge text second line`, already mixed while the colour changes. `s.of(kid)` is where a kid is now: `{ x, y, w, h, a }` (`a`: how much of it is there), for edges and brackets. A `text` prop that is changing is not a string: hand it to `pen.text`, `pen.block`, `pen.icon`, `pen.measure`, or ask `amount(s.sub)` (0 to 1: is there anything).
+
+Colours are theme names, never hex. A hue only ever comes from `s.tone` or `s.ink`.
+
+## The pen
+
+The methods are those of the class `Pen` in `src/draw/pen.js`; `onword parts custom` lists the most used. In a part there are three more: `pen.block(text, x, y, { width, size, upTo })` for text of several lines, `pen.blockSize(text, style)`, `pen.lines(text, style)`. Ready pieces from `src/part/index.js`: `panel(pen, s, x, y, w, h)` (the face of a box in its colour and state; returns its middle), `slot` (an empty place), `ring`, `badge`, `dot`.
+
+## In a verb
+
+Return what was made or taken, otherwise `this`.
+
+- `this.set({ open: 1 })`, `this.change('open', 1, { d, ease, t })` when the kind's own motion is wrong.
+- `this.kid(x, { from, copy })`, `this.unkid(x)`, `this.setKids([...], { from: (kid) => source })`: one new list; who came, left and moved is found by comparing. Reuse the kids that stay: that is what makes them glide.
+- `this.wave(things, (x, i) => ..., { order: 'scatter' })`: one after the other; more than eight fill the words about them.
+- `this.visit(things, (x, n) => ...)`: the mark walks along them until the next cue.
+- `this.journey(seconds | 'long', (t, d) => ...)`: something travels or is written; what the author writes next waits for its end. The seconds are the least: a long way gets more where the fourth argument, `(t, d) => px a second`, says how fast it goes. Inside, `this.change(prop, v, { t, d })`. A third argument says what travels, as the author would (`'the mark'`), for the report when the next word comes too soon.
+- `rig.film.delivered(this, 'words')`: the message with these words that has just come over a link to this part, or nothing. `this.kid(item, { from: message })` lets it go on into its place. A kid with `card: true` whose `main` prop takes these words gets this without a call.
+- `this.now`: the props as they are at this word. `this.kids`, `x.text`.
+- Kids in an order (items, rows, bars): take `...ordered` from `src/parts/shared/ordered-verbs.js` into the verbs. It has push, pop, shift, insert, swap, sort, to and walk, with one choreography: who leaves goes first, who passes others is lifted over them, a sort fills place after place.
+- `problem('what is wrong', 'the repair')`: goes into the report with the line of the film file. Never throw.
+
+## Prove it
+
+1. Add `test/parts/<family>.test.js`. The helpers in `test/support/` build a film in node and read places, props and texts at any second. Go through a film with every verb frame by frame: no frame is empty, nothing jumps or appears at once, and a second gives the same picture whichever second was asked for before it.
+2. Add a film with every verb of the part to `examples/parts/`. The tests find it there by themselves: `check` may refuse nothing in it, and everything in it must have a place.
+3. Run `npm test`.
+4. Look at frames in full size, also in the middle of a change: `onword look film.js 3.2 3.4 3.6`, or `--from 3 --to 4` for 12 frames of a stretch. Look with `--night` too.
