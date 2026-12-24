@@ -25,14 +25,14 @@ export const isInside = (node, other) => nearest(node, (n) => n === other) !== n
 
 export const isCarried = (node) => nearest(node, (n) => n.def.carrier) !== null;
 
-/** The part on the stage to which a piece belongs at t. */
+/**
+ * The part on the stage to which a piece belongs at t: the outermost that is no layout. What stands
+ * in a column that a machine holds belongs to the machine.
+ */
 export function partOnStage(node, t) {
   let part = node;
-  let up = parentAt(node, t);
-  while (up && !up.def.layout && !up.def.overlay) {
-    part = up;
-    up = parentAt(up, t);
-  }
+  for (let up = parentAt(node, t); up && !up.def.overlay; up = parentAt(up, t))
+    if (!up.def.layout) part = up;
   return part;
 }
 

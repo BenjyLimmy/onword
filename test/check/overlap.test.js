@@ -1,6 +1,20 @@
 // What check says about things that lie on each other or pass over each other.
 import { test } from 'node:test';
-import { box, cells, col, custom, link, list, over, row, ruler, say, show, text } from 'onword';
+import {
+  axes,
+  box,
+  cells,
+  col,
+  custom,
+  link,
+  list,
+  over,
+  row,
+  ruler,
+  say,
+  show,
+  text,
+} from 'onword';
 import { touches } from '../../src/check/touch.js';
 import { createPen } from '../../src/draw/index.js';
 import { same } from '../support/assert.js';
@@ -186,4 +200,14 @@ test('layout: two texts that lie on each other in an over() are reported', () =>
   });
 
   expectText(problemsOf(film)[0], /"zone" and "on top" lie on each other/);
+});
+
+test('what a part holds or carries lies on it on purpose, in a column too', () => {
+  const pair = () => col(box('one'), box('two'));
+  for (const put of [(place) => place.put(pair()), (place) => place.hold(pair())])
+    expectNoProblem(() => {
+      const plot = axes({ x: [0, 4], y: [0, 4] });
+      show(plot);
+      say`Now ${() => put(plot.at(2, 2))}the two stand in the middle of the plot.`;
+    });
 });
