@@ -9,9 +9,11 @@ const KEPT = 0.75; // a size counts as kept when so much of it is left
 
 /** Notes the words of a node that are below the smallest size, for the whole part on the stage: part -> { sizes: word -> px, t, scale }. */
 export function noteSmallWords(film, small, { node, items }, t, scale) {
-  for (const { kind, text, size } of items) {
+  for (const item of items) {
+    const { kind, text, size } = item;
     if (kind !== 'text' || size >= SMALLEST_PX - 0.5) continue;
     if (isGoingIn(film, node, t) || isGrowing(node, t)) continue;
+    if (node.def.name === 'custom' && !standStill(film, node, t, [item])) continue;
     const part = partOnStage(node, t);
     if (!small.has(part)) small.set(part, { sizes: new Map(), t, scale });
     small.get(part).sizes.set(text, size);

@@ -23,6 +23,11 @@ function seenAt(film, t) {
 
 const isLoose = (node) => node.def.overlay || node.def.carrier;
 
+const LEFT = 0.4; // of its way: until then a message lies on what it comes from
+
+const isJustLeaving = (node, t) =>
+  !!node.tracks.go?.keys.some((key) => key.d && t > key.t && t < key.t + LEFT * key.d);
+
 /** The box of every part on the stage: [part, box][]. */
 function boxesOf(resting, t) {
   const parts = new Map();
@@ -69,7 +74,7 @@ export function checkMoment(film, t, small) {
 
   const parts = boxesOf(resting, t);
   const looseWords = resting
-    .filter(({ node }) => isLoose(node))
+    .filter(({ node }) => isLoose(node) && !isJustLeaving(node, t))
     .flatMap(({ node, items }) =>
       items.filter((item) => item.kind === 'text').map((item) => ({ ...item, node })),
     );
