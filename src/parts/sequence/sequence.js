@@ -12,7 +12,7 @@ import { sequenceVerbs } from './sequence-verbs.js';
 export const sequence = part('sequence', {
   doc:
     'sequence([a, b, c]): parts already in the picture become the heads of the lanes (a word makes a new box). show(it) and they rise; show the old picture again and they go back. ' +
-    ".message(from, to, x, { as, locked, lost }): x is a word or a part; the arrow runs, and what is written after it waits until it has arrived. .reply(x) answers the newest message that has no answer yet (dashed). .note(a, 'remark') on a's lane. " +
+    ".message(from, to, x, { as, locked, lost }): x is a word or a part; the arrow runs, and what is written after it waits until it has arrived. What ends its receiver in the same function strikes it. .reply(x) answers the newest message that has no answer yet (dashed). .note(a, 'remark') on a's lane. " +
     'Messages stay in their place; the newest is bright. All of them return the message, for focus, mark and { from: it }. Ten messages fit; a second sequence over the same parts keeps the lanes and starts with no messages',
   example: `const browser = box('browser', { icon: 'browser' }), proxy = box('proxy'), server = box('server', { icon: 'server' });
 const map = row(browser), talk = sequence([browser, proxy, server]);

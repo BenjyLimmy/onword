@@ -124,7 +124,7 @@ say`Ask a hundred, ${() => n.to(100)}and it is quick once in three.`;
 
 ### link
 
-`link(a, b, ...more, { label, dashed, as, from: 'top', to: 'left' })`: a line from a to b, on to each of the others; an end may be a piece, `list.at(2)`. from, to: the sides at which it leaves and ends, where the rig chooses another; what travels then stops beside a small piece and does not cover it. `.send(x, { as, locked, stay, refused, lost })` and `.reply(x)`: a word or any part travels along it; for a reply the arrowhead is at the other end. What the same function then does to the receiver says how it arrives: what it writes or adds there comes out of the message; if the receiver goes out, fails or leaves, the message strikes it; else it goes in. `.reply(link.send(x))` sends it back. A link that was not shown comes for it and goes when the line of the narration ends, unless `stay: true`. In one function they leave together over different links; over the same link, or on from where the last one arrived, one after the other. `refused: true`: the receiver says no; it hits a shut door and falls off. `lost: true`: it falls off half way, and nobody knows. What the function does next begins then, and the receiver does not take the words in. Nobody answers: the sender `.set({ state: 'busy' })`; the receiver is gone: `.out()`, then `lost: true`. `.cut()` breaks the line, what is sent then gets lost; `.mend()`. `.flow(2)`: small marks from now on, two a second, while other things happen; `.flow(0)` ends it. `.flow(2, { as, served: 1 })`: the receiver takes one a second, the others wait before it, in a line on a broad road that grows and shrinks by itself; `link.waiting` is how many. `size: 's'`, `'m'`, `'l'`. At a cut line or a part that is out they get lost
+`link(a, b, ...more, { label, dashed, as, from: 'top', to: 'left' })`: a line from a to b, on to each of the others; an end may be a piece, `list.at(2)`. from, to: the sides at which it leaves and ends, where the rig chooses another; what travels then stops beside a small piece and does not cover it. `.send(x, { as, locked, stay, refused, lost })` and `.reply(x)`: a word or any part travels along it; for a reply the arrowhead is at the other end. What the same function then does to the receiver says how it arrives: what it writes or adds there comes out of the message; if the receiver goes out, fails or leaves, the message strikes it, and what then brings it back is seen a moment later; else it goes in. `.reply(link.send(x))` sends it back. A link that was not shown comes for it and goes when the line of the narration ends, unless `stay: true`. In one function they leave together over different links; over the same link, or on from where the last one arrived, one after the other. `refused: true`: the receiver says no; it hits a shut door and falls off. `lost: true`: it falls off half way, and nobody knows. What the function does next begins then, and the receiver does not take the words in. Nobody answers: the sender `.set({ state: 'busy' })`; the receiver is gone: `.out()`, then `lost: true`. `.cut()` breaks the line, what is sent then gets lost; `.mend()`. `.flow(2)`: small marks from now on, two a second, while other things happen; `.flow(0)` ends it. `.flow(2, { as, served: 1 })`: the receiver takes one a second, the others wait before it, in a line on a broad road that grows and shrinks by itself. `link.waiting`, `link.served` and `link.lost` are how many. `size: 's'`, `'m'`, `'l'`. When the receiver is ended (`.out()`, `'ghost'`, `'no'`, taken out), what is on its way to it gets lost in that moment, and no more set out until it is back; with `refused: true` they go on, and are refused there. At a cut line they get lost
 
 ```js
 const shop = box('shop'),
@@ -428,7 +428,7 @@ say`The page above ${() => root.insert(2, 'ivy')}gets a signpost for the new one
 
 ### sequence
 
-`sequence([a, b, c])`: parts already in the picture become the heads of the lanes (a word makes a new box). `show(it)` and they rise; show the old picture again and they go back. `.message(from, to, x, { as, locked, lost })`: x is a word or a part; the arrow runs, and what is written after it waits until it has arrived. `.reply(x)` answers the newest message that has no answer yet (dashed). `.note(a, 'remark')` on a's lane. Messages stay in their place; the newest is bright. All of them return the message, for focus, mark and `{ from: it }`. Ten messages fit; a second sequence over the same parts keeps the lanes and starts with no messages
+`sequence([a, b, c])`: parts already in the picture become the heads of the lanes (a word makes a new box). `show(it)` and they rise; show the old picture again and they go back. `.message(from, to, x, { as, locked, lost })`: x is a word or a part; the arrow runs, and what is written after it waits until it has arrived. What ends its receiver in the same function strikes it. `.reply(x)` answers the newest message that has no answer yet (dashed). `.note(a, 'remark')` on a's lane. Messages stay in their place; the newest is bright. All of them return the message, for focus, mark and `{ from: it }`. Ten messages fit; a second sequence over the same parts keeps the lanes and starts with no messages
 
 ```js
 const browser = box('browser', { icon: 'browser' }),
@@ -739,11 +739,13 @@ say`And one ${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.`;
 
 ### custom
 
-`custom({ w, h, name, state, places, draw(pen, s, { ease, mix }) })`: a drawing of the film's own. name: what messages and the storyboard call it.
+`custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) })`: a drawing of the film's own. name: what messages and the storyboard call it.
 
 w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(road, web)` puts web on the road. What is drawn may run off the screen, its words may not.
 
 state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is, `.to({ angle: 2 }, { d: 3 })` in 3 s; a `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
+
+`ends: { on: 0 }`: with this value of a state it is over, as with `.out()`: what the same function sent strikes it, and traffic to it stops.
 
 s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h }` of a real part of the picture in px of the drawing, also while it moves. `pen.part(web)` draws that part in the drawing.
 

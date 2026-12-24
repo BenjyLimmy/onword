@@ -30,6 +30,7 @@ Write the answer and the movement as comments above the film. Everything round t
 | what a change is good for | the same scene runs again and ends differently; or both at once | `again`, `side-by-side` |
 | what happens on the way | the thing itself goes through all stations, or into a box that opens | `one-trip`, `inside` |
 | what is sent and then stays | the message arrives and becomes the content of its place | `arrives` |
+| what is stopped and begins anew | a blow stops it and what is on its way to it, others are turned away, a fresh one comes into its outline | `restart` |
 | who gets what, and who does not | what is asked for goes there, and comes back or is refused | `refused`, `wanted` |
 | what is the same, and what is not | one is laid on the other, and only what differs is seen; or a copy comes out of the original | `laid-on`, `copy` |
 | what waits, and who decides the end | a clock runs over several bars | `over-time` |
@@ -107,7 +108,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **One question, one answer.** The case comes before its name and its rule. Two ideas are two films.
 - **One step a sentence: cause, effect, rest.** A step is what one function sets going. onword rests for a second after it, so that it is seen. Two verbs that both move something are two sentences.
 - **Each thing comes with the sentence that needs it.** A viewer reads all that stands there and misses what is said meanwhile. Open with what the first sentence is about, and give it that sentence alone: then it stands large in the middle. `add` the next one at the word that says what it is.
-- **Send the thing itself**, the map, the ticket, the 4, rather than a word for what is done. It arrives and becomes the content of its place: `link.reply('map'); list.push('map');` in one function. What it causes begins there. What ends the receiver strikes it: `link.send('stop'); web.set({ state: 'ghost' });`. Of several, write every send first, then every push.
+- **Send the thing itself**, the map, the ticket, the 4, rather than a word for what is done. It arrives and becomes the content of its place: `link.reply('map'); list.push('map');` in one function. What it causes begins there. What ends the receiver strikes it: `link.send('stop', { as: 'failed' }); web.set({ state: 'ghost' });`. What is still on its way to it gets lost then, and `web.reset()` brings a fresh one into the outline, also in the same function. A drawing says when it is over: `custom({ state: { on: 1 }, ends: { on: 0 }, ... })`. Of several, write every send first, then every push.
 - **The picture says what is true.** What is gone, full or refused looks so and stays so, until the word that ends it. `focus` and `mark` only point: give the sentence an event as well.
 - **An answer with parts is named before it plays.** Write its parts on the stage, a few words each, keep them there, and colour each at the word where it happens. When each part stops another failure, name one, run the scene, show what still fails, then name the next: `again`.
 - **One new name a sentence**, in the voice's words, on the thing it belongs to. Eight named things in a picture are plenty; equal things without names (requests, cars) count as one.
@@ -173,7 +174,7 @@ Every part has these; `docs/reference.md` shows each part with its picture.
 | Part | Take it for |
 |---|---|
 | `box`, `icon`, `text`, `number` | a thing with a name, a sign (`onword parts icon`), words, an amount that counts |
-| `link` | who sends what to whom: `.send(x)`, `.reply(x)`, with `{ refused: true }` or `{ lost: true }`; `.cut()`, `.mend()`; `.flow(2)` is traffic, `.flow(2, { served: 1 })` lets a line grow before the receiver |
+| `link` | who sends what to whom: `.send(x)`, `.reply(x)`, with `{ refused: true }` or `{ lost: true }`; `.cut()`, `.mend()`; `.flow(2)` is traffic, `.flow(2, { served: 1 })` lets a line grow before the receiver, `.flow(2, { refused: true })` is turned away at one that is ended |
 | `cells` | many equal things that count as one, filled or empty |
 | `list` | a list; a queue with `across: true`, where `capacity` draws the free places and `columns` keeps them in one row; a stack with `up: true` |
 | `table`, `code`, `terminal` | rows and columns, source, commands and their output |

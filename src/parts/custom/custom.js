@@ -162,7 +162,7 @@ function knownEnds(ends, states) {
 const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
 w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. What is drawn may run off the screen, its words may not.
 state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is, .to({ angle: 2 }, { d: 3 }) in 3 s; a value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
-ends: { on: 0 }: with this value of a state it is over, as a part is with .out(). A message sent in the same function strikes it, .to({ on: 0 }) then happens in that moment, and traffic to it stops until it has another value.
+ends: { on: 0 }: there it is over, as with .out(): what was just sent strikes it, traffic to it stops.
 s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.
 What draws nothing keeps a place free: lines go through it.
 places: { radius: (s) => [x, y, w, h], tip: [x, y] }: pic.at('radius') can be marked, braced, linked. pic.at('tip').put(web) stands a real part there; it goes where the place goes, in its usual size, or as small as [x, y, w, h].
