@@ -156,7 +156,7 @@ say`And if the question ${() => {
 
 ### brace
 
-`brace(x, 'three copies', { side: 'bottom'|'top'|'left'|'right', size, as })`: a name for a part, for pieces of one, `brace(list.at([2, 4]), 'words')`, or for several parts side by side, `brace(a, b, 'words')`.
+`brace(x, 'three copies', { side: 'bottom'|'top'|'left'|'right', size, as })`: a name for a part, for pieces of one, `brace(list.at([2, 4]), 'words')`, or for several parts side by side, `brace(a, b, 'words')`. The words may be a function: `brace(x, () => k.now + ' left')`.
 
 Show it with `show()` or `add()`. It keeps to them while they move and grow. `.to('other words')`, `.over(list.at([4, 6]))` slides to other pieces.
 

@@ -16,12 +16,14 @@ import {
   shapes,
   show,
   text,
+  value,
 } from 'onword';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { facesAt } from '../support/faces.js';
 import {
   bottom,
+  clearWordsAt,
   momentsBetween,
   placeAt,
   right,
@@ -392,4 +394,20 @@ test('brace: a remark of a sequence can have one', () => {
   const place = placeAt(film, remark, film.duration);
   near(from, place.x, 1);
   near(to, right(place), 1);
+});
+
+test('brace: its words may follow a value, as a function, as the value itself, and by .to()', () => {
+  const film = build(() => {
+    const left = value(3);
+    const heap = cells(9).fill(left);
+    const said = brace(heap, () => `${Math.round(left.now)} left`);
+    show(heap, said, brace(heap, left, { side: 'top' }), brace(heap, 9, { side: 'left' }));
+    say`One ${() => left.to(7)}two three four five six.`;
+    say`One ${() => said.to(() => `${9 - Math.round(left.now)} gone`)}two three four.`;
+  });
+
+  same(problemsOf(film), []);
+  same(clearWordsAt(film, 0.1), ['3 left', '3', '9']);
+  same(clearWordsAt(film, film.lines[1].start), ['7 left', '7', '9']);
+  same(clearWordsAt(film, film.duration), ['2 gone', '7', '9']);
 });

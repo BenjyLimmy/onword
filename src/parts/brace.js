@@ -1,6 +1,6 @@
 // The part `brace`: one name for a thing, for some
 // of its pieces, or for several things side by side.
-import { clamp, mix, Node, part, problem, rig } from '../part/index.js';
+import { clamp, isLive, mix, Node, part, problem, rig } from '../part/index.js';
 import { nothing, quote } from '../problems.js';
 
 const DEPTH_PX = 26;
@@ -31,7 +31,13 @@ function fontOf(text) {
   return isNumber ? 'math' : 'math.italic';
 }
 
-const wordStyle = (s) => ({ size: s.px, weight: 700, font: fontOf });
+/** In words that follow a value every digit has the same room, so that they do not shake. */
+const wordStyle = (node, s) => ({
+  size: s.px,
+  weight: 700,
+  font: fontOf,
+  digits: isLive(node.tracks.text.target()) ? 'even' : undefined,
+});
 const wordsHeight = (s) => s.px * 1.2;
 
 /**
@@ -128,7 +134,7 @@ const makeBrace = part('brace', {
     this.side = this.tracks.side.target();
   },
   size(pen, s) {
-    const w = pen.measure(s.text, wordStyle(s));
+    const w = pen.measure(s.text, wordStyle(this, s));
     return isLevel(s.side)
       ? { w: Math.max(w, 80), h: DEPTH_PX + 12 + wordsHeight(s) }
       : { w: DEPTH_PX + 26 + w, h: Math.max(80, wordsHeight(s)) };
@@ -141,7 +147,7 @@ const makeBrace = part('brace', {
     const here = reachOf(this, up, i, pen, s);
     const next = p ? reachOf(this, up, i + 1, pen, s) : here;
     const [a, b, edge] = here.map((v, k) => mix(v, next[k], p));
-    const w = pen.measure(s.text, wordStyle(s));
+    const w = pen.measure(s.text, wordStyle(this, s));
     const middle = (a + b) / 2;
     const half = isLevel(side) ? w / 2 : wordsHeight(s) / 2;
     const from = Math.min(a, middle - half);
@@ -167,7 +173,7 @@ const makeBrace = part('brace', {
     const align = { left: 'right', right: 'left' }[side] ?? 'center';
     const fill = s.hue ? s.ink : 'ink';
     pen.group({ alpha: clamp(s.enter * 2 - 1) }, () =>
-      pen.text(s.text, x, y, { ...wordStyle(s), align, fill }),
+      pen.text(s.text, x, y, { ...wordStyle(this, s), align, fill }),
     );
   },
   reads() {
@@ -209,13 +215,16 @@ const makeBrace = part('brace', {
   },
 });
 
+/** What a brace says: a text, a number, a value, or a function of what is true now. */
+const isWords = (x) => ['string', 'number'].includes(typeof x) || isLive(x) || !!x?.isValue;
+
 const isOptions = (x) => x && Object.getPrototypeOf(x) === Object.prototype;
 
 /** brace(x, 'three copies') */
 export const brace = Object.assign(
   (...given) => {
     const options = isOptions(given.at(-1)) ? given.pop() : {};
-    const words = typeof given.at(-1) === 'string' ? given.pop() : '';
+    const words = isWords(given.at(-1)) ? given.pop() : '';
     if (given.some((x) => x?.isNothing)) return nothing;
     if (!given.length || !given.every((x) => x instanceof Node)) {
       problem(
@@ -240,7 +249,7 @@ export const brace = Object.assign(
   },
   {
     def: Object.assign(makeBrace.def, {
-      doc: `brace(x, 'three copies', { side: 'bottom'|'top'|'left'|'right', size, as }): a name for a part, for pieces of one, brace(list.at([2, 4]), 'words'), or for several parts side by side, brace(a, b, 'words').
+      doc: `brace(x, 'three copies', { side: 'bottom'|'top'|'left'|'right', size, as }): a name for a part, for pieces of one, brace(list.at([2, 4]), 'words'), or for several parts side by side, brace(a, b, 'words'). The words may be a function: brace(x, () => k.now + ' left').
 Show it with show() or add(). It keeps to them while they move and grow. .to('other words'), .over(list.at([4, 6])) slides to other pieces.`,
       example: `const word = list([...'unbreakable'], { across: true });
 show(word);
@@ -271,7 +280,7 @@ function reachOf(brace, up, i, pen, s) {
     return [a, b, edgeOf(up.of(whole), side) - (isUnderLabel ? 56 : 0)];
   }
   const middle = (a + b) / 2;
-  const half = isLevel(side) ? pen.measure(s.text, wordStyle(s)) / 2 : wordsHeight(s) / 2;
+  const half = isLevel(side) ? pen.measure(s.text, wordStyle(brace, s)) / 2 : wordsHeight(s) / 2;
   const from = Math.min(a, middle - half);
   const to = Math.max(b, middle + half);
   const beside = whole.kids
