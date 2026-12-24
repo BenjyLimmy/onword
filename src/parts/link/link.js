@@ -6,11 +6,13 @@ import { clock } from '../../time/index.js';
 import { drawBreak, drawWay, drawWords } from '../shared/way-drawing.js';
 import { largestLoad, neededRoom, travelSizes, wishedRoom } from './cargo.js';
 import { SIDES } from './ends.js';
+import { lostBy, servedBy, waitingAt } from './fates.js';
 import { followPlan } from './follow-plan.js';
 import { settleLinks } from './plan.js';
 import { SEND_OPTIONS, sendVerbs } from './send-verbs.js';
-import { roadOf, sizeOfMarks, waitingAt } from './traffic.js';
+import { sizeOfMarks } from './traffic.js';
 import { drawRoad, drawTraffic, isRoad } from './traffic-drawing.js';
+import { roadOf } from './traffic-road.js';
 
 /** What is asked of a link after swap() goes to the new one. */
 const PASSED_ON = ['send', 'reply', 'flow', 'cut', 'mend', 'swap', 'set', 'as', 'mark'];
@@ -26,6 +28,19 @@ function drawLine(pen, s) {
       turn: s.turn,
     });
   });
+}
+
+/** Of the marks of its traffic, as they are at this frame or at this word. */
+function countNow(link, count) {
+  const { film } = rig;
+  if (clock.t === Infinity) return count(link, film?.t ?? 0);
+  if (!link.plan?.length || !film?.local) return count(link, clock.t);
+  const s = Object.assign(link.read(), {
+    of: (node) => film.local(node, link),
+    outline: (node) => film.outline(node, link),
+  });
+  followPlan(link, s);
+  return count(link, clock.t, roadOf(s, sizeOfMarks(link.traffic)));
 }
 
 const makeLink = part('link', {
@@ -91,15 +106,15 @@ say\`And if the question \${() => { asks.send('19.90', { as: 'failed', lost: tru
   get: {
     /** How many wait at its end now. */
     waiting() {
-      const { film } = rig;
-      if (clock.t === Infinity) return waitingAt(this, film?.t ?? 0);
-      if (!this.plan?.length || !film?.local) return waitingAt(this, clock.t);
-      const s = Object.assign(this.read(), {
-        of: (node) => film.local(node, this),
-        outline: (node) => film.outline(node, this),
-      });
-      followPlan(this, s);
-      return waitingAt(this, clock.t, roadOf(s, sizeOfMarks(this.traffic)));
+      return countNow(this, waitingAt);
+    },
+    /** How many were taken in there up to now. */
+    served() {
+      return countNow(this, servedBy);
+    },
+    /** How many got lost on it or were refused up to now. */
+    lost() {
+      return countNow(this, lostBy);
     },
   },
   sizes: false,
@@ -118,6 +133,7 @@ say\`And if the question \${() => { asks.send('19.90', { as: 'failed', lost: tru
     /** The same line to another part: from here on it goes to `fresh` in place of `old`. Returns the new line, and what is asked of the old one from now on is asked of that. */
     swap(old, fresh) {
       const { film } = rig;
+      if (this.ends.includes(fresh) && !this.ends.includes(old)) return this; // it goes there already
       if (!this.ends.includes(old) || !(fresh instanceof Node)) {
         problem(
           `${this.title} cannot swap ${old?.title ?? quote(old)} for ${fresh?.title ?? quote(fresh)}`,

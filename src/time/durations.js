@@ -75,4 +75,5 @@ export const LAST = {
   stagger: 0.08,
   staggerAll: 0.8,
   hold: 2,
+  over: 0.95, // what is ended is seen to be, before something is there anew by the same function
 };

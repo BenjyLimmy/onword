@@ -1,9 +1,17 @@
 // Traffic along a link while other things happen: link.flow(rate, { served }).
 import { test } from 'node:test';
-import { all, box, link, number, row, say, show } from 'onword';
+import { all, box, link, number, remove, row, say, show } from 'onword';
 import { near, ok, same } from '../../support/assert.js';
 import { build, everyProblem, problemsOf, refusalsOf } from '../../support/build.js';
-import { cueAt, drawnFor, journeyOf, placeAt, right, wordsAt } from '../../support/probe.js';
+import {
+  cueAt,
+  drawnFor,
+  journeyOf,
+  placeAt,
+  propAt,
+  right,
+  wordsAt,
+} from '../../support/probe.js';
 
 const LINE = 'three four five six seven eight nine ten eleven twelve thirteen.'; // 4.4 s
 
@@ -79,21 +87,151 @@ test('traffic: nobody waits where all are taken, and .flow(0) lets those on thei
   same(atTheEnd, 0);
 });
 
-test('traffic: at a part that is gone all that wait get lost, and so are those that come', () => {
+/** The colours of the marks on the link at t. */
+const huesAt = (made, t) => [...new Set(marksAt(made, t).map(({ fill }) => fill))];
+const middlesAt = (made, t) => marksAt(made, t).map(({ x0, x1 }) => Math.round((x0 + x1) / 2));
+
+/** `ends` ends the part b at a word; `after` runs in the same function. */
+function ended(ends, after = () => {}) {
   const made = traffic(({ asks, b }) => {
-    asks.flow(4, { served: 1 });
-    say`One two three four five ${() => b.out()}six ${LINE}`;
+    asks.flow(3, { as: 'good', served: 1 });
+    say`One two three four five ${() => {
+      ends(b);
+      after(asks, b);
+    }}six ${LINE}`;
+    say`One two ${LINE}`;
   });
-  const gone = cueAt(made.film, 0, 'six');
-  ok(waitingAt(made, gone - 0.1) > 5, 'no line');
-  same(
-    [gone + 0.5, made.film.duration].map((t) => waitingAt(made, t)),
-    [0, 0],
-  );
-  ok(marksAt(made, made.film.duration - 1).length > 2, 'nobody comes any more');
+  return { ...made, over: cueAt(made.film, 0, 'six') };
+}
+
+test('traffic: when a part is ended all that is on its way stops in that frame, turns red and goes', () => {
+  const ways = {
+    ghost: (b) => b.set({ state: 'ghost' }),
+    no: (b) => b.set({ state: 'no' }),
+    out: (b) => b.out(),
+  };
+  for (const [name, ends] of Object.entries(ways)) {
+    const made = ended(ends);
+    const { over } = made;
+    ok(waitingAt(made, over - 0.1) > 3, `${name}: no line`);
+    same(huesAt(made, over - 0.02), ['green'], name);
+    same(huesAt(made, over + 0.02), ['red'], name);
+    same(middlesAt(made, over + 0.02), middlesAt(made, over + 0.45), `${name}: they go on`);
+    same(waitingAt(made, over + 0.02), 0, name);
+    const goes = marksAt(made, over + 0.7).map(({ alpha }) => alpha);
+    ok(goes[0] > goes.at(-1), `${name}: the nearest does not go first`);
+    same(
+      [over + 1.1, over + 3, made.film.duration].map((t) => marksAt(made, t).length),
+      [0, 0, 0],
+      `${name}: somebody goes on sending`,
+    );
+  }
 });
 
-test('traffic: at a part that is struck all that wait stand as long as the blow, and go with it', () => {
+test('traffic: what is taken out of the picture takes nothing in, and its line goes with it', () => {
+  const made = ended((b) => remove(b));
+  same(huesAt(made, made.over + 0.05), ['red']);
+  same(marksAt(made, made.over + 0.6), []);
+});
+
+test('traffic: when somebody is there again the flow takes up again, at a line that is empty', () => {
+  const ways = {
+    reset: (_, b) => b.reset(),
+    state: (_, b) => b.set({ state: null, sub: 'new' }),
+    back: (_, b) => b.back(),
+  };
+  for (const [name, again] of Object.entries(ways)) {
+    const made = ended((b) => (name === 'back' ? b.out() : b.set({ state: 'ghost' })), again);
+    const { film, b, over } = made;
+    const [state, out] = ['state', 'out'].map((prop) => propAt(film, b, prop, over + 0.8));
+    ok(state === 'ghost' || out === 1, `${name}: nobody sees that it was ended`);
+    same(marksAt(made, over + 1.05).length <= 1, true, `${name}: some are left`);
+    same(huesAt(made, over + 2.5), ['green'], name);
+    ok(waitingAt(made, film.duration) > 3, `${name}: no line grows`);
+  }
+});
+
+test('traffic: who goes on sending to what is ended is refused at its side, one after the other', () => {
+  const made = ended(
+    (b) => b.set({ state: 'ghost' }),
+    (asks) => asks.flow({ refused: true }),
+  );
+  const { film, asks, b, over } = made;
+  const door = placeAt(film, b, over).x;
+  same(marksAt(made, over + 0.93), [], 'the blow is not seen alone');
+  const until = Array.from({ length: 200 }, (_, i) => over + 1 + i / 50).filter(
+    (t) => t < film.duration,
+  );
+  const reds = until.flatMap((t) => marksAt(made, t).filter(({ fill }) => fill === 'red'));
+  ok(reds.length > 20, 'none is refused');
+  ok(Math.max(...reds.map(({ x1 }) => x1)) <= door, 'one goes in');
+  ok(Math.max(...reds.map(({ x1 }) => x1)) > door - 12, 'they are refused on their way');
+  same(waitingAt(made, film.duration), 0);
+  ok(
+    film.at(film.duration, () => asks.lost) > film.at(over + 1, () => asks.lost),
+    'nobody counts them',
+  );
+});
+
+test('traffic: they are refused until a later word brings somebody back', () => {
+  const end = (b) => b.set({ state: 'ghost' });
+  const starting = ended(end, (asks, b) => {
+    b.reset();
+    asks.flow({ refused: true });
+  });
+  const lost = ({ film, asks }, t) => film.at(t, () => asks.lost);
+  const served = ({ film, asks }, t) => film.at(t, () => asks.served);
+  const { duration } = starting.film;
+  same(served(starting, duration), served(starting, starting.over));
+  ok(lost(starting, duration) > lost(starting, starting.over + 1), 'the new one takes them in');
+
+  const made = traffic(({ asks, b }) => {
+    asks.flow(3, { served: 6 });
+    say`One two three ${() => {
+      end(b);
+      asks.flow({ refused: true });
+    }}four ${LINE}`;
+    say`One two three ${() => b.reset()}four ${LINE}`;
+  });
+  const back = cueAt(made.film, 1, 'four');
+  ok(lost(made, back) > 3, 'none is refused');
+  ok(served(made, made.film.duration) > served(made, back) + 3, 'none goes in');
+  same(lost(made, made.film.duration), lost(made, back + 0.1));
+});
+
+test('traffic: who is refused by one that is there goes in again after refused: false', () => {
+  const made = traffic(({ asks }) => {
+    asks.flow(3, { size: 'm', refused: true });
+    say`One ${() => asks.flow({ refused: false })}two ${LINE}`;
+  });
+  const turn = cueAt(made.film, 0, 'two');
+  const [lost, served] = [
+    (t) => made.film.at(t, () => made.asks.lost),
+    (t) => made.film.at(t, () => made.asks.served),
+  ];
+  ok(lost(turn) > 0, 'none was refused');
+  same(served(turn), 0);
+  same(lost(made.film.duration), lost(turn + 0.1));
+  ok(served(made.film.duration) > 5, 'none goes in');
+});
+
+test('traffic: each that set out is on its way, waits, was taken or was lost', () => {
+  const made = ended(
+    (b) => b.set({ state: 'ghost' }),
+    (_, b) => b.reset(),
+  );
+  const { film, asks, over } = made;
+  const counts = (t) =>
+    film.at(t, () => ({ served: asks.served, lost: asks.lost, waiting: asks.waiting }));
+  const [before, after, end] = [over - 0.02, over + 0.02, film.duration].map(counts);
+  same(before.lost, 0);
+  ok(after.lost >= before.waiting && before.waiting > 3, JSON.stringify([before, after]));
+  ok(after.served <= before.served, 'one that was half in counts as taken');
+  same(end.lost, after.lost);
+  ok(end.served > after.served, 'nobody works any more');
+});
+
+test('traffic: at a part that is struck all that is on its way stands as long as the blow, in its colour', () => {
   let web;
   let requests;
   let kill;
@@ -105,7 +243,7 @@ test('traffic: at a part that is struck all that wait stand as long as the blow,
     show(row(clients, web, kubelet), requests, tells);
     requests.flow(2, { served: 0.5 });
     say`One two three four five six seven eight nine ten eleven twelve thirteen ${() => {
-      kill = tells.send('kill');
+      kill = tells.send('kill', { as: 'bad' });
       web.set({ state: 'ghost' });
     }}fourteen fifteen sixteen seventeen eighteen.`;
   });
@@ -113,9 +251,17 @@ test('traffic: at a part that is struck all that wait stand as long as the blow,
   const waiting = (t) => film.at(t, () => requests.waiting);
   ok(waiting(lands - 0.02) >= 3, `${waiting(lands - 0.02)} wait`);
   same(waiting(lands + 0.02), 0);
-  const seen = (u) => marksAt({ film, asks: requests }, lands + u).length;
-  ok(seen(0.4) >= 3, 'they are gone before the blow is over');
-  ok(seen(0.8) <= 2, `${seen(0.8)} are left`);
+  const made = { film, asks: requests };
+  const faces = (t) => drawnFor(film, web, t).filter(({ fill }) => fill === 'red').length;
+  same(
+    [lands - 0.02, lands + 0.02, lands + 0.45, lands + 0.9].map((t) => faces(t) > 0),
+    [false, true, true, false],
+  );
+  same(
+    [lands + 0.02, lands + 0.45].map((t) => huesAt(made, t)),
+    [['red'], ['red']],
+  );
+  same(marksAt(made, lands + 1.1), []);
 });
 
 test('traffic: at a cut line they get lost before the gap, and go on once it is mended', () => {
@@ -184,6 +330,23 @@ test('traffic: a line that is longer than the link, too many a second, and a rat
   ok(/\d+ wait on the line from "a" to "b" at .* room for \d+/.test(told(6, { served: 1 })));
   ok(/more than 8 a second/.test(told(20)), told(20));
   ok(/takes how many set out in a second/.test(told('many')), told('many'));
+});
+
+test('traffic: a flow that begins at a part that is ended is told', () => {
+  const told = (options) =>
+    everyProblem(
+      ended(
+        (b) => b.set({ state: 'ghost' }),
+        (asks) => asks.flow(2, options),
+      ).film,
+    ).join('\n');
+  ok(
+    /nothing goes on the line from "a" to "b" from .* s on: "b" is ended/.test(told({})),
+    told({}),
+  );
+  ok(!/nothing goes on the line/.test(told({ refused: true })), told({ refused: true }));
+  const stops = everyProblem(ended((b) => b.set({ state: 'ghost' })).film).join();
+  ok(!/nothing goes on the line/.test(stops), 'one that ends by itself is told');
 });
 
 test('traffic: it is something to look at for a while, and no way to talk over a still picture', () => {

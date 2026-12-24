@@ -1,8 +1,12 @@
-// A line of those that wait which is longer than the link it stands on.
-import { placesOn } from '../parts/link/traffic.js';
+// Traffic that a viewer does not see as it is meant: a line of those that wait which is longer than
+// the link it stands on, and a flow to a part that is ended.
+import { fatesOn } from '../parts/link/fates.js';
+import { placesOn } from '../parts/link/traffic-road.js';
 import { bare } from '../problems.js';
 
 const LOOK_S = 0.5;
+/** In a shorter time a flow may have sent nothing yet. */
+const LONG_ENOUGH_S = 2;
 
 /** When most wait on a link: { t, waiting }. */
 function longestOn(film, link) {
@@ -27,5 +31,24 @@ export function queuesTooLong(film) {
       link.flowing.cue?.source ?? link.site,
       `queue ${link.id}`,
     );
+  }
+}
+
+/** Nobody goes on sending to what is ended: of a flow that begins there nothing is seen. */
+export function flowsToNobody(film) {
+  for (const link of film.overlays.filter((x) => x.traffic)) {
+    const [goal] = link.ends.slice(-1);
+    for (const flow of link.flows ?? []) {
+      const until = Math.min(flow.until, film.duration);
+      const isSeen = () => fatesOn(link).some(({ from }) => from >= flow.t && from < until);
+      if (!flow.rate || until - flow.t < LONG_ENOUGH_S || isSeen()) continue;
+      const name = bare(goal, film, flow.t);
+      film.problem(
+        `nothing goes on the line from ${bare(link.ends[0], film, flow.t)} to ${name} from ${flow.t.toFixed(1)} s on: ${name} is ended`,
+        'who still tries is refused there: .flow(2, { refused: true }); or bring it back first, with .reset() or .set({ state: null })',
+        flow.cue?.source ?? link.site,
+        `nobody ${link.id}`,
+      );
+    }
   }
 }

@@ -4,7 +4,8 @@ import { sizeOf } from '../../layout/index.js';
 import { clamp } from '../../part/index.js';
 import { chipWidth, LOCKED_PX } from '../shared/message.js';
 import { CHIP } from '../shared/way-words.js';
-import { roomForWaiting, sizeOfMarks } from './traffic.js';
+import { sizeOfMarks } from './traffic.js';
+import { roomForWaiting } from './traffic-road.js';
 
 /** More than this a line of those that wait does not take from the parts. */
 const MOST_WAITING_PX = { across: 1200, down: 520 };

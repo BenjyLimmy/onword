@@ -20,7 +20,7 @@ import { mostASecond, SIZE_NAMES, sizeOfMarks, withMore, writeTraffic } from './
 export const SEND_OPTIONS = {
   send: ['as', 'locked', 'stay', 'refused', 'lost'],
   reply: ['as', 'locked', 'stay', 'refused', 'lost'],
-  flow: ['as', 'served', 'size', 'd'],
+  flow: ['as', 'served', 'refused', 'size', 'd'],
 };
 
 /** So many marks a second set out when the author does not say how many. */
@@ -46,6 +46,8 @@ function letFlow(link, given, options) {
   const {
     as,
     served,
+    // one that takes some in does not refuse them
+    refused = served === undefined ? undefined : false,
     size,
     d = LAST.move,
   } = known(options, SEND_OPTIONS.flow, `${link.title}.flow()`);
@@ -79,7 +81,7 @@ function letFlow(link, given, options) {
   const hue = as === undefined ? link.traffic?.hues.at(-1)?.hue : as && film.hue(as);
   if (link.flowing) link.flowing.until = t;
   const about = { node: link, rate: Math.min(rate, most), turn, served };
-  writeTraffic(link, { ...about, t, hue, size });
+  writeTraffic(link, { ...about, t, refused, hue, size });
   link.flowing = film.flow(about);
   if (!rate) link.flowing.until = t;
   return link;

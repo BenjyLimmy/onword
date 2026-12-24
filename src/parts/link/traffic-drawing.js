@@ -1,8 +1,11 @@
 // How the traffic on a link looks: its marks, and the road on which large ones go.
 
-import { clamp } from '../../part/index.js';
+import { clamp, smooth } from '../../part/index.js';
+import { LOST_HUE } from '../shared/contact.js';
+import { FAIL_S } from '../shared/failed-message.js';
 import { pointAt, wayBetween } from '../shared/way-geometry.js';
-import { besideMessage, GAP_PX, hueAt, marksAt, roadOf, sizeOfMarks } from './traffic.js';
+import { GAP_PX, hueAt, sizeOfMarks } from './traffic.js';
+import { besideMessage, marksAt, roadOf } from './traffic-road.js';
 
 const CORNER = 0.2; // of the side of a mark
 
@@ -45,13 +48,15 @@ export function drawTraffic(link, pen, s) {
   const road = roadOf(s, size);
   if (road.last < 2 * size.slot) return;
   const share = besideMessage(link, s.t);
-  for (const { px, seen, from } of marksAt(link, road, s.t)) {
+  for (const { px, seen, from, isLost, falls } of marksAt(link, road, s.t)) {
     if (px > road.all * s.enter) continue;
     const leg = road.legs.findLast((one) => one.from <= px);
-    const fill = hueAt(traffic, from) ?? s.hue ?? 'ink';
-    pen.group({ alpha: share * seen }, () =>
-      drawMark(pen, leg, px - leg.from - size.px / 2, size.px, fill),
-    );
+    const fill = isLost ? LOST_HUE : (hueAt(traffic, from) ?? s.hue ?? 'ink');
+    const at = px - leg.from - size.px / 2;
+    pen.group({ alpha: share * seen }, () => {
+      if (falls === undefined) drawMark(pen, leg, at, size.px, fill);
+      else drawRefused(pen, leg, at, size.px, fill, falls);
+    });
   }
 }
 
@@ -74,4 +79,22 @@ function drawMark(pen, { way, long }, at, px, fill) {
     else if (isOut) pen.clip(0, -px, 2 * px, 2 * px, square);
     else square();
   });
+}
+
+/** What is refused goes down at the door, so many times its size, and then so far back. */
+const REFUSED = { down: 1.25, back: 60 };
+
+/** Out of the way of the next one, and back beside it. */
+function drawRefused(pen, { way }, at, px, fill, seconds) {
+  const [x, y, dx, dy] = pointAt(way, at);
+  const isLevel = Math.abs(dx) >= Math.abs(dy);
+  const aside = REFUSED.down * px * smooth(clamp((seconds - 0.05) / 0.28));
+  const back = REFUSED.back * smooth(clamp((seconds - 0.2) / (FAIL_S - 0.2)));
+  const place = {
+    x: x - dx * back + (isLevel ? 0 : aside),
+    y: y - dy * back + (isLevel ? aside : 0),
+  };
+  pen.group(place, () =>
+    pen.rect(-px / 2, -px / 2, px, px, { fill, radius: Math.round(px * CORNER) }),
+  );
 }

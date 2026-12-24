@@ -8,7 +8,7 @@ import { moments } from './moments.js';
 import { namesNotSeen } from './names.js';
 import { partsMadeTwice, partsNeverShown } from './needless-parts.js';
 import { reportPassedWords } from './passing.js';
-import { queuesTooLong } from './queues.js';
+import { flowsToNobody, queuesTooLong } from './queues.js';
 import { reportSmallWords } from './size.js';
 import { judge } from './story-judge.js';
 import { changesTooClose, runsCutShort, statesTooBrief } from './timing.js';
@@ -49,6 +49,7 @@ export function check(film) {
   linesNotDrawn(film);
   linesRoundTheBack(film);
   queuesTooLong(film);
+  flowsToNobody(film);
   laidOnOthers(film);
   checkMoments(film);
   reportPassedWords(film);

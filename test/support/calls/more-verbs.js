@@ -57,6 +57,7 @@ export const MORE_VERBS = {
         {
           as: 'good',
           served: 1,
+          refused: true,
           size: 'm',
           d: untried('a rate changes softly: seen from the second .flow() on'),
         },
