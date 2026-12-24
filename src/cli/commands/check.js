@@ -5,7 +5,14 @@ import { COMMAND } from '../../project.js';
 import { chooseSpeaker, SIZE, unsaid, unsure } from '../../voice/index.js';
 import { filmFile, inPage, openSpoken } from '../film-file.js';
 import { saveSheet } from '../pictures.js';
-import { reportComes, reportLeft, reportPace, reportProblems, reportStory } from '../report.js';
+import {
+  reportComes,
+  reportLeft,
+  reportPace,
+  reportProblems,
+  reportStands,
+  reportStory,
+} from '../report.js';
 import { speakLater } from '../waiting.js';
 
 const PROBLEMS_LEFT = 1; // exit code
@@ -44,7 +51,10 @@ export async function check([file], { all, story, theme, voice: asked }) {
     reportComes(found, { all });
     const problems = reportProblems(found, source, { all });
     reportPace(found);
-    if (story) reportStory(found);
+    if (story) {
+      reportStory(found);
+      reportStands(found);
+    }
     for (const doubt of unsure(voice, film.lines)) console.log(doubt);
     console.log(`sheet: ${await saveSheet(view, folder, theme)}`);
     if (!found.broken) await speakBeside(full, folder, speaker, voice);

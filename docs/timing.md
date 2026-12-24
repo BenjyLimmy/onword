@@ -114,3 +114,15 @@ A viewer reads everything that is on the stage, also what nobody speaks of yet, 
 - a thing that comes later, and is named or used more than 4 s after that.
 
 The list is a hint. It refuses nothing, and it is not there when no sentence has either. It reads words and not meanings: a thing that the narration calls by another name than the screen does can be in it wrongly. `--all` lists every sentence with which something comes.
+
+## What still stands
+
+The picture can contradict the words without any change that is wrong: a label, a colour or a cut line is left over from an earlier sentence, and nobody took it back. `check --story` prints the storyboard, with what each sentence changes, and below it a second list for this:
+
+```
+ 38  104.0  It applies the same again, but as revision three.     "release web-test: revision 2" (32)
+```
+
+The frame has been called "revision 2" since sentence 32. A row is there only for a sentence that names a thing which an earlier sentence changed, and it tells the state (at work, a tick, a cross, grey, an outline, cut, pale), what the colour means in this film, the second line, a new name, how many of a crowd look how, and the pieces that differ from the rest. What a thing has had from the start is told once, where it is named first. With a new picture everything is told that is left over from the one before, named or not.
+
+The list does not know whether a row agrees with its sentence, and most rows do. Read it once before `make`: about one sentence in three has a row. What no sentence names is not in it.

@@ -4,7 +4,7 @@ import { Stop } from '../system/index.js';
 import { readArguments } from './arguments.js';
 
 const USE = `${COMMAND} check <film.js>                    what comes too early or with too much; what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
-       --all  every remark, all that comes   --story  what each sentence changes
+       --all  every remark, all that comes   --story  what each sentence changes, and what still stands from before
 ${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws, sounds, proves: one mp4 beside the film file
        --captions  for places where people watch without sound: the words being said stand in a strip below the picture. film.captions.mp4, 1920 × 1440
 ${COMMAND} look <film.js> 12 14.5            full-size frames at these seconds, and all of them side by side

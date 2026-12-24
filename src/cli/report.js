@@ -123,18 +123,21 @@ function stillNote({ speech, n, over, limit }) {
   return `[still for ${speech.toFixed(1)} s of speech${since}${over ? `, ${limit} is the most` : ''}]`;
 }
 
-function reportSentence(row, still, say) {
-  const { n, start, who, text, points } = row;
-  const notes = still.filter((s) => s.n.at(-1) === n).map(stillNote);
+/** A sentence, and beside it lines about the picture. */
+function reportBeside({ n, start, who, text }, picture, say) {
   const said = wrap(`${who === 'learner' ? '? ' : ''}${text}`, SAID_WIDTH);
-  const does = [doesIn(row), points.length ? `> ${points.join('; ')}` : '', ...notes]
-    .filter(Boolean)
-    .flatMap((what) => wrap(what, DOES_WIDTH));
+  const does = picture.filter(Boolean).flatMap((what) => wrap(what, DOES_WIDTH));
   const head = `${String(n).padStart(3)} ${start.toFixed(1).padStart(5)}`;
   for (let i = 0; i < Math.max(said.length, does.length); i++) {
     const left = (said[i] ?? '').padEnd(SAID_WIDTH + 2);
     say(`${i ? ' '.repeat(head.length) : head}  ${left}${does[i] ?? ''}`.trimEnd());
   }
+}
+
+function reportSentence(row, still, say) {
+  const { n, points } = row;
+  const notes = still.filter((s) => s.n.at(-1) === n).map(stillNote);
+  reportBeside(row, [doesIn(row), points.length ? `> ${points.join('; ')}` : '', ...notes], say);
 }
 
 /** One row per sentence: when, what is said, what changes for good, what moves, what is only pointed at, and where the picture stands still too long. */
@@ -144,6 +147,28 @@ export function reportStory({ story, still, share }, say = console.log) {
   const long = still.filter((s) => s.speech > s.limit * STILL_SHARE);
   for (const row of story) reportSentence(row, long, say);
   say(`the picture stands still for ${Math.round(share * 100)} % of the film`);
+}
+
+const STANDS =
+  'what still stands from before, on what a sentence names; (3): since sentence 3. Does it agree with the words?';
+
+/** A thing with what is so with it, each with the sentence since which it is so. */
+function standingThing({ name, since, count, facts, more }, n) {
+  const from = (sentence) => (sentence && sentence < n ? ` (${sentence})` : '');
+  const told = facts.map((fact) => `${fact.text}${from(fact.since)}`);
+  if (more) told.push(`${more} more`);
+  const called = `${count > 1 ? `${count} × ` : ''}${name}${from(since)}`;
+  return told.length ? `${called}: ${told.join(', ')}` : called;
+}
+
+/** The sentences that name something which an earlier one changed: only there can the picture contradict the words without a change that the storyboard tells. */
+export function reportStands({ stands = [] }, say = console.log) {
+  if (!stands.length) return;
+  say(STANDS);
+  for (const row of stands) {
+    const things = row.things.map((thing) => standingThing(thing, row.n));
+    reportBeside({ ...row, start: row.t }, [things.join('; ')], say);
+  }
 }
 
 const column = (text, width) => cut(text, width).padEnd(width);

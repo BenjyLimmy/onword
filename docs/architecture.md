@@ -28,7 +28,7 @@ onword is plain JavaScript modules without a build step. Commands run in Node. F
 | `frame/` | the display list of a film at a second |
 | `film/` | lines, cues, journeys, and the functions an author calls: `say`, `show`, `add` and others |
 | `parts/` | `box`, `link`, `list` and all other parts; `parts/shared/` is for what several of them use |
-| `check/` | problems, what comes when, remarks on the pace, the storyboard |
+| `check/` | problems, what comes when, remarks on the pace, the storyboard, what still stands |
 | `page/` | the browser page and its server |
 | `render/` | drawing in pieces, encoding, the mp4 and its proof |
 | `sound/` | effects, mixing, loudness |

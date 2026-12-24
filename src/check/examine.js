@@ -4,6 +4,7 @@ import { check } from './check.js';
 import { notes } from './notes.js';
 import { findings } from './pace-findings.js';
 import { table } from './pace-table.js';
+import { stands } from './stands.js';
 import { story } from './story.js';
 import { whatComes } from './what-comes.js';
 
@@ -25,13 +26,14 @@ const smallPictures = (film) =>
 
 function storyFacts(film) {
   if (film.broken || !film.lines.length) {
-    return { comes: [], story: [], pace: [], findings: [], still: [], share: 0 };
+    return { comes: [], story: [], stands: [], pace: [], findings: [], still: [], share: 0 };
   }
   const rows = story(film);
   const busy = rows.busy.reduce((sum, [from, to]) => sum + to - from, 0);
   return {
     comes: whatComes(film),
     story: rows.map(rowFacts),
+    stands: stands(film),
     pace: table(film),
     findings: findings(film),
     still: rows.still.map(stillFacts),
@@ -39,7 +41,7 @@ function storyFacts(film) {
   };
 }
 
-/** @returns {{ broken, pictures, problems, comes, story, pace, findings, still, share, small }} comes: what is seen for the first time, and when; share: of the film in which the picture stands still; small: what the author has to judge */
+/** @returns {{ broken, pictures, problems, comes, story, stands, pace, findings, still, share, small }} comes: what is seen for the first time, and when; stands: what is still so from an earlier sentence; share: of the film in which the picture stands still; small: what the author has to judge */
 export function examine(film) {
   const broken = !!film.broken;
   if (!broken) check(film);

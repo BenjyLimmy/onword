@@ -46,7 +46,7 @@ Aim: ten commands a film.
 
 | Command | Does |
 |---|---|
-| `check <f.js>` | `--all` every remark, `--story` what each sentence changes |
+| `check <f.js>` | `--all` every remark, `--story` what each sentence changes, and what still stands from before on the things it names: read that once before `make`, for a state that was not taken back contradicts the words |
 | `make <f.js>` | `--out x.mp4` puts the film elsewhere. `--captions`, for where people watch without sound: `f.captions.mp4` with the words in a strip below the picture, 1920 × 1440 |
 | `look <f.js> 12 14.5`, `--from 66 --to 68` | full-size frames at seconds; 12 frames of a stretch in one picture |
 | `parts [name]`, `patterns [name]` | what can be shown; films to start from |

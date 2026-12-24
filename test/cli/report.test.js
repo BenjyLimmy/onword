@@ -1,12 +1,13 @@
 // What the commands print about a film.
 import { test } from 'node:test';
-import { ask, box, cells, say, show } from 'onword';
+import { ask, box, cells, row, say, show } from 'onword';
 import { examine } from '../../src/check/index.js';
 import {
   reportComes,
   reportLeft,
   reportPace,
   reportProblems,
+  reportStands,
   reportStory,
   wrap,
 } from '../../src/cli/report.js';
@@ -185,5 +186,35 @@ test('report: a box that is never shown is told with the line where it is made',
   ok(
     lines.some((line) => /line \d+.*"b" is made and never shown/.test(line)),
     lines.join('\n'),
+  );
+});
+
+test('report: what still stands, each with the sentence since which it is so', () => {
+  const film = build(() => {
+    const [web, mail] = [box('web'), box('mail', { state: 'busy' })];
+    show(row(web, mail));
+    say`Here ${() => web.as('bad').set({ sub: 'stuck' })}something breaks.`;
+    say`But mail and web are fine.`;
+    say`Nobody looks.`;
+  });
+  const lines = printed((say) => reportStands(examine(film), say));
+  same(lines.length, 2);
+  ok(lines[0].startsWith('what still stands from before'), lines[0]);
+  same(lines[1].trim().split(/ {2,}/), [
+    '2',
+    '2.5',
+    'But mail and web are fine.',
+    '"web": bad (1), "stuck" (1); "mail": at work',
+  ]);
+});
+
+test('report: nothing is said where nothing still stands', () => {
+  const film = build(() => {
+    show(box('web'));
+    say`This is web.`;
+  });
+  same(
+    printed((say) => reportStands(examine(film), say)),
+    [],
   );
 });
