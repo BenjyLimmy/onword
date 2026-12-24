@@ -19,3 +19,8 @@ export function chainOf(node, holderOf) {
   for (let up = node; up; up = holderOf(up)) chain.push(up);
   return chain;
 }
+
+/** Whether it stands on one of the parts of these names, at any depth. */
+export function standsOn(node, ...names) {
+  return chainOf(parentAt(node), parentAt).some((up) => names.includes(up.def.name));
+}

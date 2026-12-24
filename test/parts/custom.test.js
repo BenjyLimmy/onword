@@ -1,6 +1,6 @@
 // The part `custom`: a drawing of the author, with places and states of its own.
 import { test } from 'node:test';
-import { add, box, brace, custom, formula, link, row, say, show, value } from 'onword';
+import { add, box, brace, custom, formula, icon, link, row, say, show, value } from 'onword';
 import { examine } from '../../src/check/index.js';
 import { inspect } from '../../src/draw/index.js';
 import { near, ok, same } from '../support/assert.js';
@@ -402,4 +402,28 @@ test('check: a part that stands on the words of a drawing is told of', () => {
     say`One two three ${() => plan.at('gate').put(box('web', { icon: 'cube' }))}four five six seven.`;
   });
   expectAmong(problemsOf(film), /"the old gate" is partly under box "web"/);
+});
+
+test('custom: the label of a part that stands on the drawing has a rim of the ground, one beside it has none', () => {
+  let on;
+  let beside;
+  const film = build(() => {
+    const sea = custom({
+      w: 600,
+      h: 400,
+      places: { middle: [300, 200] },
+      draw: (pen) => pen.rect(0, 0, 600, 400, { fill: 'blue' }),
+    });
+    on = icon('server', { label: 'ship' });
+    beside = icon('server', { label: 'harbour' });
+    show(row(sea, beside));
+    sea.at('middle').put(on);
+    say`one two three`;
+  });
+
+  const drawn = JSON.stringify(film.frame(film.duration));
+  const rimsOf = (word) =>
+    drawn.match(new RegExp(`"h","${word}"[^\\]]*"ground"`, 'g'))?.length ?? 0;
+  same(rimsOf('ship'), 1);
+  same(rimsOf('harbour'), 0);
 });

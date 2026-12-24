@@ -1,7 +1,7 @@
 // Draws a thing and all that stands in it.
 import { badge, emptyGroup } from '../draw/index.js';
 import { CAPTION, captionScale, captionSide } from '../layout/index.js';
-import { PX, share, standsIn } from '../part/index.js';
+import { PX, share, standsIn, standsOn } from '../part/index.js';
 import { clock, setClock } from '../time/index.js';
 import { clearness, clearPaper, keepDifferent, lyingOn, paler } from './clear-sheet.js';
 import { dim, markOn, quiet, scopeOf } from './emphasis.js';
@@ -112,7 +112,9 @@ export function drawings(view) {
     const k = captionScale(node);
     const middle =
       captionSide(node) === 'top' ? y - CAPTION.middle * k : y + h + CAPTION.middle * k;
-    const style = { size: PX.s * k, weight: 500, fill: 'muted', align: 'center' };
+    // a drawing may have any colour there: a rim of the ground keeps the words readable
+    const halo = standsOn(node, 'custom', 'axes', 'plane') ? 'ground' : undefined;
+    const style = { size: PX.s * k, weight: 500, fill: 'muted', align: 'center', halo };
     pen.text(label, x + w / 2, middle, style);
   }
 
