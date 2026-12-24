@@ -75,17 +75,32 @@ export function moments(film) {
     .map((m) => ({ ...m, t: Math.round(m.t * 1000) / 1000 }));
 }
 
+/** One half way through every change of the picture: there things pass each other, and nothing at rest shows it. */
+function halfWays(film) {
+  return film.pictures
+    .filter(({ t }) => t > 0)
+    .map((picture) => {
+      const { t, d, stay } = picture;
+      const change = film.events.find((e) => e.kind === 'show' && Math.abs(e.t - t) < 0.01);
+      const lasts = stay?.length ? d : (change?.d ?? d);
+      const cue = picture.cue ?? cueBefore(film, t);
+      return { t: Math.round((t + lasts / 2) * 1000) / 1000, cue, during: true, turns: true };
+    });
+}
+
 /** The moments that show different pictures: of those that look the same the first, with the note of the others. */
 export function sheetFrames(film) {
   const list = [];
   let last = '';
-  for (const moment of moments(film)) {
+  const all = [...moments(film), ...halfWays(film)].sort((a, b) => a.t - b.t);
+  for (const moment of all) {
     const now = JSON.stringify(film.frame(moment.t));
     const before = list.at(-1);
     if (before && now === last) {
       before.still ??= moment.still;
       before.end ??= moment.end;
       before.during &&= moment.during;
+      before.turns &&= moment.turns;
     } else {
       list.push({ ...moment });
     }

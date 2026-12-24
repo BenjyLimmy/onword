@@ -96,6 +96,14 @@ export function reportProblems(found, source = '', { all = false, say = console.
   return problems;
 }
 
+/** The command that shows how the longest movement goes. */
+export function reportStrip({ longest }, file, say = console.log) {
+  if (!longest) return;
+  const { what, d, from, to } = longest;
+  const stretch = `--from ${from.toFixed(1)} --to ${to.toFixed(1)}`;
+  say(`the longest movement, ${what}, ${d.toFixed(1)} s: ${COMMAND} look ${file} ${stretch}`);
+}
+
 /**
  * The last line of `check`, so that nothing that cuts the output can hide it.
  * `isEstimated`: some line has no spoken times yet, and `make` judges the film again with them.

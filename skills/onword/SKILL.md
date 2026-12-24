@@ -42,7 +42,7 @@ Aim: ten commands a film.
 3. **`onword check film.js`** prints what stands there before it is spoken of, or comes with several others: a hint, you decide; then what refuses the film, the worst first, each with its line and a repair to paste; then remarks, which do not refuse; then the pace, a row for each step; last, how many problems are left. The voice speaks meanwhile: do not wait for it, `make` does.
 4. **Mend all of it in one edit**, and check again until no problem is left. Read the pace as the viewer: what caused this, have I seen the result?
 5. **`onword make film.js`** waits for the voice, checks with its real times, draws, adds sound and subtitles, and proves one mp4 beside the film file.
-6. **Look once at the sheet**, one picture with a frame for each change; `make` prints its path. Does each frame show what is said? One edit, `make`, one look; after that mend only what contradicts the words.
+6. **Look once at the sheet**, one picture with a frame for each change, and one half way through each new picture; `make` prints its path. Does each frame show what is said? One edit, `make`, one look; after that mend only what contradicts the words.
 
 | Command | Does |
 |---|---|

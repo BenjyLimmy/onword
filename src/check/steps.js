@@ -15,13 +15,15 @@ const isAkin = (a, b) =>
 
 const FLIGHT_S = 1.5; // the camera only leans closer in less
 
+/** Whether the camera goes so far that this is a step of its own. */
+const isFlight = ({ kind, d }) => kind === 'camera' && d >= FLIGHT_S;
+
 /** Whether an event changes nothing that has to be taken in. */
-const isQuiet = ({ kind, t, d, passing, after }) =>
-  ['mark', 'focus'].includes(kind) ||
-  (kind === 'camera' && d < FLIGHT_S) ||
-  !(t > 0 || d > 0) ||
-  passing ||
-  after;
+const isQuiet = (e) =>
+  (['mark', 'focus', 'camera'].includes(e.kind) && !isFlight(e)) ||
+  !(e.t > 0 || e.d > 0) ||
+  e.passing ||
+  e.after;
 
 const isSending = (e) => e.kind === 'journey' && e.node?.def.overlay;
 
@@ -78,7 +80,7 @@ function addMoves(list, going) {
     Object.assign(step, {
       ways,
       sent,
-      moves: picture || ways.length > 0 || sent.length > 0,
+      moves: picture || ways.length > 0 || sent.length > 0 || events.some(isFlight),
       turned: events
         .filter((e) => e.node && !['enter', 'leave'].includes(e.kind))
         .map((e) => e.node),
@@ -150,7 +152,7 @@ function addWords(film, list) {
     step.names = row && !named.has(row) ? newNames(film).get(row) : [];
     if (row) named.add(row);
     step.text = row?.text ?? '';
-    const results = events.filter((e) => !isPassing(e) && e.t >= t - 0.01);
+    const results = events.filter((e) => (!isPassing(e) || isFlight(e)) && e.t >= t - 0.01);
     step.leads = describe(film, results)
       .map(({ text }) => text)
       .join(', ');

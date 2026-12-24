@@ -16,25 +16,30 @@ export const canvas = (width, height) =>
 export const png = (from) => from.toDataURL('image/png').split(',')[1];
 
 /** What is written under a frame of the contact sheet. */
-function noteOf({ cue, end, during, still }) {
+function noteOf({ cue, end, during, turns, still }) {
   if (still) {
     const speech = still.speech ? `, ${still.speech.toFixed(1)} s of it speech` : '';
     return `still for ${still.length.toFixed(1)} s${speech}`;
   }
   if (end) return 'the end';
+  if (turns) return 'the picture changes, half way';
   if (!cue) return 'the first frame';
   return `line ${cue.source}, at "${cue.word}"${during ? ', on its way' : ''}`;
 }
 
-/** The frames of the sheet. In a long film those on their way go first, then of two close to each other the earlier one. */
+/**
+ * The frames of the sheet. In a long film those on their way go first, but for the changes of the
+ * picture, then of two close to each other the earlier one.
+ */
 function chosen(film) {
   let all = sheetFrames(film);
-  if (all.length > MOST) all = all.filter((f) => !f.during || f.still?.over);
+  if (all.length > MOST) all = all.filter((f) => !f.during || f.turns || f.still?.over);
+  const stays = (f) => f.still?.over || (f.turns && all.filter((x) => x.turns).length <= MOST / 3);
   const gapAfter = (i) => all[i + 1].t - all[i].t;
   while (all.length > MOST) {
     let closest = 1;
     for (let i = 2; i < all.length - 1; i++) {
-      if (!all[i].still?.over && gapAfter(i) < gapAfter(closest)) closest = i;
+      if (!stays(all[i]) && (stays(all[closest]) || gapAfter(i) < gapAfter(closest))) closest = i;
     }
     all.splice(closest, 1);
   }

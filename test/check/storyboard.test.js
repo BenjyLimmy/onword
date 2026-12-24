@@ -4,7 +4,7 @@ import { box, col, custom, link, number, row, say, sequence, show, value } from 
 import { story } from '../../src/check/index.js';
 import { moments, sheetFrames } from '../../src/check/moments.js';
 import { reportStory } from '../../src/cli/report.js';
-import { ok, same } from '../support/assert.js';
+import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem } from '../support/build.js';
 import { expectText } from '../support/problems.js';
 
@@ -151,6 +151,18 @@ test('sheet: no two frames alike, two messages sent together are one, a long run
   same(during.filter(({ t }) => t < RUN_BEGINS_S).length, 1, 'sent together:');
   same(during.filter(({ t }) => t > RUN_BEGINS_S).length, 3, 'the run:');
   ok(frames.at(-1).end, 'the last frame is not the end of the film');
+});
+
+test('sheet: every change of the picture has a frame half way, the first picture none', () => {
+  const film = build(() => {
+    const a = box('a');
+    show(a);
+    say`One two three. ${() => show(row(box('b'), a))}Four five six. ${() => show(box('c'))}Seven eight nine.`;
+  });
+  const turning = sheetFrames(film).filter((frame) => frame.turns);
+  same(turning.length, 2);
+  const { t, d } = film.pictures[1];
+  near(turning[0].t, t + d / 2, 0.01);
 });
 
 test('contact sheet: a message that does not arrive is shown while it falls', () => {

@@ -1,6 +1,6 @@
 // What the commands print about a film.
 import { test } from 'node:test';
-import { ask, box, cells, row, say, show } from 'onword';
+import { ask, box, cells, row, say, show, zoom } from 'onword';
 import { examine } from '../../src/check/index.js';
 import {
   reportComes,
@@ -9,6 +9,7 @@ import {
   reportProblems,
   reportStands,
   reportStory,
+  reportStrip,
   wrap,
 } from '../../src/cli/report.js';
 import { ok, same } from '../support/assert.js';
@@ -118,6 +119,28 @@ test('report: the last line counts what is left and names the lines, or the comm
     [
       'no problems left with estimated times; make looks again with those of the voice: onword make f.js',
     ],
+  );
+});
+
+test('report: the longest movement comes with the command that shows it, a film in which nothing goes anywhere has none', () => {
+  const stripOf = (body) => printed((say) => reportStrip(examine(build(body)), 'f.js', say));
+  const [flight, ...more] = stripOf(() => {
+    const [a, b] = [box('a'), box('b')];
+    show(row(a, b));
+    say`One ${() => zoom(a, 2, { d: 3 })}two three four five six seven eight. ${() => a.set({ as: 'red' })}Nine.`;
+  });
+  same(more, []);
+  const [, from, to] =
+    /^the longest movement, the camera goes to "a", 3\.0 s: onword look f\.js --from (\S+) --to (\S+)$/.exec(
+      flight,
+    );
+  ok(Math.abs(to - from - 3.6) < 0.11, flight);
+  same(
+    stripOf(() => {
+      show(box('a'));
+      say`One two.`;
+    }),
+    [],
   );
 });
 
