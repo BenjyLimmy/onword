@@ -789,7 +789,7 @@ say`Out from the middle ${() => pic.to({ cut: 1 })}goes the radius. ${() => pic.
 
 `zoom(x)`: the camera goes straight to x and follows it when it moves; `zoom()` goes straight back, and so does `show()` of a new picture
 
-x         a part, a piece of one, or a place that a drawing names: `pic.at('town')`. A part comes at most 2.2 times nearer, a place `[x, y, w, h]` fills the screen, however small it is.
+x         a part, a piece of one, or a place that a drawing names: `pic.at('town')`. A part comes at most 2.2 times nearer. A place `[x, y, w, h]` is shown whole, with air round it, however small it is; one in the shape of the screen (16:9), in a drawing of the whole picture, is shown exactly, edge to edge.
 
 `zoom(x, 8)`  so many times nearer.
 

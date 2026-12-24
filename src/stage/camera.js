@@ -1,5 +1,6 @@
 // The camera: where it looks, and how it gets there. x and y of its middle, and how many times closer it is.
 
+import { STAGE } from '../draw/index.js';
 import { rig, standsIn } from '../part/index.js';
 import { clamp, LAST, mix, setClock, TRAVEL, travel } from '../time/index.js';
 import { seconds } from './travel-time.js';
@@ -13,9 +14,17 @@ const FILLED = { w: 1728, h: 888 };
 /** Seconds for each time that everything grows to 2.72 of its size: a hundredfold takes 2.4 s. */
 const SECONDS_TO_GROW = 0.52;
 
+/** So little may the shape of a place differ from that of the screen: it was written in whole px. */
+const SAME_SHAPE = 0.02;
+
+/** Whether a place of a whole picture has the shape of the screen: then it is the view that the author wants. */
+const isView = (place, w, h) =>
+  place.maker?.def.scene && Math.abs((w / STAGE.w) * (STAGE.h / h) - 1) < SAME_SHAPE;
+
 /**
  * The camera close to a thing, without showing what lies outside the frame. A part is brought as
- * near as it needs; a place that a drawing names fills the frame, however small it is.
+ * near as it needs; a place that a drawing names fills the frame, however small it is, and one in
+ * the shape of the screen is shown exactly, also past the edge of the picture.
  */
 export function closeTo(x, times) {
   const box = rig.film.place(x);
@@ -25,9 +34,11 @@ export function closeTo(x, times) {
   // what stands in a drawing may be made as small as its place there
   const most = isPlace ? Infinity : MOST_ZOOM / (x.home?.parent?.def.isSeat ? box.k : 1);
   const fits = clamp(Math.min(FILLED.w / Math.max(w, 1e-6), FILLED.h / Math.max(h, 1e-6)), 1, most);
+  const middle = [box.x + w / 2, box.y + h / 2];
+  if (isPlace && !times && isView(x, w, h)) return [...middle, STAGE.w / w];
   const zoom = times ?? fits;
-  const inside = (middle, half) => clamp(middle, half / zoom, 2 * half - half / zoom);
-  return [inside(box.x + w / 2, HOME[0]), inside(box.y + h / 2, HOME[1]), zoom];
+  const inside = (at, half) => clamp(at, half / zoom, 2 * half - half / zoom);
+  return [inside(middle[0], HOME[0]), inside(middle[1], HOME[1]), zoom];
 }
 
 /**

@@ -278,6 +278,24 @@ test('zoom: a place that a drawing names fills the frame, however small it is', 
   same(problemsOf(film), []);
 });
 
+test('zoom: a place of a whole picture in the shape of the screen is shown exactly, also past the edge; any other one with air round it', () => {
+  const viewOf = (place, size = {}) => {
+    const film = build(() => {
+      const draw = (pen) => pen.circle(960, 540, 400, { stroke: 'ink' });
+      const land = custom({ w: 1920, h: 1080, name: 'the land', places: { place }, draw, ...size });
+      show(land);
+      say`One. ${() => zoom(land.at('place'))}Two three four five six seven eight.`;
+    });
+    same(problemsOf(film), []);
+    return cameraAt(film, film.duration).map((x) => Math.round(x * 100) / 100);
+  };
+  same(viewOf([720, 405, 480, 270]), [960, 540, 4]);
+  same(viewOf([-240, -135, 960, 540]), [240, 135, 2]);
+  same(viewOf([700, 400, 481, 270])[2], 3.99, 'written in whole px:');
+  same(viewOf([720, 405, 480, 200])[2], 3.6);
+  same(viewOf([100, 100, 480, 270], { w: 1600, h: 800 })[2], 3.29, 'in a drawing that is a part:');
+});
+
 test('zoom: it grows by equal ratios in equal times, one point of the picture stands still, and it lasts as long as an eye needs or as the author says', () => {
   for (const [options, lasts] of [
     [{}, Math.log(100) * 0.52],

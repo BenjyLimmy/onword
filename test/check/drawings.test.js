@@ -368,7 +368,7 @@ test('check: words written for the camera have to fit on the screen when it is t
       say`This is the only town that the whole island has.`;
     });
   expectAmong(
-    near(999),
+    near(1001),
     /"the only town" in custom "the land" reaches \d+ px past the edge while the camera is near/,
   );
   same(
