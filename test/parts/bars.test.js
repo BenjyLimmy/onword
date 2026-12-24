@@ -15,9 +15,15 @@ import {
   textsAt,
   wordsAt,
 } from '../support/probe.js';
+import { expectAmong } from '../support/problems.js';
 import { toldBy } from '../support/told.js';
 
 const FRAME_MIDDLE_Y = 540;
+const orderOf = (film, chart, t) =>
+  ['rate', 'later', 'plain'].sort(
+    (a, b) => placeAt(film, chart.at(a), t).x - placeAt(film, chart.at(b), t).x,
+  );
+
 const FILLER = 'and there is some time to look at it';
 
 /** How high the bar is drawn, in px of the part. */
@@ -203,6 +209,54 @@ test('bars: the label stands close under the line, in one place all the time, an
     );
     ok(atFirst > FRAME_MIDDLE_Y && lines.length, 'it is not under the bars');
   }
+});
+
+test('bars: a bar may be made of several amounts, which lie on each other, grow, and are marked by their names', () => {
+  let chart;
+  const film = build(() => {
+    const year = value(0);
+    chart = bars({
+      rate: { interest: 900, repaid: 300 },
+      later: { interest: () => 900 - 80 * year.now, repaid: () => 300 + 80 * year.now },
+      plain: 600,
+    });
+    show(chart);
+    say`One ${() => chart.at('rate', 'interest').mark()}two three.`;
+    say`One ${() => {
+      chart.at('rate').to({ interest: 100, repaid: 500 });
+      year.to(10);
+    }}two three four five six.`;
+    say`One ${() => chart.sort((a, b) => b - a)}two three four five six.`;
+  });
+  same(problemsOf(film), []);
+
+  const heightsAt = (t, name) =>
+    ['interest', 'repaid']
+      .map((share) => placeAt(film, chart.at(name, share), t))
+      .map(({ h }) => h);
+  const [interest, repaid] = heightsAt(0.1, 'rate');
+  near(interest / repaid, 3, 0.05);
+  const [interestThen, repaidThen] = heightsAt(film.duration, 'rate');
+  near(repaidThen / interestThen, 5, 0.05);
+  const [low, high] = heightsAt(film.duration, 'later');
+  near(high / low, 11, 0.2);
+
+  const [foot, top] = ['interest', 'repaid'].map((share) =>
+    placeAt(film, chart.at('rate', share), 0.1),
+  );
+  near(bottom(top), foot.y, 0.5, 'the second lies on the first:');
+  ok(wordsAt(film, 0.1).filter((word) => word === '1,200').length === 2, 'the number is their sum');
+  same(orderOf(film, chart, 0.1), ['rate', 'later', 'plain']);
+  same(orderOf(film, chart, film.duration), ['later', 'rate', 'plain']);
+});
+
+test('bars: one number for a bar of several amounts is told, with what to write', () => {
+  const film = build(() => {
+    const chart = bars({ rate: { interest: 900, repaid: 300 } });
+    show(chart);
+    say`One ${() => chart.at('rate').to(5)}two three.`;
+  });
+  expectAmong(toldBy(film), /made of interest and repaid, and got 5/);
 });
 
 test('histogram: ninety-nine and one fall while the words are said, land in their step, and are counted', () => {

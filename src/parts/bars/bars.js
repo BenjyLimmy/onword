@@ -1,11 +1,12 @@
 // The part `bars`: a few amounts beside each other.
 
-import { Node, part, problem } from '../../part/index.js';
+import { isLive, isOptions, Node, part, problem } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { ADD_OPTIONS, followMembers, inOrder } from '../shared/order.js';
 import { ordered } from '../shared/ordered-verbs.js';
 import { bar, NAME_ROOM_PX } from './bar.js';
 import { labelRoom, labelWidth, writeLabel } from './label.js';
+import { amountNow, share } from './share.js';
 
 const WIDEST_BAR_PX = 420;
 
@@ -16,6 +17,16 @@ function pairsOf(given) {
     return typeof given[0] === 'string' ? [given] : given.map((v) => ['', v]);
   }
   return given && typeof given === 'object' ? Object.entries(given) : null;
+}
+
+/** A bar of one amount, or of several that lie on each other in it: { interest: 3, repaid: 5 }. */
+function barOf(name, value) {
+  if (!isOptions(value)) return bar(name, value);
+  const shares = Object.entries(value).map(([what, amount]) => share(what, amount));
+  const node = bar(name, () => shares.reduce((sum, kid) => sum + amountNow(kid), 0));
+  for (const kid of shares) kid.bar = node;
+  node.setKids(shares);
+  return node;
 }
 
 function wrapBars(given) {
@@ -35,7 +46,7 @@ function wrapBars(given) {
         'bars start at zero: show the amounts, and say which way in the name',
       );
     }
-    const node = bar(name, value);
+    const node = barOf(name, value);
     node.chart = this;
     return node;
   });
@@ -43,6 +54,7 @@ function wrapBars(given) {
 
 export const bars = part('bars', {
   doc: `bars({ name: 3, other: 5 }, { unit, max, digits, label, as }) or bars([5, 2, 8]): amounts beside each other on one scale, which is the largest amount of the film, or max. The label stands under them.
+An amount may be made of several: bars({ rate: { interest: 3, repaid: 5 } }), and .at('rate', 'interest') is one of them.
 0 is an amount and has its number; null is none yet: the name stands alone until .to(9).
 .at('name').to(9) grows while the words about it are said; an amount may be a function. .at(2) is the second bar: .as() .mark().
 .to({ name: 4, other: 1 }) gives all of them, in this order. .push({ third: 2 }) .insert(1, {...}) .pop() .shift().
@@ -98,13 +110,17 @@ say\`Largest first, \${() => wait.sort((a, b) => b - a)}it is plain where to beg
   },
   becomes(kid, v) {
     const to = Array.isArray(v) ? v[1] : v;
-    if (kid.text !== String(to)) kid.to(to);
+    if (isOptions(to) || kid.text !== String(to)) kid.to(to);
   },
-  key: (kid) => kid.tracks.value.target(),
-  find(key) {
+  key(kid) {
+    const value = kid.tracks.value.target();
+    return isLive(value) ? value() : value;
+  },
+  find(key, share) {
     const row = inOrder(this);
-    if (typeof key === 'number') return row[key - 1];
-    return row.find((kid) => kid.now.name === String(key));
+    const found =
+      typeof key === 'number' ? row[key - 1] : row.find((kid) => kid.now.name === String(key));
+    return share === undefined || !found ? found : found.at(share);
   },
   keys() {
     return inOrder(this).map((kid, i) => kid.now.name || i + 1);

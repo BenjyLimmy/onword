@@ -545,6 +545,8 @@ say`It waits ${() => course.set({ to: 90 })}for ${() => course.to(52)}twenty sec
 
 `bars({ name: 3, other: 5 }, { unit, max, digits, label, as })` or `bars([5, 2, 8])`: amounts beside each other on one scale, which is the largest amount of the film, or max. The label stands under them.
 
+An amount may be made of several: `bars({ rate: { interest: 3, repaid: 5 } })`, and `.at('rate', 'interest')` is one of them.
+
 0 is an amount and has its number; null is none yet: the name stands alone until `.to(9)`.
 
 `.at('name').to(9)` grows while the words about it are said; an amount may be a function. `.at(2)` is the second bar: `.as()` `.mark()`.

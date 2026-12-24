@@ -2,9 +2,22 @@
 import { amount, isLive, LAST } from '../../part/index.js';
 import { Track } from '../../time/index.js';
 import { decimalsOf } from './label.js';
+import { sharesOf } from './share.js';
 
-/** Every number a bar is given in the film. */
-const amountsOf = ({ tracks: { value } }) => value.values().filter((v) => typeof v === 'number');
+const isNumber = (v) => typeof v === 'number';
+
+/** Every number a bar is given in the film; of one that is made of several, what they are together. */
+function amountsOf(bar) {
+  const tracks = sharesOf(bar).map((kid) => kid.tracks.value);
+  if (!tracks.length) return bar.tracks.value.values().filter(isNumber);
+  const times = [-Infinity, ...tracks.flatMap(({ keys }) => keys.map((key) => key.t))];
+  return times.map((t) =>
+    tracks
+      .map((track) => track.target(t))
+      .filter(isNumber)
+      .reduce((sum, v) => sum + v, 0),
+  );
+}
 
 /** The amount at the top of the scale: the same all through the film. */
 export function highestAmount(chart) {
