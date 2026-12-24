@@ -1,5 +1,6 @@
 // Words that are too small, or too wide for the shape they are written on, and parts that got less room than they asked for.
 import { called } from '../problems.js';
+import { isDrawing, largerRepair } from './drawing-repairs.js';
 import { hasLetters, itemsOf } from './drawn-items.js';
 import { isGoingIn, isGrowing, parentAt, partOnStage } from './where.js';
 import { atTime } from './wording.js';
@@ -52,7 +53,9 @@ function reportSmallPart(film, node, { sizes, t }, least) {
       : `${who}: ${sizes.size} words, "${first}" among them, are`;
   film.problem(
     `${what} ${least} px high ${atTime(t)}, below ${SMALLEST_PX}`,
-    'show fewer things beside it, so that it gets more room',
+    isDrawing(node)
+      ? largerRepair(film, node, t, least)
+      : 'show fewer things beside it, so that it gets more room',
     node.site,
     `small ${node.id}`,
   );
@@ -114,10 +117,21 @@ function pastGround(text, below) {
       const isOff = [text.x0 + 4, text.x1 - 4].some(
         (end) => huesOf(under(shapes, end)) !== huesOf(ground),
       );
-      return isOff ? Math.max(ground.x0 - text.x0, text.x1 - ground.x1) : 0;
+      return isOff ? { px: Math.max(ground.x0 - text.x0, text.x1 - ground.x1), ground } : null;
     }
   }
-  return 0;
+  return null;
+}
+
+/** Whether the words would have room in the shape, and only stand too far to one side. */
+const wouldFit = (text, ground) => text.x1 - text.x0 < ground.x1 - ground.x0 - 8;
+
+function widthRepair(node, item, ground) {
+  if (node.def.name === 'box') return 'write fewer words, or give the box more room';
+  if (wouldFit(item, ground)) {
+    return `there is room for them: write them at the middle of the shape, or with align: 'left' at its left edge`;
+  }
+  return 'make the shape wider, or write the words smaller or in two lines';
 }
 
 /** Words that stick out of the shape they are written on. */
@@ -125,12 +139,10 @@ export function reportWideWords(film, { node, items }, t) {
   for (const [i, item] of items.entries()) {
     if (item.kind !== 'text' || !hasLetters(item.text)) continue;
     const past = pastGround(item, items.slice(0, i));
-    if (past <= 4 || !standStill(film, node, t, [item])) continue;
+    if (!past || past.px <= 4 || !standStill(film, node, t, [item])) continue;
     film.problem(
-      `"${item.text}" in ${called(node, film)} is ${Math.round(past)} px wider than the shape it is written on ${atTime(t)}`,
-      node.def.name === 'box'
-        ? 'write fewer words, or give the box more room'
-        : 'make the shape wider, or write the words smaller or in two lines',
+      `"${item.text}" in ${called(node, film)} ${wouldFit(item, past.ground) ? 'goes' : 'is'} ${Math.round(past.px)} px ${wouldFit(item, past.ground) ? 'past' : 'wider than'} the shape it is written on ${atTime(t)}`,
+      widthRepair(node, item, past.ground),
       node.site,
       `wide ${node.id} ${item.text}`,
     );
@@ -158,6 +170,10 @@ function besideIt(film, node, t, { length, flow }) {
   }
   return list.sort((a, b) => b[1] - a[1]);
 }
+
+/** Whether nothing takes room from it. */
+export const isAlone = (film, node, t) =>
+  AXES.every((axis) => !besideIt(film, node, t, axis).length);
 
 /** The axis on which there is less room for one cell more, and that room in px. */
 function shortAxis(room, cells, cell) {

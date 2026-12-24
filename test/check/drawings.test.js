@@ -1,6 +1,7 @@
 // What check sees inside a drawing of the film's own: words that lie on each other, are crossed or too wide, and marks on nothing.
 import { test } from 'node:test';
 import { box, col, custom, row, say, show, text } from 'onword';
+import { examine, verdict } from '../../src/check/index.js';
 import { ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { expectAmong, expectText } from '../support/problems.js';
@@ -206,4 +207,105 @@ test('check: words of an own drawing that are wider than their shape are named; 
   expectText(onNarrowShape[0], /^"a long name" in custom "the bar" is \d+ px wider/);
   same(onThreeShapes, []);
   same(onWideShape, []);
+});
+
+/** What check says of a film with one drawing in it, each problem with its repair. */
+const saidOf = (body) =>
+  verdict(examine(build(body))).problems.map(({ what, fix }) => `${what}; ${fix}`);
+
+test('check: what goes too fast in a drawing is named by its piece, with the limit and with what moves it', () => {
+  const race = (options, change) => () => {
+    const track = custom({
+      w: 1700,
+      h: 300,
+      name: 'the track',
+      state: { at: 0 },
+      draw(pen, s) {
+        pen.circle(60 + 1500 * s.at, 80, 40, { fill: 'blue' });
+        if (options.words) pen.text(options.words, 60 + 1500 * s.at, 200);
+      },
+    });
+    show(track);
+    say`One ${() => change(track)}two.`;
+  };
+  const byState = saidOf(race({ words: '100' }, (track) => track.change('at', 1, { d: 0.5 })));
+  expectAmong(
+    byState,
+    /"100" in "the track" goes .*with words 1,500 px a second is the most, without 4,000: give it \d\.\d s or more, \.to\(\{ at: 1 \}, \{ d: \d\.\d \}\)/,
+  );
+  const quoted = saidOf(race({ words: '"100"' }, (track) => track.change('at', 1, { d: 0.5 })));
+  expectAmong(quoted, /^[^"]*"100" in "the track" goes/);
+  const plain = saidOf(race({}, (track) => track.change('at', 1, { d: 0.5 })));
+  expectAmong(
+    plain,
+    /the blue circle in "the track" goes .*; 4,000 px a second is the most: give it/,
+  );
+});
+
+test('check: a piece of a drawing is as fast as the camera shows it, and one that is off the screen is not told of', () => {
+  const swiftIn = (near) => {
+    const film = build(() => {
+      const land = custom({
+        w: 1920,
+        h: 1080,
+        name: 'the land',
+        state: { u: 0 },
+        places: { town: [800, 500, 96, 54], shore: [100, 100, 96, 54] },
+        draw(pen, s) {
+          pen.rect(0, 0, 1920, 1080, { fill: 'sunk' });
+          pen.circle(810 + 70 * s.u, 527, 4, { fill: 'red' });
+        },
+      });
+      show(land);
+      say`One two ${() => near && zoom(land.at(near))}three four five six seven eight nine ten.`;
+      say`And then ${() => land.to({ u: 1 }, { d: 0.3 })}it goes over there and stays there for a while.`;
+    });
+    return examine(film).findings.filter(({ text }) => /px a second/.test(text)).length;
+  };
+  same(swiftIn(null), 0, 'from far away:');
+  same(swiftIn('town'), 1, 'close by:');
+  same(swiftIn('shore'), 0, 'off the screen:');
+});
+
+test('check: a repair for words in a drawing names the size, the edge or the place that would do', () => {
+  const drawn = (draw) =>
+    saidOf(() => {
+      show(custom({ w: 900, h: 400, name: 'the plan', draw }));
+      say`One two three.`;
+    });
+  expectAmong(
+    drawn((pen) => pen.text('tiny', 300, 200, { size: 20 })),
+    /"tiny" in custom "the plan" is 30 px high .*; write them with size: 24 or more$/,
+  );
+  expectAmong(
+    drawn((pen) => pen.text('far out', -480, 200)),
+    /"far out" in custom "the plan" reaches \d+ px past the edge .*; write it further in: the words of a drawing stay 24 px inside/,
+  );
+  const aside = drawn((pen) => {
+    pen.rect(200, 100, 300, 80, { fill: 'blue.soft' });
+    pen.text('aside', 490, 140, { align: 'left' });
+  });
+  expectAmong(
+    aside.length ? aside : ['nothing'],
+    /nothing|there is room for them: write them at the middle/,
+  );
+});
+
+test('check: a drawing that stands still is told to move its states, not to send a message', () => {
+  const still = (state) =>
+    saidOf(() => {
+      show(
+        custom({
+          w: 900,
+          h: 400,
+          name: 'the plan',
+          state,
+          draw: (pen) => pen.circle(300, 200, 90, { fill: 'blue' }),
+        }),
+      );
+      say`This pushes the next one, and that one pushes the next one again, and so it goes on and on until the very last of them all has been pushed over.`;
+      say`And nobody in the whole room has ever seen anything as beautiful as that long line of them, one falling after the other without an end.`;
+    });
+  expectAmong(still({ fallen: 0 }), /stands still .*\.to\(\{ fallen \}\) moves the drawing/);
+  expectAmong(still({}), /stands still .*give the drawing a state and move it/);
 });

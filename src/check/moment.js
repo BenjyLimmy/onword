@@ -1,8 +1,9 @@
 // Everything that is asked of one moment.
-import { called } from '../problems.js';
+import { called, short } from '../problems.js';
+import { isDrawing } from './drawing-repairs.js';
 import { boundsOf, itemsOf } from './drawn-items.js';
 import { reportCrossedWords, reportOverlaps, reportTextsOnTexts } from './overlap.js';
-import { noteSmallWords, reportLostSize, reportWideWords } from './size.js';
+import { isAlone, noteSmallWords, reportLostSize, reportWideWords } from './size.js';
 import { isInMessage, parentAt, partOnStage } from './where.js';
 import { atTime } from './wording.js';
 
@@ -28,7 +29,7 @@ const LEFT = 0.4; // of its way: until then a message lies on what it comes from
 const isJustLeaving = (node, t) =>
   !!node.tracks.go?.keys.some((key) => key.d && t > key.t && t < key.t + LEFT * key.d);
 
-/** The box of every part on the stage: [part, box][]. */
+/** The box of every part on the stage, and what is drawn in it: [part, box, items][]. */
 function boxesOf(resting, t) {
   const parts = new Map();
   for (const { node, items } of resting) {
@@ -37,7 +38,7 @@ function boxesOf(resting, t) {
     if (parentAt(part, t)?.def.overlay) continue;
     parts.set(part, [...(parts.get(part) ?? []), ...items]);
   }
-  return [...parts].map(([part, items]) => [part, boundsOf(items)]);
+  return [...parts].map(([part, items]) => [part, boundsOf(items), items]);
 }
 
 /** Whether the whole picture is in the frame, not a part of it. */
@@ -55,18 +56,33 @@ const kept = (resting) =>
     return { node, items: items.filter((item) => item.kind === 'text') };
   });
 
+const pastEdge = (box) =>
+  Math.max(
+    MARGIN_PX - box.x0,
+    MARGIN_PX - box.y0,
+    box.x1 - FRAME.width + MARGIN_PX,
+    box.y1 - FRAME.height + MARGIN_PX,
+  );
+
+function edgeRepair(film, node, t, word) {
+  if (word) {
+    return `write it further in: the words of a drawing stay ${MARGIN_PX} px inside the screen, all else may run off`;
+  }
+  if (isAlone(film, node, t)) {
+    return 'make it smaller or take something out of it: nothing else stands in its way';
+  }
+  return 'show fewer things beside it, or split this picture in two';
+}
+
 function reportPastEdge(film, boxes, t) {
-  for (const [node, box] of boxes) {
-    const past = Math.max(
-      MARGIN_PX - box.x0,
-      MARGIN_PX - box.y0,
-      box.x1 - FRAME.width + MARGIN_PX,
-      box.y1 - FRAME.height + MARGIN_PX,
-    );
+  for (const [node, box, items] of boxes) {
+    const past = pastEdge(box);
     if (past <= 1) continue;
+    const word = isDrawing(node) && items?.find((item) => pastEdge(item) === past);
+    const inWords = word ? `"${short(word.text)}" in ` : '';
     film.problem(
-      `${called(node, film)} reaches ${Math.round(past)} px past the edge ${atTime(t)}`,
-      'show fewer things beside it, or split this picture in two',
+      `${inWords}${called(node, film)} reaches ${Math.round(past)} px past the edge ${atTime(t)}`,
+      edgeRepair(film, node, t, word),
       node.site,
       `edge ${node.id}`,
     );

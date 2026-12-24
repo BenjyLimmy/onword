@@ -68,6 +68,7 @@ const makePart = (picture, { name, states, places }) =>
     holds: true,
     sizes: false,
     sizesWhy: 'w and h say how large it is',
+    states: Object.keys(states),
     scene: isWholePicture(picture) && { w: picture.w, h: picture.h },
     takes: ['w', 'h', 'name', 'state', 'places', 'draw'],
     main: name ? 'called' : undefined,

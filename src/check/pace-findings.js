@@ -1,6 +1,7 @@
 // What is wrong with the pace of the whole film, each with its line and a repair.
 import { lineOf, short } from '../problems.js';
 import { crowdedPictures, MOST_THINGS } from './crowded.js';
+import { pieceCalled, slowerRepair } from './drawing-repairs.js';
 import { newNames } from './new-names.js';
 import { oncePerFilm } from './once.js';
 import { returns } from './returns.js';
@@ -52,14 +53,17 @@ const silenceFindings = ({ film, all, silences, told }) =>
     }));
 
 /** What makes a way slow enough. */
-function slowerWay(way) {
+function slowerWay(film, way) {
   if (way.flow) return 'let it flow at a lower rate, or let one mark stand for several';
+  if (way.piece) return slowerRepair(film, way, FASTEST);
   const least = Math.ceil((way.d * way.peak * 10) / FASTEST[way.words ? 'words' : 'plain']) / 10;
-  const isDriven = way.node.def.name === 'custom' || way.node.follows.size > 0;
-  return isDriven
+  return way.node.follows.size > 0
     ? `give it ${least} s: .to(..., { d: ${least} }), and put the next change at a later word; or let it go less far`
     : 'let the two stand near each other, or let it go out here and come in there';
 }
+
+const whoGoes = (film, way) =>
+  way.piece ? `${pieceCalled(way.piece)} in ${travellerOf(film, way)}` : travellerOf(film, way);
 
 /** The fastest way of each thing in each line that is too fast to follow. */
 function fastFindings({ film, all }) {
@@ -73,8 +77,8 @@ function fastFindings({ film, all }) {
     kind: 'fast',
     line: step?.line ?? way.flow?.cue?.source ?? lineOf(way.node.site),
     t: way.t,
-    text: `${travellerOf(film, way)} goes ${way.flow ? '' : `${inPixels(way.far)} px in ${inSeconds(way.d)}, `}${inPixels(way.peak)} px a second${way.flow ? '' : ' at its fastest'}: nobody can follow that`,
-    fix: slowerWay(way),
+    text: `${whoGoes(film, way)} goes ${way.flow ? '' : `${inPixels(way.far)} px in ${inSeconds(way.d)}, `}${inPixels(way.peak)} px a second${way.flow ? '' : ' at its fastest'}: nobody can follow that`,
+    fix: slowerWay(film, way),
     much: Math.min(9, way.peak / 1000),
     at: step ? [step] : [],
   }));

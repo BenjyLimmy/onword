@@ -1,6 +1,7 @@
 // Everything that goes from one place to another, found by looking at the film many times a second.
+import { STAGE } from '../draw/index.js';
 import { oncePerFilm } from './once.js';
-import { piecesOf, speedOf, speedsAt } from './pieces.js';
+import { piecesOf, placeOf, speedOf, speedsAt } from './pieces.js';
 import { parentAt } from './where.js';
 
 /** Looks a second. */
@@ -22,8 +23,7 @@ export const isTooFast = (way) => rush(way) > 1;
 function placeSeen(film, node, t) {
   if (node.homes[0].t > t || film.presence(node) < 0.3) return null;
   if (node.def.layout && !node.framedAt(t)) return null;
-  // what the camera leaves where it is on the screen goes nowhere
-  const place = film.isDocked(node) ? film.onScreen(film.place(node)) : film.place(node);
+  const place = placeOf(film, node);
   const { x, y, w, h, k } = place;
   const isOnStage = x <= 1920 && y <= 1080 && x + w * k >= 0 && y + h * k >= 0;
   return k && isOnStage ? place : null;
@@ -37,10 +37,21 @@ const isChanging = (node, t) =>
 const flowIn = (node, t) =>
   isChanging(node, t) ? null : node.flows?.findLast((flow) => flow.t <= t && flow.until >= t);
 
+/** How near the camera is to a drawing, and whether it shows a piece of it. */
+function viewOf(film, node, t) {
+  const near = film.nearness(node);
+  if (near === 1) return { near, shows: () => true };
+  const [cx, cy, z] = film.camera.at(t);
+  const [w, h] = [STAGE.w / 2 / z, STAGE.h / 2 / z];
+  const shows = ([x0, y0, x1, y1]) => x1 > cx - w && x0 < cx + w && y1 > cy - h && y0 < cy + h;
+  return { near, shows };
+}
+
 /**
  * What is seen at one look: key -> { node, piece, box, v }. A key is a node, or the name of a
  * piece of a drawing. `v`: the speed of a piece that was measured closely: a car that begins again
- * on the left, or a number that now stands at another bar, has not gone there.
+ * on the left, or a number that now stands at another bar, has not gone there. `near`: so many times
+ * faster it goes on the screen, for the camera is near.
  */
 function seenAt(film, nodes, t, before) {
   const seen = new Map();
@@ -54,18 +65,20 @@ function seenAt(film, nodes, t, before) {
       if (node.def.name !== 'custom') continue;
       const flow = flowIn(node, t);
       if (!flow && !isChanging(node, t)) continue;
-      drawings.push({ node, flow, pieces: piecesOf(film, node, place) });
+      const { near, shows } = viewOf(film, node, t);
+      const pieces = piecesOf(film, node, place).filter(({ box }) => shows(box));
+      drawings.push({ node, flow, near, pieces });
     }
   });
-  for (const { node, flow, pieces } of drawings) {
+  for (const { node, flow, near, pieces } of drawings) {
     // by its name a piece may seem to go fast that is another one now, and only then it is looked at closely
     const isSwift = ({ key, box }) =>
-      before.has(key) && Math.hypot(...speedOf(before.get(key).box, box, 1 / RATE)) > SWIFT;
+      before.has(key) && near * Math.hypot(...speedOf(before.get(key).box, box, 1 / RATE)) > SWIFT;
     const speeds = pieces.some(isSwift) ? speedsAt(film, node, pieces, t) : new Map();
     for (const piece of pieces) {
-      const { key, words, box } = piece;
+      const { key, look, words, box } = piece;
       const v = isSwift(piece) ? (speeds.get(key) ?? [0, 0]) : undefined;
-      seen.set(key, { node, piece: true, words, box, v, flow });
+      seen.set(key, { node, piece: look, words, box, v, flow, near });
     }
   }
   return seen;
@@ -87,7 +100,8 @@ function movingAt(seen, before, t) {
   const moving = new Map();
   for (const [key, one] of seen) {
     if (!before.has(key)) continue;
-    const v = one.v ?? speedOf(before.get(key).box, one.box, 1 / RATE);
+    const own = one.v ?? speedOf(before.get(key).box, one.box, 1 / RATE);
+    const v = own.map((x) => x * (one.near ?? 1));
     const speed = Math.hypot(...v);
     if (speed > STANDS) moving.set(key, { ...one, v, speed });
   }
@@ -194,7 +208,10 @@ function joined(ways) {
       continue;
     }
     const more = way.t + way.d - before.t - before.d;
-    if (rush(way) > rush(before)) Object.assign(before, { peak: way.peak, words: way.words });
+    if (rush(way) > rush(before)) {
+      const { piece, words, peak } = way;
+      Object.assign(before, { piece, words, peak });
+    }
     if (more <= 0) continue;
     before.far += way.far * Math.min(1, more / way.d);
     before.d += more;

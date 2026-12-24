@@ -1,4 +1,6 @@
 // What the picture could do at a word, and with which verbs.
+import { bare } from '../problems.js';
+import { drawingMove, otherMove } from './drawing-repairs.js';
 import { bareWord, isLittle, spokenPart, wordsOf } from './spoken-names.js';
 
 /** What a word asks the picture to do, and with which verbs: the first that fits is proposed. */
@@ -97,11 +99,20 @@ function askedMove(words) {
   return { word: middleWord(words), move: ANY_MOVE };
 }
 
+/** The verbs that something in this picture has: a drawing has its states, and only what stands there can send. */
+function fitting(move, film, spoken, t) {
+  const drawn = drawingMove(film, spoken, t);
+  if (drawn) return [move[0], drawn];
+  const other = move[1].startsWith('link(') && otherMove(film, t);
+  return other ? ['something moves', other] : move;
+}
+
 /** Where in these words something could happen, to what, and with which verbs. */
 export function repairIdea(film, words, t) {
   const { word, move } = askedMove(words);
-  const [what, verbs] = move;
-  const part = spokenPart(film, words, t);
+  const spoken = spokenPart(film, words, t);
+  const [what, verbs] = fitting(move, film, spoken, t);
+  const part = spoken && bare(spoken, film, t);
   const at = word ? `at "${bareWord(word)}"` : 'here';
   return `${at}${part ? ` on ${part}` : ''} ${what}: ${verbs}`;
 }

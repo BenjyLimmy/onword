@@ -28,7 +28,7 @@ const KINDS = [
   {
     kind: 'small',
     harm: 65,
-    says: /wider than the shape|px high at|asks for size|cannot be told apart|px long:/,
+    says: /wider than the shape|past the shape|px high at|asks for size|cannot be told apart|px long:/,
   },
   {
     kind: 'cross',
@@ -55,7 +55,7 @@ const subjectOf = ({ what }) =>
   )?.[1];
 
 /** What goes too far, or too fast. */
-const goerOf = ({ what }) => what.match(/(?:^|: )("[^"]+"|\w+) goes [\d,]+ px/)?.[1];
+const goerOf = ({ what }) => what.match(/("[^"]+"|\w+) goes [\d,]+ px (?!past)/)?.[1];
 
 /** A problem with its kind, its second and the picture it is in. */
 function sorted(problem, pictures) {

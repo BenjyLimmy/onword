@@ -1,5 +1,5 @@
 // Which parts of the picture a sentence speaks of.
-import { bare, said } from '../problems.js';
+import { said } from '../problems.js';
 import { isCarried } from './where.js';
 
 const LITTLE = new Set(
@@ -72,9 +72,9 @@ export function namedParts(film, spoken, parts, t) {
   return named;
 }
 
-/** The part that these words of the narration speak of, as the film calls it, or ''. */
+/** The part that these words of the narration speak of, or undefined. */
 export function spokenPart(film, words, t) {
   const spoken = wordsOf(words.map((w) => w.text).join(' '));
   const named = namedParts(film, spoken, partsAt(film, t), t);
-  return named.size ? bare([...named.values()].at(-1)[0], film, t) : '';
+  return [...named.values()].at(-1)?.[0];
 }

@@ -6,6 +6,10 @@ const MOMENT_S = 0.004;
 /** What goes less far in a moment stands, as far as anybody sees. */
 const STANDS_PX = 0.2;
 
+/** Where a drawing is, in px of the stage; what the camera leaves where it is on the screen goes nowhere. */
+export const placeOf = (film, node) =>
+  film.isDocked(node) ? film.onScreen(film.place(node)) : film.place(node);
+
 /** How far both ends of a side went together: what only grows on one side goes nowhere. */
 export const shared = (a, b) => (a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(b)) : 0);
 
@@ -81,7 +85,7 @@ function nextOf({ look, key, box }, { looks, keys }) {
  * what comes in, goes out or begins again at the other end has not gone there.
  */
 export function speedsAt(film, node, pieces, t) {
-  const lookAt = (time) => sorted(film.at(time, () => piecesOf(film, node, film.place(node))));
+  const lookAt = (time) => sorted(film.at(time, () => piecesOf(film, node, placeOf(film, node))));
   const [soon, later] = [lookAt(t + MOMENT_S), lookAt(t + 2 * MOMENT_S)];
   const speeds = new Map();
   for (const piece of pieces) {
