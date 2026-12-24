@@ -66,7 +66,7 @@ Aim: ten commands a film.
 - **The picture says what is true now.** What is gone, full or refused looks so and stays so; what is over is taken back at the word that ends it. Pointing (`focus`, `mark`) is never the event.
 - **Height is short.** A picture is drawn at full size up to 890 px: a box with icon and `sub` takes 290 (`beside: true` 170), a plain one 120, a line between two 100 (140 with words), a titled frame 130. So at most two boxes with the icon on top stand one above the other, three with `beside: true`, four plain.
 - **Few first, then many**; draw a size, not its number; compare side by side.
-- **A question (`ask`) is the one the viewer has now**, one to three in a film, about a thing that changes or is ringed at its word.
+- **A question (`ask`) is the one the viewer has now**, one to three in a film, about a thing that changes or is ringed at its word. Word it as a question, "Is web doing everything correctly?": the voice easily speaks "So web does everything right?" like a statement.
 - **End in the picture of the question**, changed to the answer: no new name, no new picture. `pause(1)` after the sentence that matters most.
 - A picture may stand still for 8 s of speech. Never add motion to pass a check. Sentences of 20 words or fewer, in spoken language.
 - **`custom` only when the drawing is the idea** (a mechanism, a map): the check sees less in it, and each motion is yours to time.
