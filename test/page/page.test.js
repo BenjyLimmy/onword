@@ -22,6 +22,21 @@ const open = (text, voice) =>
     return page.open(pathToFileURL(file).href, voice);
   });
 
+test('page: a film has the theme it gives itself, and one that is not there is told', async () => {
+  const themed = (theme) => open(SMALL.replace('{ terms', `{ theme: '${theme}', terms`));
+  same((await open(SMALL)).theme, 'paper');
+  same((await themed('night')).theme, 'night');
+  const { theme, problems } = await themed('dark');
+  same(theme, 'paper');
+  same(problems, [
+    {
+      line: 2,
+      what: 'the theme "dark" is not there',
+      fix: "write theme: 'paper' or theme: 'night'",
+    },
+  ]);
+});
+
 const SMALL = `import { box, film, say, show } from 'onword';
 export default film('Small', { terms: { web: 'webb' } }, () => {
   show(box('web'));

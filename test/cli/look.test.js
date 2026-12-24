@@ -1,5 +1,5 @@
 // look: frames of a film as pictures.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ok, same } from '../support/assert.js';
@@ -50,4 +50,18 @@ test('look: with --night the frame has the dark theme', () =>
     const pictureOfDay = readFileSync(bright.lines[0]);
     const dark = await onword(['look', SMALL_FILM, '1', '--night'], { cache });
     ok(!readFileSync(dark.lines[0]).equals(pictureOfDay), 'both are the same');
+  }));
+
+test('look: a film has the theme that it gives itself, unless a flag asks for another', () =>
+  withTempFolder(async (cache) => {
+    const own = path.join(cache, 'dark.js');
+    const small = readFileSync(SMALL_FILM, 'utf8');
+    writeFileSync(own, small.replace('{ colours', "{ theme: 'night', colours"));
+    const pictureOf = async (...words) => {
+      const { lines } = await onword(['look', ...words, '1'], { cache });
+      return readFileSync(lines[0]);
+    };
+    const [day, night] = [await pictureOf(SMALL_FILM), await pictureOf(SMALL_FILM, '--night')];
+    ok((await pictureOf(own)).equals(night), 'its own theme is not drawn');
+    ok((await pictureOf(own, '--paper')).equals(day), '--paper does not win');
   }));

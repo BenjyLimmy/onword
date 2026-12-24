@@ -47,6 +47,7 @@ function failed(error, repair) {
 /** The facts of the film that is open, as data that can leave the page. */
 const about = () => ({
   title: film.title,
+  theme: film.theme,
   duration: film.duration,
   problems: film.problems.map(({ line, what, fix }) => ({ line, what, fix })),
   terms: film.terms ?? {},
@@ -72,10 +73,10 @@ const about = () => ({
   pictures: film.pictures.length,
 });
 
-/** One frame in full size. */
-function look(t, theme) {
+/** One frame in full size. Here and below `asked` is the theme that the command asks for, before the one of the film. */
+function look(t, asked) {
   const whole = canvas(1920, 1080);
-  paint(whole.getContext('2d', { alpha: false }), film.frame(t), { theme });
+  paint(whole.getContext('2d', { alpha: false }), film.frame(t), { theme: asked ?? film.theme });
   return png(whole);
 }
 
@@ -92,8 +93,8 @@ window.rig = {
     return { ...examine(film), undrawable };
   },
   look,
-  sheet: (options) => sheet(film, options),
-  tiles: (times, theme) => tiles(film, times, theme),
+  sheet: ({ theme: asked } = {}) => sheet(film, { theme: asked ?? film.theme }),
+  tiles: (times, asked) => tiles(film, times, asked ?? film.theme),
   parts,
   names: () => Object.keys(library),
 };

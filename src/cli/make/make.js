@@ -104,8 +104,8 @@ async function stillThere(target, before) {
   return `${target} is still the one made before, on ${before.toLocaleString('sv-SE').slice(0, 16)}`;
 }
 
-/** @param {{ out?: string, theme: string, captions?: boolean, speaker: object }} how */
-export async function makeFilm(file, { out, theme, captions = false, speaker }) {
+/** @param {{ out?: string, theme?: string, captions?: boolean, speaker: object }} how */
+export async function makeFilm(file, { out, theme: asked, captions = false, speaker }) {
   const from = performance.now();
   const lap = stopwatch();
   const { took, timed } = timer();
@@ -117,8 +117,9 @@ export async function makeFilm(file, { out, theme, captions = false, speaker }) 
   const studio = await openStudio();
   try {
     const voice = await spokenFilm(studio.view, full, speaker, lap);
-    const job = { full, folder, voice, theme };
+    const job = { full, folder, voice, theme: asked };
     const { film, sheet } = await checkedFilm(studio.view, job, lap);
+    const theme = asked ?? film.theme;
 
     const frames = Math.round(film.duration * FULL.fps);
     const [made, sound] = await Promise.all([

@@ -53,7 +53,7 @@ Aim: ten commands a film.
 | `clean` | removes what was unused for 30 days |
 | `setup` | fetches the browser, names what is missing |
 
-`--night`: the dark theme. The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none`: effects and subtitles, no speech. Another voice: `docs/voices.md`.
+`film(title, { theme: 'night' }, ...)`: the dark theme; `--night` and `--paper` on a command win. The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none`: effects and subtitles, no speech. Another voice: `docs/voices.md`.
 
 ## What you decide
 

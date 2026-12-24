@@ -13,12 +13,13 @@ ${COMMAND} parts [name]                      what a film can show; with a name: 
 ${COMMAND} patterns [name]                   short films to start from, and when to use each; with a name: its code and its picture
 ${COMMAND} setup [--voice]                   looks for what is needed and fetches the browser; with --voice the built-in voice too
 ${COMMAND} clean                             removes what no film has used for 30 days
---night                                  check, look, make, parts and patterns in the dark theme
+--night, --paper                         check, look, make, parts and patterns in the dark or the light theme, whatever theme the film gives itself
 --voice none | qwen | '<command>'        check, look and make: who speaks. none: a film without speech; a command: a program of your own`;
 
 const flag = { type: 'boolean' };
 const text = { type: 'string' };
-const FILM = { night: flag, voice: text };
+const THEME = { night: flag, paper: flag };
+const FILM = { ...THEME, voice: text };
 
 /** For each its options, how many words it takes at most, and what it does with them. A command is loaded when it is asked for; it may give back an exit code. */
 const COMMANDS = {
@@ -43,12 +44,12 @@ const COMMANDS = {
     run: async (...given) => (await import('./commands/voice.js')).voice(...given),
   },
   parts: {
-    options: { night: flag },
+    options: THEME,
     most: 1,
     run: async (...given) => (await import('./commands/parts.js')).parts(...given),
   },
   patterns: {
-    options: { night: flag },
+    options: THEME,
     most: 1,
     run: async (...given) => (await import('./commands/patterns.js')).patterns(...given),
   },
@@ -84,8 +85,9 @@ async function runCommand([name, ...rest]) {
   if (words.length > most) {
     throw new Stop(`"${words[most]}" is one word too many for ${COMMAND} ${name}`);
   }
-  const { night, ...others } = values;
-  return run(words, { ...others, theme: night ? 'night' : 'paper' });
+  const { night, paper, ...others } = values;
+  if (night && paper) throw new Stop('--night or --paper, not both');
+  return run(words, { ...others, theme: (night && 'night') || (paper && 'paper') || undefined });
 }
 
 /** Runs one command. @param {string[]} args what stands behind the name of the program @returns {Promise<number>} the exit code */

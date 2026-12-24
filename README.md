@@ -79,7 +79,7 @@ Then take one of the files below, or a pattern from `onword patterns`, and chang
 | `onword setup` | Fetches the browser, with `--voice` the speech models |
 | `onword clean` | Removes what no film has used for 30 days |
 
-`--night` gives `check`, `look` and `make` the dark theme. `--voice none | qwen | '<command>'` says for the same three who speaks: nobody, the built-in voice, or [a program of your own](docs/voices.md).
+`film(title, { theme: 'night' }, ...)` is a film in the dark theme. `--night` or `--paper` gives `check`, `look` and `make` the dark or the light one, whatever the film says. `--voice none | qwen | '<command>'` says for the same three who speaks: nobody, the built-in voice, or [a program of your own](docs/voices.md).
 
 `--captions` is for places where people watch without sound, such as a feed on a phone:
 

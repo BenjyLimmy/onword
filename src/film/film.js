@@ -2,7 +2,7 @@
 // src/stage holds what happens to the picture. Where things stand is worked out afterwards
 // (src/layout), and frames are drawn from the record (src/frame).
 
-import { brush, createPen } from '../draw/index.js';
+import { brush, createPen, themes } from '../draw/index.js';
 import { createFrame } from '../frame/index.js';
 import { solve } from '../layout/index.js';
 import { explain, lineOf, near, place as placeOf, site } from '../problems.js';
@@ -94,9 +94,10 @@ export class Film extends Stage {
   waveCount = 0;
   mute = 0;
 
-  constructor(title, { colours = {}, terms = {} } = {}, times, from, lastRun) {
+  constructor(title, { colours = {}, terms = {}, theme = 'paper' } = {}, times, from, lastRun) {
     super();
     Object.assign(this, { title, terms, times, lastRun });
+    this.theme = this.themeCalled(theme, from);
     this.colours = {};
     this.tints = new Map();
     for (const [name, value] of Object.entries(colours)) {
@@ -108,6 +109,14 @@ export class Film extends Stage {
       this.colours[name] = hue;
       for (const word of words) this.tints.set(String(word), hue);
     }
+  }
+
+  /** The look of the film, which a flag of the command can overrule. */
+  themeCalled(name, from) {
+    if (Object.hasOwn(themes, name)) return name;
+    const known = Object.keys(themes).map((one) => `theme: '${one}'`);
+    this.problem(`the theme "${name}" is not there`, `write ${known.join(' or ')}`, from);
+    return 'paper';
   }
 
   register(node) {

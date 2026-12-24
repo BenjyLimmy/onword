@@ -1,5 +1,5 @@
 // make --captions: a second film beside the usual one, higher by the strip in which the words stand.
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ok, same } from '../support/assert.js';
@@ -51,15 +51,19 @@ test('make: with --captions there is a film of its own, 4 to 3, beside the usual
     same(await subtitlesOf(captioned), await subtitlesOf(usual));
   }));
 
-test('make: without speech the captions come at the estimated times, at night too', () =>
+test('make: without speech the captions come at the estimated times, in a film that asks for the dark theme too', () =>
   withTempFolder(async (folder) => {
     const cache = path.join(folder, 'cache');
     const out = path.join(folder, 'night.mp4');
-    const made = await onword(['make', SMALL_FILM, '--captions', '--night', '--out', out], {
-      cache,
-    });
+    // of the same name as the small film, so that its record is found
+    const film = path.join(folder, 'fixtures', 'small.js');
+    mkdirSync(path.dirname(film));
+    const small = readFileSync(SMALL_FILM, 'utf8');
+    writeFileSync(film, small.replace('{ colours', "{ theme: 'night', colours"));
+    const made = await onword(['make', film, '--captions', '--out', out], { cache });
     same(made.code, 0, made.out);
-    const { captions, compared, worst } = recordOf(cache);
+    const { captions, compared, worst, theme } = recordOf(cache);
+    same(theme, 'night');
     ok(compared > captions.length, `${compared} pictures compared, ${captions.length} captions`);
     ok(worst > 40, `the picture least like its frame has ${worst} dB`);
     same((await streamsOf(out)).video.height, 1440);

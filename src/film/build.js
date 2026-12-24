@@ -11,7 +11,7 @@ const MOST_CORRECTIONS = 3;
 /** Seconds that two runs may differ and still agree. */
 const SAME_S = 0.05;
 /** What film() takes: every option that Film reads has its name here. */
-const OPTIONS = ['colours', 'terms'];
+const OPTIONS = ['colours', 'terms', 'theme'];
 
 /** @returns a film: `build(times?)` gives `{ duration, lines, sounds, problems, frame(t) }` */
 export function film(title, given, body) {
