@@ -43,10 +43,11 @@ function wrapBars(given) {
 
 export const bars = part('bars', {
   doc: `bars({ name: 3, other: 5 }, { unit, max, digits, label, as }) or bars([5, 2, 8]): amounts beside each other on one scale, which is the largest amount of the film, or max. The label stands under them.
+0 is an amount and has its number; null is none yet: the name stands alone until .to(9).
 .at('name').to(9) grows while the words about it are said; an amount may be a function. .at(2) is the second bar: .as() .mark().
 .to({ name: 4, other: 1 }) gives all of them, in this order. .push({ third: 2 }) .insert(1, {...}) .pop() .shift().
 .swap(i, j): both are picked up and change places. .keep([2, 3]) or .keep('network'): only these stay. .sort() by size. .walk(i, j, (n) => ...).`,
-  example: `const wait = bars({ disk: 12, network: 30, waiting: 0 }, { unit: 'ms', label: 'where the time goes' });
+  example: `const wait = bars({ disk: 12, network: 30, waiting: null }, { unit: 'ms', label: 'where the time goes' });
 show(wait);
 say\`The disk is quick, and \${() => wait.at('network').mark()}so is the network.\`;
 say\`But \${() => { wait.at('waiting').as('slow'); wait.at('waiting').to(190); }}most of the time is spent waiting in line.\`;

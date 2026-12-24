@@ -537,6 +537,8 @@ say`It waits ${() => course.set({ to: 90 })}for ${() => course.to(52)}twenty sec
 
 `bars({ name: 3, other: 5 }, { unit, max, digits, label, as })` or `bars([5, 2, 8])`: amounts beside each other on one scale, which is the largest amount of the film, or max. The label stands under them.
 
+0 is an amount and has its number; null is none yet: the name stands alone until `.to(9)`.
+
 `.at('name').to(9)` grows while the words about it are said; an amount may be a function. `.at(2)` is the second bar: `.as()` `.mark()`.
 
 `.to({ name: 4, other: 1 })` gives all of them, in this order. `.push({ third: 2 })` `.insert(1, {...})` `.pop()` `.shift()`.
@@ -545,7 +547,7 @@ say`It waits ${() => course.set({ to: 90 })}for ${() => course.to(52)}twenty sec
 
 ```js
 const wait = bars(
-  { disk: 12, network: 30, waiting: 0 },
+  { disk: 12, network: 30, waiting: null },
   { unit: 'ms', label: 'where the time goes' },
 );
 show(wait);
@@ -564,7 +566,7 @@ say`Largest first, ${() => wait.sort((a, b) => b - a)}it is plain where to begin
 
 ### histogram
 
-`histogram({ from, to, unit, step, counts, data: [numbers], label, as })`: how many fell into each step of a line of numbers; `counts: true` writes how many. The label stands under the line.
+`histogram({ from, to, unit, step, counts, data: [numbers], label, as })`: how many fell into each step of a line of numbers; `counts: true` writes how many over every step that has any. The label stands under the line.
 
 `.to([counts])` sets all steps.
 

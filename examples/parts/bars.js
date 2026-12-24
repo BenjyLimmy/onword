@@ -6,7 +6,7 @@ export default film(
   { colours: { quick: 'blue', slow: 'red', done: 'green' } },
   () => {
     const wait = bars(
-      { disk: 12, network: 30, waiting: 0 },
+      { disk: 12, network: 30, waiting: null },
       { unit: 'ms', label: 'where the time goes' },
     );
     show(wait);

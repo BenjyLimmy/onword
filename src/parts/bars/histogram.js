@@ -30,7 +30,7 @@ function dropInto(target, n, isAlone) {
 }
 
 export const histogram = part('histogram', {
-  doc: `histogram({ from, to, unit, step, counts, data: [numbers], label, as }): how many fell into each step of a line of numbers; counts: true writes how many. The label stands under the line.
+  doc: `histogram({ from, to, unit, step, counts, data: [numbers], label, as }): how many fell into each step of a line of numbers; counts: true writes how many over every step that has any. The label stands under the line.
 .to([counts]) sets all steps.
 .drop(value, count) or .drop([numbers]): they fall into place while the words are said; returns the step they fell into.
 .at(1000) the step that holds 1000, .at([200, 1000]) all from 200 to 1000: .as() .mark().

@@ -2,9 +2,11 @@
 import { test } from 'node:test';
 import { bars, histogram, say, show, value } from 'onword';
 import { inspect } from '../../src/draw/index.js';
+import { NAME_ROOM_PX } from '../../src/parts/bars/bar.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import {
+  bottom,
   cueAt,
   momentsBetween,
   placeAt,
@@ -43,6 +45,66 @@ test('bars: the height is the amount, on one scale for the whole picture; the nu
 
   const words = wordsAt(film, film.duration);
   ok(words.join(' ').includes('40'), `no 40 in ${words.join('|')}`);
+  same(problemsOf(film), []);
+});
+
+/** The number over a bar at second t with how much of it is seen, or nothing. */
+const numberOver = (film, bar, t) => {
+  const place = placeAt(film, bar, t);
+  const isOver = ({ text, x0, x1 }) => /\d/.test(text) && x0 >= place.x && x1 <= right(place);
+  return textsAt(film, t).find(isOver);
+};
+
+test('bars: an amount of 0 has its number on the line and no bar', () => {
+  let chart;
+  const film = build(() => {
+    const level = value(0);
+    chart = bars({ before: 906, after: 0, live: () => level.now, falling: 12 }, { unit: 'ms' });
+    show(chart);
+    say`Now ${() => chart.at('falling').to(0)}there are none of them left ${FILLER}.`;
+  });
+
+  const { duration } = film;
+  const other = numberOver(film, chart.at('before'), duration);
+  for (const [name, t] of [
+    ['after', 0],
+    ['after', duration],
+    ['live', duration],
+    ['falling', duration],
+  ]) {
+    const { text, size, alpha, y1 } = numberOver(film, chart.at(name), t) ?? {};
+    same([text, size, alpha], ['0 ms', other.size, 1], name);
+    const place = placeAt(film, chart.at(name), t);
+    const line = bottom(place) - NAME_ROOM_PX * place.k;
+    ok(y1 < line && line - y1 < size, `${name}: it does not stand on the line`);
+    near(heightAt(film, chart.at(name), t), 0, 0.01, name);
+  }
+  same(problemsOf(film), []);
+});
+
+test('bars: null is no amount yet: the name stands alone, and the number comes in with the first amount', () => {
+  let chart;
+  const film = build(() => {
+    chart = bars({ disk: 10, first: null, none: null, gone: 7 }, { unit: 'ms' });
+    show(chart);
+    say`Now ${() => {
+      chart.at('first').to(20);
+      chart.at('none').to(0);
+      chart.at('gone').to(null);
+    }}all of it is known ${FILLER}.`;
+  });
+
+  const seen = (name, t) => numberOver(film, chart.at(name), t);
+  const from = film.cues[0].t;
+  for (const name of ['first', 'none']) {
+    same(seen(name, from - 0.1), undefined, name);
+    const { alpha } = seen(name, from + 0.2);
+    ok(alpha > 0.1 && alpha < 0.9, `${name} is there at once: ${alpha}`);
+  }
+  same(seen('first', film.duration).text, '20 ms');
+  same(seen('none', film.duration).text, '0 ms');
+  same(seen('gone', film.duration), undefined);
+  ok(wordsAt(film, 0).includes('none'), 'its name is not there');
   same(problemsOf(film), []);
 });
 

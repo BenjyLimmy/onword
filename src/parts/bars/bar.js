@@ -1,8 +1,8 @@
 // One bar: its amount, and its name under the line.
-import { clamp, isLive, part } from '../../part/index.js';
+import { isLive, part } from '../../part/index.js';
 import { CARRIED_PROPS } from '../shared/order.js';
 import { inherit } from '../shared/tint.js';
-import { highestAmount, numberStyle } from './amounts.js';
+import { highestAmount, numberShare, numberStyle } from './amounts.js';
 import { solidFill, VALUE_STYLE, valueInk, withUnit } from './label.js';
 
 export const NAME_ROOM_PX = 64;
@@ -15,7 +15,7 @@ export const bar = part('bar', {
   main: 'value',
   ring: [6, 6],
   leaves: 0.3,
-  props: { name: 'text', value: ['count', 0], ...CARRIED_PROPS },
+  props: { name: 'text', value: ['count', null], ...CARRIED_PROPS },
   size(pen, s) {
     const { value } = this.tracks;
     if (isLive(value.first) || value.live) {
@@ -41,7 +41,7 @@ export const bar = part('bar', {
     s.base = s.h - NAME_ROOM_PX;
     s.wide = Math.round(Math.min(200, s.w * 0.62));
     s.words = withUnit(s.value, numberStyle(this.chart));
-    s.there = clamp(s.high / 6);
+    s.there = numberShare(this);
   },
   /** Its number, the bar and its name. */
   body(pen, s) {
@@ -70,6 +70,8 @@ export const bar = part('bar', {
             radius: Math.min(14, high / 2),
           }),
         );
+      }
+      if (s.there > 0) {
         pen.group({ alpha: s.there }, () =>
           pen.text(s.words, x, top - 38, {
             ...VALUE_STYLE,
