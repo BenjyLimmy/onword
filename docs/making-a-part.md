@@ -103,7 +103,7 @@ A dot on a curve, a note on a timeline: give the kid `rect(pen, s, up)` returnin
 
 ## In `s`
 
-Your props (of a piece whose own colour may be missing: `inherit(s.as, up.as)` from `src/parts/shared/tint.js`, or it goes through ink while it changes), plus `w h` (the box), `t` (seconds, for a turning sign only), `px` (its text size), `enter`, `ghost off out` (0 to 1; `out`: the author said `.out()`; the part is made pale and loses its fill for you), `hue` (or null), `ink` (words in its colour), `tone`: `fill rim edge text second line`, already mixed while the colour changes. `s.of(kid)` is where a kid is now: `{ x, y, w, h, a }` (`a`: how much of it is there), for edges and brackets. A `text` prop that is changing is not a string: hand it to `pen.text`, `pen.block`, `pen.icon`, `pen.measure`, or ask `amount(s.sub)` (0 to 1: is there anything).
+Your props (of a piece whose own colour may be missing: `inherit(s.as, up.as)` from `src/parts/shared/tint.js`, or it goes through ink while it changes), plus `w h` (the box), `t` (seconds, for a turning sign only), `px` (its text size), `enter`, `ghost off out` (0 to 1; `out`: the author said `.out()`; the part is made pale for you, with a trace of its colour), `hue` (or null), `ink` (words in its colour), `tone`: `fill rim edge text second line`, already mixed while the colour changes. `s.of(kid)` is where a kid is now: `{ x, y, w, h, a }` (`a`: how much of it is there), for edges and brackets. A `text` prop that is changing is not a string: hand it to `pen.text`, `pen.block`, `pen.icon`, `pen.measure`, or ask `amount(s.sub)` (0 to 1: is there anything).
 
 Colours are theme names, never hex. A hue only ever comes from `s.tone` or `s.ink`.
 

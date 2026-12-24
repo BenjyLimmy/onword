@@ -3,7 +3,7 @@
 import { between } from '../draw/index.js';
 import { clock, Swap } from '../time/index.js';
 import { rig } from './rig.js';
-import { OUT, PX, share, toneOf } from './states.js';
+import { outTone, PX, share, toneOf } from './states.js';
 
 /** States that go for all that a thing is made of; the others are a sign on its corner. */
 const OF_ALL_PIECES = ['ghost', 'off'];
@@ -23,8 +23,10 @@ export function readNow(node) {
   s.wentOut = s.out; // without its ghost, for what stands in it
   if (!node.def.ownGhost) s.out = Math.max(s.out, s.ghost);
   if (s.out > 0) {
-    s.tone = between(s.tone, OUT, s.out);
-    s.ink = s.out < 1 ? [s.ink, 'muted', s.out] : 'muted';
+    const hue = s.wentOut > 0 ? settledHue(s.hue) : null;
+    const pale = hue ? `${hue}.ink` : 'muted';
+    s.tone = between(s.tone, outTone(hue, node.def.look), s.out);
+    s.ink = s.out < 1 ? [s.ink, pale, s.out] : pale;
   }
   return s;
 }

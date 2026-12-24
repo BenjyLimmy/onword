@@ -11,8 +11,8 @@ const LEAST_IN_OUTLINE = 0.85;
 
 export const STATES = ['plain', 'ghost', 'off', 'busy', 'ok', 'no'];
 
-/** The colours of what no longer counts: there, but pale and without a fill. */
-export const OUT = {
+/** The colours of what is only an outline, or no longer counts and has no colour: without a fill. */
+const OUT = {
   fill: 'ground',
   rim: 'line',
   edge: 'line',
@@ -20,6 +20,14 @@ export const OUT = {
   second: 'faint',
   line: 'faint',
 };
+
+/** The colours of what no longer counts, before it is made pale. What had a colour keeps a trace of it: it still says which one of them this was. */
+export function outTone(hue, look) {
+  if (!hue) return OUT;
+  const [line, soft] = [`${hue}.line`, `${hue}.soft`];
+  if (look === 'rimmed') return { ...OUT, rim: line, edge: line, line };
+  return { ...OUT, fill: soft, rim: line, edge: line, text: `${hue}.ink`, line };
+}
 
 const tones = new Map();
 export const toneOf = (hue, look) => {

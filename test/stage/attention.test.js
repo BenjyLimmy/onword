@@ -1,6 +1,7 @@
 // focus, mark, visit, zoom, out() and back(): what is pointed at, and for how long.
 import { test } from 'node:test';
 import {
+  all,
   box,
   cells,
   col,
@@ -25,6 +26,37 @@ import { expectAmong } from '../support/problems.js';
 const quietAt = (film, thing, t) => drawnFor(film, thing, t)[0]?.quiet;
 
 const zoomAt = (film, t) => film.at(t, () => film.camera.read())[2];
+
+test('out: what is pale still tells its colour, and what had none has none', () => {
+  let red;
+  let blue;
+  let plain;
+  let words;
+  let heap;
+  const film = build(
+    () => {
+      red = box('write', { as: 'bad' });
+      blue = box('read', { as: 'cold' });
+      plain = box('other');
+      words = text('gone', { as: 'bad' });
+      heap = cells(2, { as: 'cold' });
+      show(col(row(red, blue, plain), row(words, heap)));
+      say`one ${() => all(red, blue, plain, words, heap).out()}two three four`;
+    },
+    { colours: { bad: 'red', cold: 'blue' } },
+  );
+
+  const coloursOf = (thing) => {
+    const items = drawnFor(film, thing, film.duration);
+    ok(items[0].quiet > 0.5, 'it is not pale');
+    return new Set(items.flatMap(({ fill, stroke }) => `${fill} ${stroke}`.match(/red|blue/g)));
+  };
+  same([...coloursOf(red)], ['red']);
+  same([...coloursOf(blue)], ['blue']);
+  same([...coloursOf(words)], ['red']);
+  same([...coloursOf(heap.at(1))], ['blue']);
+  same([...coloursOf(plain)], [null]);
+});
 
 test('out: a thing or a piece stays in its place, pale, through the lines that follow, also under a focus on it, until back()', () => {
   let items;

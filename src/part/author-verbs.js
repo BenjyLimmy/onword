@@ -130,7 +130,8 @@ export const authorVerbs = {
   },
 
   /**
-   * It no longer counts: it stays where it is, pale and without a fill, until back() or reset().
+   * It no longer counts: it stays where it is, pale, with a trace of its colour, until back() or
+   * reset().
    */
   out() {
     return this.set({ out: 1 });

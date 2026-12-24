@@ -42,7 +42,7 @@ Making a part does not show it: `show` and `add` do.
 | `.set({ sub: '3 left' })` | Changes options |
 | `.at(key)` | A piece of it, by its text or its place, counted from 1, or `-1` from the end. A piece works wherever a part works |
 | `.mark()`, `.mark('text')` | A ring round it, or round a piece, until the line ends. `{ hold: true }` keeps it |
-| `.out()`, `.back()` | Goes pale because it no longer counts, and comes back |
+| `.out()`, `.back()` | Goes pale because it no longer counts, with a trace of its colour, and comes back |
 | `.reset()` | As it was when it was first shown: its colour, state, words, items and places, a line that was cut, and all that is in it. `all(a, b).reset()` does it for several, before a scene runs again. A `value()` goes back with `.to()` |
 | `b.layOn(a)`, `b.liftOff()` | b goes onto a like a clear sheet: what is the same at the same place becomes one, what differs is seen on itself. Its place stays empty until it goes back there. Then take out what differs (`add(x, { from: b.at('4') })`) or `remove(b)`: one is left |
 | `.hold(part)`, `.drop(part)` | Keeps something small beside it, which moves along. A part that is held elsewhere travels here; `{ copy: true }` leaves one there. For a whole part, a node of a graph, a row of lanes, and a place, a dot or a vector in a plot; at any other piece, `brace(piece, 'words')` or `link(piece, part)` |
