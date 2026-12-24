@@ -1,6 +1,20 @@
 // The part `brace`: how wide it is, on which side it stands, and what it follows.
 import { test } from 'node:test';
-import { add, box, brace, cells, col, formula, list, remove, row, say, show, text } from 'onword';
+import {
+  add,
+  box,
+  brace,
+  cells,
+  col,
+  formula,
+  list,
+  remove,
+  row,
+  say,
+  sequence,
+  show,
+  text,
+} from 'onword';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { facesAt } from '../support/faces.js';
@@ -317,4 +331,26 @@ test('brace: what it cannot go over, and a side that is none, are told', () => {
     'a brace has no side "under"',
     "a brace goes over parts, and got 'q'",
   ]);
+});
+
+test('brace: a remark of a sequence can have one', () => {
+  let remark;
+  let bracket;
+  const film = build(() => {
+    const [ann, bob] = [box('ann'), box('bob')];
+    const talk = sequence([ann, bob]);
+    show(talk);
+    say`One ${() => {
+      remark = talk.note(ann, 'cannot read it');
+    }}two three four ${() => {
+      bracket = brace(remark, 'words');
+      add(bracket);
+    }}five six seven.`;
+  });
+
+  ok(!film.broken, 'the film does not draw');
+  const [from, to] = armsAt(film, bracket, film.duration);
+  const place = placeAt(film, remark, film.duration);
+  near(from, place.x, 1);
+  near(to, right(place), 1);
 });

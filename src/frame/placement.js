@@ -74,10 +74,9 @@ export function placement(view) {
     s.k = p.k;
     const lift = node.def.card && s.lift !== undefined && liftOf(node);
     if (lift) s.lift = Math.max(s.lift, lift);
-    node.of ??= (kid) => local(kid, node);
-    node.outline ??= (kid) => outline(kid, node);
-    s.of = node.of;
-    s.outline = node.outline;
+    // under one name of its own: a note has an `of` too, the machine it stands under
+    node.insideOf ??= { of: (kid) => local(kid, node), outline: (kid) => outline(kid, node) };
+    Object.assign(s, node.insideOf);
     node.def.live?.call(node, pen, s);
     return s;
   }
