@@ -100,7 +100,7 @@ These settings are read from the environment, and there are no others:
 </p>
 
 1. The voice speaks each line and tells when each word is heard. The built-in one listens to what it said, and says a line again when a word came out wrong.
-2. The film file runs in a headless browser and writes down what changes at which word. Then the whole film is laid out at once, so that a picture has room from the start for what comes into it later.
+2. The film file runs in a headless browser and writes down what changes at which word. Then the whole film is laid out at once. So what opens a picture stands large in the middle, and makes room in one move for all that comes later.
 3. The checks refuse a film in which words overlap, something moves too fast to follow, or nobody speaks for too long.
 4. The browser draws 60 frames for each second. `ffmpeg` joins them with speech, effects and subtitles, and the finished file is compared with the film.
 

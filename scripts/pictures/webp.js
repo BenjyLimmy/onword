@@ -33,5 +33,5 @@ export function saveClip(file, frames) {
     end += ms;
     return ['-d', String(Math.round(end) - start), '-m', '6', saved(`frame-${i}.png`, png)];
   });
-  run('img2webp', ['-loop', '0', ...args, '-o', file]);
+  run('img2webp', ['-min_size', '-loop', '0', ...args, '-o', file]);
 }
