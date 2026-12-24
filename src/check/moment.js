@@ -3,7 +3,7 @@ import { called, short } from '../problems.js';
 import { isDrawing } from './drawing-repairs.js';
 import { boundsOf, itemsOf } from './drawn-items.js';
 import { reportCrossedWords, reportOverlaps, reportTextsOnTexts } from './overlap.js';
-import { isAlone, noteSmallWords, reportLostSize, reportWideWords } from './size.js';
+import { isAlone, noteSmallWords, reportLostSize, reportWideWords, SMALLEST_PX } from './size.js';
 import { isInMessage, parentAt, partOnStage } from './where.js';
 import { atTime } from './wording.js';
 
@@ -53,7 +53,9 @@ const isFlying = (film, t) =>
 const kept = (resting) =>
   resting.map(({ node, items }) => {
     if (node.def.name !== 'custom') return { node, items };
-    return { node, items: items.filter((item) => item.kind === 'text') };
+    // too small to be read, they are told of as that, or the camera goes there later
+    const isRead = ({ kind, size }) => kind === 'text' && size >= SMALLEST_PX / 2;
+    return { node, items: items.filter(isRead) };
   });
 
 const pastEdge = (box) =>
