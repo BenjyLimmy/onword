@@ -1,0 +1,203 @@
+// What check remarks on the pace of a film: silences, results without time, what is too fast, what goes and comes back.
+import { test } from 'node:test';
+import { add, box, col, custom, grid, link, pause, row, say, show, value } from 'onword';
+import { findings } from '../../src/check/pace-findings.js';
+import { travels } from '../../src/check/travels.js';
+import { ok, same } from '../support/assert.js';
+import { build } from '../support/build.js';
+import { emptySpace, rollingDot } from '../support/drawings.js';
+import { expectText } from '../support/problems.js';
+
+const kindsIn = (film) => findings(film).map((finding) => finding.kind);
+
+const findingIn = (film, kind) => findings(film).find((finding) => finding.kind === kind);
+
+test('pace: a step that begins before the one before it is over is named, with the word at which to cut the sentence', () => {
+  const film = build(() => {
+    const turn = value(0);
+    const [a, b, c] = ['a', 'b', 'c'].map((name) => box(name));
+    const boxes = row(a, b);
+    show(col(rollingDot(turn, 900), boxes));
+    say`Now ${() => turn.run(3)}it goes ${() => boxes.setKids([b, c, a])}and goes there now.`;
+  });
+  const found = findings(film).find(({ kind }) => ['stands', 'steps', 'silence'].includes(kind));
+
+  expectText(found?.text, /^the step at "and" begins \d\.\d s before that of "it" is over/);
+  same([found.split.word, found.at.length, found.refuses], ['and', 2, false]);
+});
+
+test('pace: a way that is too fast to follow is named', () => {
+  const film = build(() => {
+    const turn = value(0);
+    show(rollingDot(turn, 1300));
+    say`Now ${() => turn.run(3)}it runs.`;
+  });
+
+  ok(kindsIn(film).includes('fast'), JSON.stringify(findings(film)));
+});
+
+test('pace: a long silence between two lines is named, but not one with a pause()', () => {
+  const filmWith = (between) =>
+    build(() => {
+      const a = box('a');
+      const b = box('b');
+      const line = link(a, b);
+      show(row(a, emptySpace(900), b), line);
+      say`Now it ${() => {
+        line.send('one');
+        line.reply('two');
+      }}goes.`;
+      between();
+      say`There it is.`;
+    });
+  const silent = filmWith(() => {});
+  const paused = filmWith(() => pause(1));
+
+  ok(kindsIn(silent).includes('silence'), 'the silence is not named');
+  ok(!kindsIn(paused).includes('silence'), 'a pause is on purpose');
+});
+
+test('pace: a thing that goes away and comes back is named', () => {
+  const film = build(() => {
+    const [a, b, c] = ['a', 'b', 'c'].map((name) => box(name));
+    show(row(a, b));
+    say`One two three four five six.`;
+    show(row(a, c));
+    say`One two three four five six.`;
+    show(row(a, b));
+    say`One two three.`;
+  });
+
+  expectText(findingIn(film, 'back')?.text, /^"b" goes away at .* and is back/);
+});
+
+test('pace: a thing made anew with the same name comes back too', () => {
+  const film = build(() => {
+    const a = box('a');
+    show(row(a, box('b')));
+    say`One two three four five six.`;
+    show(row(a));
+    say`One two three four five six.`;
+    show(row(a, box('b')));
+    say`One two three.`;
+  });
+
+  expectText(findingIn(film, 'back')?.text, /^"b" goes away/);
+});
+
+test('pace: nothing is found in a film with one step a sentence', () => {
+  const film = build(() => {
+    const a = box('a');
+    const b = box('b');
+    const line = link(a, b);
+    show(row(a, b), line);
+    say`Now ${() => {
+      line.send('one');
+      b.as('good');
+    }}it goes over there. And ${() => a.out()}that is all of it.`;
+  });
+
+  same(findings(film), []);
+});
+
+test('pace: what a message did, told at a later word, is no step of its own', () => {
+  const film = build(() => {
+    const a = box('a');
+    const b = box('b');
+    const line = link(a, b);
+    show(row(a, b), line);
+    say`Now ${() => line.send('one')}it goes over there ${() => b.as('good')}and that is good for all of us here.`;
+  });
+
+  same(findings(film), []);
+});
+
+test('pace: two messages may follow each other without a rest', () => {
+  const film = build(() => {
+    const [a, b, c] = ['a', 'b', 'c'].map((name) => box(name));
+    const first = link(a, b);
+    const second = link(b, c);
+    show(row(a, b, c), first, second);
+    say.quick`Now ${() => first.send('one')}it goes ${() => second.send('two')}from there to there as we said.`;
+  });
+
+  ok(!kindsIn(film).includes('stands'), JSON.stringify(findings(film)));
+});
+
+test('pace: a series of messages in one function is named, and said to be the cause of the silence it makes', () => {
+  const filmWith = (sentence) =>
+    build(() => {
+      const a = box('a');
+      const b = box('b');
+      const line = link(a, b);
+      const sendThree = () => {
+        line.send('x');
+        line.reply('y');
+        line.send('z');
+      };
+      show(row(a, b), line);
+      say`Now ${sendThree}${sentence}`;
+      say`There it is.`;
+    });
+  const withWords = filmWith(
+    'it goes there and it comes back and then it goes there again as we have said before.',
+  );
+  const withoutWords = filmWith('it goes there.');
+
+  const [series, ...more] = findings(withWords);
+  same([series.kind, more.length], ['series', 0]);
+  expectText(series.text, /^3 messages one after the other at "it", 1\.\d s apart/);
+  ok(!series.refuses, 'a series alone refuses the film');
+
+  const [silence] = findings(withoutWords);
+  same([silence.kind, silence.refuses], ['silence', true]);
+  expectText(
+    silence.text,
+    /3 messages one after the other at "it" take \d\.\d s, with \d words left to say/,
+  );
+});
+
+test('pace: a place that only marks where something is does not travel', () => {
+  const film = build(() => {
+    const strip = custom({
+      w: 900,
+      h: 90,
+      name: 'strip',
+      state: { x: 0 },
+      places: { tip: (state) => [state.x, 0, 40, 40] },
+      draw(pen) {
+        pen.rect(0, 0, 900, 90, { fill: 'blue' });
+      },
+    });
+    show(strip, link(strip.at('tip'), box('a')));
+    say`Now ${() => strip.to({ x: 800 }, 0.3)}it is there and all is well.`;
+  });
+
+  ok(!travels(film).some((way) => way.node.def.name === 'place'), 'the place travels');
+});
+
+test('pace: more than twelve names in a picture are a remark', () => {
+  const names = 'ant bee cat dog eel fox gnu hen ibis jay kea lynx mole'.split(' ');
+  const filmWith = (count) =>
+    build(() => {
+      const boxes = names.slice(0, count).map((name) => box(name));
+      show(grid(5, ...boxes));
+      say`Here ${() => boxes[0].mark()}are all of them in one picture for you.`;
+    });
+
+  ok(kindsIn(filmWith(13)).includes('many'), 'thirteen are not named');
+  ok(!kindsIn(filmWith(12)).includes('many'), 'twelve are named');
+});
+
+test('pace: a new name in the last sentence is a remark', () => {
+  const film = build(() => {
+    const alpha = box('alpha');
+    show(row(alpha, box('beta')));
+    for (let i = 0; i < 6; i++) say`One two three ${() => alpha.mark()}four five six.`;
+    say`And the last is ${() => add(box('gamma'))}gamma, as you see here.`;
+  });
+  const found = findingIn(film, 'end');
+
+  expectText(found?.text, /the new name "gamma"/);
+  ok(!found.refuses, 'it refuses the film');
+});

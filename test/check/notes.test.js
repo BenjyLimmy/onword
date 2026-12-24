@@ -1,0 +1,119 @@
+// What check notes for the author to judge: none of it refuses a film.
+import { test } from 'node:test';
+import { ask, box, col, link, number, row, ruler, say, show, value } from 'onword';
+import {
+  lateNumbers,
+  messagesOnTheClock,
+  questionsWithoutSign,
+  stillAtWork,
+} from '../../src/check/notes.js';
+import { same } from '../support/assert.js';
+import { build, everyProblem } from '../support/build.js';
+import { expectText } from '../support/problems.js';
+
+const EIGHTEEN_WORDS = 'and so on and on for quite a while with more and more and more words of it';
+
+const problemsAbout = (film, what) => everyProblem(film).filter((problem) => what.test(problem));
+
+test('check: a question at which nothing changes and nothing is ringed gets a note, however short it is', () => {
+  const notesOn = (question) => {
+    const film = build(() => {
+      const kubelet = box('kubelet');
+      const pod = box('pod');
+      show(row(kubelet, pod));
+      say`One ${() => kubelet.set({ sub: 'runs' })}two three four.`;
+      question(kubelet, pod);
+      say`That ${() => pod.set({ sub: 'runs' })}is why it is there.`;
+    });
+    same(problemsAbout(film, /asks/), []);
+    return questionsWithoutSign(film).map((note) => note.text);
+  };
+
+  const [found, ...more] = notesOn(() => ask`Why there?`);
+  expectText(found, /asks "Why there\?"/);
+  same(more, []);
+
+  const ringed = notesOn((kubelet) => ask`Why ${() => kubelet.mark()}there?`);
+  const changed = notesOn((_kubelet, pod) => ask`Why ${() => pod.as('red')}there?`);
+  same(ringed, []);
+  same(changed, []);
+});
+
+test('check: a part that stays busy long after the last thing that had to do with it gets a note, and is no fault', () => {
+  const notesWith = (endWork) => {
+    const film = build(() => {
+      const argo = box('Argo');
+      const pod = box('pod');
+      show(row(argo, pod));
+      say`One ${() => argo.set({ state: 'busy' })}two three four five.`;
+      say`Then ${() => endWork(argo)}something else, ${EIGHTEEN_WORDS}, ${() => pod.set({ sub: 'new' })}${EIGHTEEN_WORDS}.`;
+    });
+    same(problemsAbout(film, /busy/), []);
+    return stillAtWork(film).map((note) => note.text);
+  };
+
+  const [found, ...more] = notesWith(() => {});
+  expectText(found, /^box "Argo" stays busy until \d+\.\d s/);
+  same(more, []);
+
+  same(
+    notesWith((argo) => argo.set({ state: null })),
+    [],
+  );
+});
+
+test('check: a number that only begins to count when the words about it are over gets a note', () => {
+  const SENTENCE = 'Hours pass, and nothing at all happens to any of them.';
+  const comesWithItsCount = build(() => {
+    const count = number(0);
+    const column = col(box('a'));
+    show(column);
+    say`${() => {
+      column.add(count);
+      count.to(24);
+    }}${SENTENCE}`;
+  });
+  const isThereBefore = build(() => {
+    const count = number(0);
+    const column = col(box('a'));
+    show(column);
+    say`Look ${() => column.add(count)}at this one here.`;
+    say`${() => count.to(24)}${SENTENCE}`;
+  });
+
+  const [found, ...more] = lateNumbers(comesWithItsCount);
+  expectText(found?.text, /"Hours pass," is over/);
+  same(more, []);
+  same(lateNumbers(isThereBefore), []);
+});
+
+test('check: time that passes on a ruler while a message is on its way is told, and is no fault', () => {
+  const wordsNoted = (speak) => {
+    const film = build(() => {
+      const kubelet = box('kubelet');
+      const apiServer = box('API server');
+      const line = link(kubelet, apiServer);
+      const now = value(0);
+      show(col(row(kubelet, apiServer), ruler({ from: 0, to: 60, now })), line);
+      speak(line, now);
+    });
+    same(problemsAbout(film, /ruler|time passes/), []);
+    return messagesOnTheClock(film).map((note) => note.word);
+  };
+  const together = wordsNoted((line, now) => {
+    say`One two three ${() => {
+      now.to(20);
+      line.send('sign');
+    }}four five six seven eight nine.`;
+  });
+  const oneAfterTheOther = wordsNoted((line, now) => {
+    say`One two three ${() => now.to(20)}four five six seven eight ${() => line.send('sign')}nine ten eleven twelve.`;
+  });
+  const onlyTheMessage = wordsNoted((line) => {
+    say`One two three ${() => line.send('sign')}four five six seven eight nine.`;
+  });
+
+  same(together, ['four']);
+  same(oneAfterTheOther, []);
+  same(onlyTheMessage, []);
+});

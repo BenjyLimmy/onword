@@ -1,0 +1,112 @@
+// The named places of a drawing: marks, braces, links and terms find them.
+import { brush, createPen, inspect } from '../../draw/index.js';
+import { holderAt, part } from '../../part/index.js';
+import { quote } from '../../problems.js';
+import { authorPen, TOOLS } from './author-pen.js';
+
+const POINT_PX = 12;
+const MARGIN_PX = 14;
+/** A mark is looked at for so many seconds at most. */
+const LONGEST_LOOK = 6;
+
+/** Nothing is seen of it: it only has a box. */
+export const namedPlace = part('place', {
+  args: ['label'],
+  ownLabel: true,
+  enters: 0,
+  leaves: 0,
+  sizes: false,
+  props: { where: 'fixed' },
+  size: () => ({ w: 1, h: 1 }),
+  rect(_pen, s, up) {
+    const { at } = s.where;
+    const box = typeof at === 'function' ? at(up) : at;
+    if (!Array.isArray(box) || ![2, 4].includes(box.length) || !box.every(Number.isFinite)) {
+      throw new Error(
+        `the place '${s.label}' is ${quote(box)}: write [x, y] or [x, y, w, h], or a function of the state that gives it`,
+      );
+    }
+    const [x, y, w = 0, h = 0] = box;
+    return {
+      x: w ? x : x - POINT_PX / 2,
+      y: h ? y : y - POINT_PX / 2,
+      w: w || POINT_PX,
+      h: h || POINT_PX,
+    };
+  },
+  draw() {},
+});
+
+const doOverlap = (a, b) =>
+  a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** Whether the drawing has something in a box now, other than its own ground. */
+function isDrawnIn(box, pen, w, h) {
+  const isGround = ({ kind, x0, y0, x1, y1 }) =>
+    kind === 'rect' && x1 - x0 > 0.9 * w && y1 - y0 > 0.9 * h;
+  return inspect(pen.list).some((item) => {
+    const { x0, y0, x1, y1 } = item;
+    const isThere = item.alpha > 0.1 && doOverlap({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, box);
+    return isThere && !isGround(item);
+  });
+}
+
+function holds(node, inner) {
+  for (let up = inner; up; up = holderAt(up)) {
+    if (up === node) return true;
+  }
+  return false;
+}
+
+/** Whether another part stands in a box of the picture. */
+const isOtherPartIn = (box, film, pic) =>
+  film.nodes.some((node) => {
+    if (node === pic || node.maker === pic || node.def.layout || node.def.overlay) return false;
+    if (!node.homes.length || film.presence(node) < 0.5 || holds(node, pic)) return false;
+    const { x, y, w, h, k } = film.place(node);
+    return doOverlap({ x, y, w: w * k, h: h * k }, box);
+  });
+
+/**
+ * Says that a mark stands on a place of the drawing where nothing is drawn, as long as it is there.
+ */
+export function tellEmptyPlaces(film, setClock, pic, { draw, w, h }) {
+  const isFilledAt = (place, t) => {
+    setClock(t);
+    const pen = brush(createPen(), film.tints);
+    const s = { ...pic.read(), w, h };
+    const rect = place.def.rect.call(place, pen, place.read(), s);
+    const { x, y, k } = film.place(pic);
+    const box = {
+      x: rect.x - MARGIN_PX,
+      y: rect.y - MARGIN_PX,
+      w: rect.w + 2 * MARGIN_PX,
+      h: rect.h + 2 * MARGIN_PX,
+    };
+    draw.call(pic, authorPen(pen), s, TOOLS);
+    if (isDrawnIn(box, pen, w, h)) return true;
+    const inPicture = { x: x + box.x * k, y: y + box.y * k, w: box.w * k, h: box.h * k };
+    return isOtherPartIn(inPicture, film, pic);
+  };
+  const tellIfEmpty = (mark, place) => {
+    const lasts = Math.min(mark.until, film.duration, mark.from + LONGEST_LOOK) - mark.from;
+    const looks = [0.3, lasts / 2, lasts - 0.1].map((d) => mark.from + Math.max(0, d));
+    if (looks.some((t) => isFilledAt(place, t))) return;
+    film.problem(
+      `${pic.title} has nothing drawn at its place "${place.now.label}" while that is marked at ${mark.from.toFixed(1)} s`,
+      'mark it when it is drawn, or write the place where the thing stands',
+      mark.site,
+      `hollow ${place.id}`,
+    );
+  };
+  for (const mark of film.marks) {
+    for (const place of mark.target?.nodes ?? [mark.target]) {
+      if (!pic.kids.includes(place)) continue;
+      try {
+        tellIfEmpty(mark, place);
+      } catch {
+        // a drawing that fails says so when it is drawn
+      }
+    }
+  }
+}

@@ -1,0 +1,238 @@
+// The part `custom`: a drawing of the author, with places and states of its own.
+import { test } from 'node:test';
+import { add, box, brace, custom, formula, link, row, say, show, value } from 'onword';
+import { ok, same } from '../support/assert.js';
+import { build, everyProblem, problemsOf } from '../support/build.js';
+import { facesAt } from '../support/faces.js';
+import { middleX, placeAt, propAt, right } from '../support/probe.js';
+import { expectAmong, expectText } from '../support/problems.js';
+
+const [WHEEL_W, WHEEL_H] = [600, 500];
+const [HUB_X, HUB_Y, RADIUS] = [300, 250, 200];
+
+/** A wheel whose place 'end' goes round on its rim with the state `turn`. */
+const wheel = (more = {}) =>
+  custom({
+    w: WHEEL_W,
+    h: WHEEL_H,
+    name: 'the wheel',
+    state: { spoke: 0, turn: 0 },
+    places: {
+      radius: [HUB_X, HUB_Y - 10, RADIUS, 20],
+      end: (s) => [HUB_X + RADIUS * Math.cos(s.turn), HUB_Y - RADIUS * Math.sin(s.turn)],
+    },
+    draw(pen, s, { ease, mix }) {
+      pen.circle(HUB_X, HUB_Y, RADIUS, { stroke: 'ink' });
+      pen.line(HUB_X, HUB_Y, mix(HUB_X, HUB_X + RADIUS, s.spoke), HUB_Y, {
+        stroke: 'red',
+        alpha: ease(s.spoke, 0, 0.5),
+      });
+      pen.write('r', 400, 300, { fill: 'red.ink' });
+    },
+    ...more,
+  });
+
+/** All that is said about a film in which this drawing is shown. */
+const problemsWith = (options) =>
+  problemsOf(
+    build(() => {
+      show(custom({ w: 99, h: 99, ...options }));
+      say`One.`;
+    }),
+  );
+
+const nothing = () => {};
+const fullSquare = (pen) => pen.rect(0, 0, 300, 300, { fill: 'ink' });
+
+test('custom: messages call it by its name, and say which place or state is not there', () => {
+  const film = build(() => {
+    const drawing = wheel();
+    show(drawing);
+    drawing.at('hub');
+    drawing.to({ sppoke: 1 });
+    say`One.`;
+  });
+
+  const said = problemsOf(film).join('\n');
+  expectText(said, /custom "the wheel" has no piece 'hub'/);
+  expectText(said, /"the wheel".*sppoke/);
+});
+
+test('custom: a place can be marked, braced, linked; it moves with the state', () => {
+  const SLACK_PX = 2;
+  let drawing;
+  const film = build(() => {
+    drawing = wheel();
+    const end = box('end');
+    show(row(drawing, end));
+    const line = link(end, drawing.at('end'));
+    add(line, brace(drawing.at('radius'), 'r', { side: 'bottom' }));
+    say`One ${() => drawing.mark('radius')}two. ${() => drawing.to({ turn: Math.PI })}Three four five six.`;
+  });
+
+  same(problemsOf(film), []);
+  /** How far the place 'end' stands from x, a length in the drawing. */
+  const distanceTo = (x, t) => {
+    const whole = placeAt(film, drawing, t);
+    return Math.abs(
+      middleX(placeAt(film, drawing.at('end'), t)) - whole.x - (x / WHEEL_W) * whole.w,
+    );
+  };
+  ok(distanceTo(HUB_X + RADIUS, 0.4) < SLACK_PX, 'it does not stand on the rim');
+  ok(distanceTo(HUB_X - RADIUS, film.duration) < SLACK_PX, 'it did not go round');
+});
+
+test('custom: the term r of a formula sets out from the place named r, the others do not', () => {
+  const SLACK_PX = 60;
+  let drawing;
+  let sum;
+  const film = build(() => {
+    drawing = wheel({ places: { r: [300, 240, 200, 20] } });
+    show(drawing);
+    sum = formula('2 + r');
+    say`One two. ${() => add(sum, { from: [drawing.at('r')], copy: true })}Three four five six.`;
+  });
+
+  same(problemsOf(film), []);
+  const t = film.cues.at(-1).t + 0.1;
+  const [two, , r] = sum.kids.map((term) => placeAt(film, term, t));
+  const place = placeAt(film, drawing.at('r'), t);
+  ok(
+    Math.abs(middleX(r) - middleX(place)) < SLACK_PX,
+    `r does not begin at its place: ${r.x} ${place.x}`,
+  );
+  ok(two.x > right(place), 'the 2 begins there too');
+});
+
+test('custom: a formula that is asked to come from a place when it is made is told to be added instead', () => {
+  const film = build(() => {
+    const drawing = wheel();
+    show(drawing, formula('r', { from: [drawing.at('radius')] }));
+    say`One.`;
+  });
+
+  expectAmong(problemsOf(film), /formula\(\) itself takes nothing/);
+});
+
+test('custom: an r in a drawing is the r of a formula', () => {
+  const film = build(() => {
+    show(row(wheel(), formula('r')));
+    say`One.`;
+  });
+
+  const faces = facesAt(film, 0.6)
+    .filter((item) => item.text === 'r')
+    .map((item) => item.face);
+  same(faces, ['math.italic', 'math.italic']);
+});
+
+test('custom: a style the pen does not know is a problem that names those it knows', () => {
+  const cases = [
+    {
+      draw: (pen) => pen.text('r', 9, 9, { italic: true }),
+      said: /text\(\) has no style 'italic'.*font/,
+    },
+    {
+      draw: (pen) => pen.circle(9, 9, 9, { colour: 'red' }),
+      said: /circle\(\) has no style 'colour'.*stroke/,
+    },
+    {
+      draw: (pen) => pen.group({ alpha: 1 }, (inner) => inner.rect(0, 0, 9, 9, { fil: 'red' })),
+      said: /rect\(\) has no style 'fil'/,
+    },
+  ];
+  for (const { draw, said } of cases) expectAmong(problemsWith({ draw }), said);
+});
+
+test('custom: one without draw, and a place that is neither a point nor a box, are told', () => {
+  expectAmong(problemsWith({}), /custom\(\) needs draw/);
+  expectAmong(
+    problemsWith({ places: { tip: [1, 2, 3] }, draw: fullSquare }),
+    /the place 'tip' is \[1, 2, 3\]/,
+  );
+});
+
+test('custom: several states come one after the other, and share the time there is', () => {
+  let drawing;
+  const film = build(() => {
+    drawing = wheel();
+    show(drawing);
+    say`One two. ${() => drawing.to({ spoke: 1 }, { turn: 2 })}Three four five six seven eight nine ten.`;
+  });
+
+  same(problemsOf(film), []);
+  const [spoke] = drawing.tracks.spoke.keys;
+  const [turn] = drawing.tracks.turn.keys;
+  ok(Math.abs(spoke.t + spoke.d - turn.t) < 1e-6, 'the second does not wait for the first');
+  const ends = turn.t + turn.d;
+  ok(spoke.d >= 0.6 && ends <= film.duration, `${spoke.d} s, ends at ${ends} of ${film.duration}`);
+  same(propAt(film, drawing, 'spoke', turn.t), 1);
+  same(propAt(film, drawing, 'turn', turn.t), 0);
+});
+
+test('custom: a value in state is followed', () => {
+  let drawing;
+  const film = build(() => {
+    const level = value(2);
+    const state = { count: level, double: () => level.now * 2 };
+    drawing = custom({ w: 9, h: 9, state, draw: nothing });
+    show(drawing);
+    say`one ${() => level.to(8)}two three four.`;
+  });
+
+  same(film.problems, []);
+  same(
+    [
+      propAt(film, drawing, 'count', 0),
+      propAt(film, drawing, 'count', film.duration),
+      propAt(film, drawing, 'double', film.duration),
+    ],
+    [2, 8, 16],
+  );
+});
+
+test('custom: a state with a name that onword fills in itself is refused', () => {
+  const film = build(() => {
+    const draw = (pen, s) => pen.rect(0, 0, 10 + s.t, 9, { fill: 'ink' });
+    show(custom({ w: 300, h: 200, name: 'chart', state: { t: 0 }, draw }));
+    say`One two three.`;
+  });
+
+  expectText(
+    film.problems[0]?.what,
+    /^the state "t" of a custom\(\) has a name that onword fills in itself/,
+  );
+});
+
+test('custom: a line goes straight through one that draws nothing, and round one that draws', () => {
+  const wayPast = (draw) => {
+    let line;
+    const film = build(() => {
+      const [a, b] = [box('a'), box('b')];
+      line = link(a, b);
+      show(row(a, custom({ w: 300, h: 300, name: 'room', draw }), b), line);
+      say`One two three.`;
+    });
+    return film.at(1.5, () => {
+      film.place(line);
+      return line.plan[0].legs[0].kind;
+    });
+  };
+
+  const unseenSquare = (pen) => pen.group({ alpha: 0 }, () => fullSquare(pen));
+  same([nothing, unseenSquare, fullSquare].map(wayPast), ['swing', 'swing', 'bridge']);
+});
+
+test('custom: one that draws nothing need not be there when its name is said', () => {
+  const lateNames = (draw) => {
+    const film = build(() => {
+      show(box('a'));
+      say`Now the registry is still to come for all of us here.`;
+      const registry = custom({ w: 300, h: 300, name: 'registry', draw });
+      say`And after a few more words it ${() => add(registry)}comes right now.`;
+    });
+    return everyProblem(film).filter((what) => /spoken of/.test(what)).length;
+  };
+
+  same([lateNames(nothing), lateNames(fullSquare)], [0, 1]);
+});

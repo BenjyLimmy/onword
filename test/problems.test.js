@@ -1,0 +1,167 @@
+// What an author is told of mistakes in the film file: the line, what is wrong, and a repair.
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+import { cells, custom, number, over, pause, say, show } from 'onword';
+import { ok, same } from './support/assert.js';
+import { build, load, problemsOf } from './support/build.js';
+import { expectText } from './support/problems.js';
+import { withTempFolder } from './support/temp-folder.js';
+
+/** All that is told of a film file, as { line, what, fix }[]. */
+async function problemsInFile(file) {
+  const film = (await load(file)).build();
+  problemsOf(film);
+  return film.problems;
+}
+
+/** All that is told of a film with these statements; the first of them is on line 3 of its file. */
+const problemsIn = (statements, options = "{ colours: { good: 'green' } }") =>
+  withTempFolder(async (folder) => {
+    const file = path.join(folder, 'film.js');
+    await writeFile(
+      file,
+      `import { film, say, ask, show, add, remove, focus, row, col, box, cells, text, link, number } from 'onword';
+export default film('t', ${options}, () => {
+${statements}
+});
+`,
+    );
+    return problemsInFile(file);
+  });
+
+function expectProblemAt(line, problems, what, fix) {
+  const told = problems.map((problem) => [problem.line, problem.what, problem.fix]);
+  ok(
+    problems.some(
+      (problem) => problem.line === line && what.test(problem.what) && fix.test(problem.fix),
+    ),
+    `not found: line ${line} ${what} ${fix}\n        in ${JSON.stringify(told, null, 1)}`,
+  );
+}
+
+test('problems: several mistakes in one run, each with its line and a repair', async () => {
+  const problems = await problemsIn(`  const a = box('a', { colour: 'red' }), c = cells(3);
+  show(row(a, c));
+  say\`One \${() => c.at(4).empty()}two \${() => a.as('goood')}three four.\`;
+  say\`Five \${() => a.fil()}six \${() => b.fill()}seven.\`;
+  const never = text('x');
+  a.set({ icon: 'servr' });
+  a.set({ state: 'done' });`);
+
+  expectProblemAt(3, problems, /box\(\) has no option "colour"/, /label/);
+  expectProblemAt(5, problems, /cells has no piece 4/, /1, 2, 3/);
+  expectProblemAt(5, problems, /"goood" is not a colour/, /good/);
+  expectProblemAt(6, problems, /a\.fil\(\) does not exist/, /onword parts/);
+  expectProblemAt(6, problems, /"b" is not defined/, /before this line/);
+  expectProblemAt(7, problems, /text "x" is made and never shown/, /delete/);
+  expectProblemAt(8, problems, /no icon "servr"/, /server/);
+  expectProblemAt(9, problems, /"done" is not a state/, /ok/);
+  same(problems.length, 8);
+});
+
+test('problems: things that are not there, twice there, or not parts', async () => {
+  const problems = await problemsIn(`  const a = box('a'), b = box('b'), line = link(a, b);
+  show(row(a, a));
+  show(row(a, 'b'));
+  say\`One \${() => line.send('x')}two \${() => focus(b)}three \${() => add(a)}four five.\`;`);
+
+  expectProblemAt(4, problems, /box "a" is in this picture twice/, /once/);
+  expectProblemAt(5, problems, /'b' in row\(\) is not a part/, /text\('b'\)/);
+  expectProblemAt(
+    6,
+    problems,
+    /link from "a" to "b" is shown while box "b" is not in the picture/,
+    /show box "b" first/,
+  );
+  expectProblemAt(6, problems, /box "b" is not in the picture here/, /show it first/);
+  expectProblemAt(6, problems, /box "a" is already in the picture/, /remove/);
+});
+
+test('problems: a sentence of more than twenty words is told', async () => {
+  const problems = await problemsIn(`  show(box('a'));
+  say\`One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty more words here.\`;`);
+
+  expectProblemAt(4, problems, /a sentence of 23 words/, /two sentences/);
+});
+
+test('problems: a mistake in a function given to a part is told at the line of that part, and the rest builds', async () => {
+  const problems = await problemsIn(`  const count = number(() => gone.now * 2), a = box('a');
+  show(row(count, a));
+  say\`One \${() => a.as('good')}two.\`;`);
+
+  expectProblemAt(3, problems, /value of number: "gone" is not defined/, /before this line/);
+  same(problems.length, 1);
+});
+
+test('problems: a mistake while drawing names the part, once', () => {
+  const film = build(() => {
+    const broken = custom({
+      w: 10,
+      h: 10,
+      draw() {
+        throw new Error('no such thing');
+      },
+    });
+    show(broken);
+    say`One.`;
+  });
+  const [found, ...more] = problemsOf(film);
+
+  expectText(found, /no such thing/);
+  same(more, []);
+});
+
+test('problems: a wrong colour is told at the line of film(), a link that cannot be shown is told once', async () => {
+  const problems = await problemsIn(
+    `  const a = box('a'), b = box('b'); show(a);
+  say\`One \${() => add(link(a, b))}two.\`; say\`One \${() => add(b)}two.\`;`,
+    "{ colours: { good: 'gren' } }",
+  );
+
+  expectProblemAt(2, problems, /the colour good is "gren"/, /green/);
+  expectProblemAt(4, problems, /link from "a" to "b" is shown while box "b" is not/, /first/);
+  same(problems.length, 2);
+});
+
+test('problems: a part made outside the film is refused from the first check on, at its line, and is not called "never shown"', async () => {
+  const SOURCE = `import { film, say, show, row, box, value, number } from 'onword';
+const shop = box('shop');
+const level = value(3);
+const card = (name) => box(name);
+export default film('t', {}, () => {
+  const bank = card('bank');
+  show(row(shop, bank, number(level)));
+  say\`One \${() => { shop.set({ sub: 'x' }); level.to(5); }}two three.\`;
+});
+const late = box('late');
+`;
+  await withTempFolder(async (folder) => {
+    const file = path.join(folder, 'film.js');
+    await writeFile(file, SOURCE);
+    // the page reads the file twice: before there is speech, and with it
+    for (const time of ['first', 'second']) {
+      const problems = await problemsInFile(file);
+      expectProblemAt(
+        2,
+        problems,
+        /^box "shop" is made outside the film$/,
+        /inside the function given to film\(\)/,
+      );
+      expectProblemAt(10, problems, /^box "late" is made outside the film$/, /inside/);
+      same(problems.length, 2, `the ${time} time:`);
+    }
+  });
+});
+
+test('problems: a correct film has none', () => {
+  const film = build(() => {
+    const count = number(0);
+    show(over(cells(9), count));
+    say`One ${() => count.to(4)}two three.`;
+    pause(1);
+    say`Four.`;
+  });
+
+  same(problemsOf(film), []);
+});

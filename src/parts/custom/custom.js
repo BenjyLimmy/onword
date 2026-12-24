@@ -1,0 +1,147 @@
+// The part `custom`: a drawing of the film's own, for the one picture no part can show.
+import { oneAfterTheOther } from '../../draw/index.js';
+import { clamp, LAST, part, problem, rig } from '../../part/index.js';
+import { NAME } from '../../project.js';
+import { authorPen, givesWidth, INNER, TOOLS } from './author-pen.js';
+import { namedPlace, tellEmptyPlaces } from './named-places.js';
+
+/** Names of `s` that get their values from here. */
+const OWN_NAMES =
+  't w h k px as hue tone ink out off ghost state label size called kids enter outline of'.split(
+    ' ',
+  );
+
+const isFollowed = (v) => v?.isValue || typeof v === 'function';
+
+/**
+ * Whether a drawing shows nothing at this moment, so that it only
+ * keeps a place free: its pen writes down whether it is used.
+ */
+function drawsNothing(pic, { draw, w, h }) {
+  let isUsed = false;
+  const drawer =
+    (_, name) =>
+    (...given) => {
+      if (name === 'measure') return rig.film.pen().measure(...given);
+      const isPale = given.some((x) => x?.alpha !== undefined && clamp(x.alpha) < 0.02);
+      const inner = INNER[name];
+      if (!isPale && inner) given[inner](pen);
+      if (!isPale && !inner) isUsed = true;
+      return givesWidth(name) ? 0 : pen;
+    };
+  const pen = new Proxy({}, { get: drawer });
+  try {
+    draw.call(pic, pen, { ...pic.read(), w, h }, TOOLS);
+  } catch {
+    return false;
+  }
+  return !isUsed;
+}
+
+/** What is drawn instead when the size or the drawing is missing. */
+function mended({ w, h, draw }) {
+  const hasDraw = typeof draw === 'function';
+  if (hasDraw && w > 0 && h > 0) return { w, h, draw };
+  problem(
+    `custom() needs ${hasDraw ? 'w and h, in px' : 'draw(pen, s)'}`,
+    "write custom({ w: 300, h: 200, draw(pen, s) { pen.circle(150, 100, 80, { stroke: 'ink' }); } })",
+  );
+  return { w: w > 0 ? w : 300, h: h > 0 ? h : 200, draw() {} };
+}
+
+/** The part for one drawing: `states` are its props, `places` its named places. */
+const makePart = (picture, { name, states, places }) =>
+  part('custom', {
+    sizes: false,
+    sizesWhy: 'w and h say how large it is',
+    takes: ['w', 'h', 'name', 'state', 'places', 'draw'],
+    main: name ? 'called' : undefined,
+    props: { ...states, called: ['fixed', name] },
+    size: () => ({ w: picture.w, h: picture.h }),
+    arrange: () => [],
+    empty() {
+      return !this.kids.length && drawsNothing(this, picture);
+    },
+    settle(film, setClock) {
+      for (const node of film.nodes) {
+        if (node.def === this && node.homes.length) tellEmptyPlaces(film, setClock, node, picture);
+      }
+    },
+    make() {
+      const kids = Object.entries(places).map(([label, at]) =>
+        namedPlace(label, { where: { at } }),
+      );
+      this.setKids(kids);
+    },
+    keys() {
+      return this.kids.map((kid) => kid.now.label);
+    },
+    find(key) {
+      return this.kids.find((kid) => kid.now.label === key) ?? this.kids[key - 1];
+    },
+    draw(pen, s) {
+      const { list } = pen;
+      const before = list.length;
+      picture.draw.call(this, authorPen(pen), s, TOOLS);
+      oneAfterTheOther(list.slice(before));
+    },
+    verbs: {
+      /** Several states: one after the other, in the time there is. */
+      to(...steps) {
+        const { film } = rig;
+        if (steps.length < 2 || !film?.onStage(this) || film.still) {
+          for (const next of steps) this.set(next);
+          return this;
+        }
+        const t = Math.max(film.t, this.readyAt);
+        const d = Math.max(LAST.shortest, film.long(t) / steps.length);
+        steps.forEach((next, i) => {
+          for (const [key, value] of Object.entries(next)) {
+            if (states[key]) {
+              this.change(key, value, { t: t + i * d, d });
+            } else {
+              this.set({ [key]: value });
+            }
+          }
+        });
+        return this;
+      },
+    },
+  });
+
+const DOC = `custom({ w, h, name, state, places, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
+state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is; a value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
+What draws nothing keeps a place free: lines go through it.
+places: { radius: (s) => [x, y, w, h], tip: [x, y] }: pic.at('radius') can be marked, braced, linked; add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r.
+pen.write('pi r^2', x, y, { size, fill }) writes in the face of formula, its middle at x, y. Any style may have alpha: 0..1. ease(x, a, b): 0 before a, 1 after b, softly in between. mix(a, b, u).`;
+
+export const custom = ({ w, h, name, state = {}, places = {}, draw, ...options } = {}) => {
+  const picture = mended({ w, h, draw });
+  const taken = Object.keys(state).find((key) => OWN_NAMES.includes(key));
+  if (taken) {
+    problem(
+      `the state "${taken}" of a custom() has a name that ${NAME} fills in itself`,
+      `call it something else; ${NAME} itself uses ${OWN_NAMES.join(', ')}`,
+    );
+  }
+  const entries = Object.entries(state);
+  const states = Object.fromEntries(
+    entries.map(([key, value]) => [
+      key,
+      [Array.isArray(value) ? 'numbers' : 'number', isFollowed(value) ? 0 : value],
+    ]),
+  );
+  const followed = Object.fromEntries(entries.filter(([, value]) => isFollowed(value)));
+  return makePart(picture, { name, states, places })({ ...followed, ...options });
+};
+custom.def = {
+  name: 'custom',
+  doc: DOC,
+  example: `const pic = custom({ w: 640, h: 420, name: 'the circle', state: { cut: 0, turn: 0 }, places: { radius: [300, 190, 200, 20] }, draw(pen, s, { ease }) {
+  pen.circle(300, 200, 190, { fill: 'surface', stroke: 'ink' });
+  pen.line(300, 200, 490, 200, { stroke: 'red', width: 'bold', upTo: s.cut });
+  pen.write('r', 395, 240, { fill: 'red.ink', alpha: ease(s.cut, 0.5, 1) });
+} });
+show(pic);
+say\`Out from the middle \${() => pic.to({ cut: 1 })}goes the radius. \${() => pic.mark('radius')}Remember this line.\`;`,
+};
