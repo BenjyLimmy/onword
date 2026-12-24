@@ -27,9 +27,11 @@ export function savePicture(file, png) {
 /** @param {{ png: string, ms: number }[]} frames */
 export function saveClip(file, frames) {
   mkdirSync(path.dirname(file), { recursive: true });
-  const args = frames.flatMap(({ png, ms }, i) => [
-    ...['-d', String(Math.round(ms)), '-m', '6'],
-    saved(`frame-${i}.png`, png),
-  ]);
+  let end = 0;
+  const args = frames.flatMap(({ png, ms }, i) => {
+    const start = Math.round(end); // the file counts whole milliseconds, and their errors may not add up
+    end += ms;
+    return ['-d', String(Math.round(end) - start), '-m', '6', saved(`frame-${i}.png`, png)];
+  });
   run('img2webp', ['-loop', '0', ...args, '-o', file]);
 }

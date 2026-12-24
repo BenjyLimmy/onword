@@ -8,7 +8,7 @@ import { SNIPPETS } from '../../scripts/pictures/shots.js';
 import { filesOf, MEDIA, parts, ROOT, shots, stamp } from '../../scripts/pictures/sources.js';
 
 const REPAIR = 'node scripts/pictures.js';
-const MOST_BYTES = 4_000_000;
+const MOST_BYTES = 6_000_000;
 
 const readme = readFileSync(README, 'utf8');
 const reference = readFileSync(REFERENCE, 'utf8');
@@ -83,7 +83,7 @@ test('pictures: every one is shown', () => {
   deepEqual([...shown].sort(), pictures);
 });
 
-test('pictures: all of them together stay under 4 MB', () => {
+test('pictures: all of them together stay under 6 MB', () => {
   const bytes = pictures.reduce((sum, file) => sum + statSync(path.join(MEDIA, file)).size, 0);
   ok(bytes < MOST_BYTES, `${bytes} bytes`);
 });

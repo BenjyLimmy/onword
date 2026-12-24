@@ -7,7 +7,7 @@ import { MEDIA, ROOT, THEMES } from './sources.js';
 import { saveClip, savePicture } from './webp.js';
 
 const WIDTH = 1280;
-const FPS = 25;
+const FPS = 60; // as in the films
 
 /** The example of a part has no file of its own, so it gets one for as long as it is drawn. */
 async function fileOf({ name, file, text }) {
