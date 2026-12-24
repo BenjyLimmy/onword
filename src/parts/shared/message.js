@@ -30,7 +30,6 @@ const ON_ITS_WAY = { x: 0, y: 0, tips: 0 };
 const FACE_PADDING_PX = { item: { x: 0, y: 0 }, text: { x: 26, y: 10 }, number: { x: 26, y: 10 } };
 /** What was in the picture goes from its place to the message in so many seconds. */
 const GETS_ON_S = 0.4;
-const PLAIN_TONE = { fill: 'ink', rim: 'ink', edge: 'ink', text: 'ground' };
 
 export const chipWidth = (pen, text) => Math.max(80, pen.measure(text, LETTERS) + 48);
 
@@ -113,9 +112,9 @@ export const message = part('message', {
     const alpha = this.stops ? there * shareLeft(s.fall) : visibleShare(s.go);
     const rotate = this.fallen?.tips;
     const drawFace = () => {
-      const face = s.hue ? { deep: 6 } : { deep: 0, tone: PLAIN_TONE };
+      const face = { deep: s.hue ? 6 : 5 };
       const mid = panel(pen, s, 0, 0, s.w, s.h, { radius: 18, ...face });
-      const ink = s.hue ? s.tone.text : 'ground';
+      const ink = s.hue ? s.tone.text : 'ink'; // without a colour it is a small card, as an item that is sent
       if (s.locked) pen.icon('lock', mid.x, mid.y, 46, { stroke: ink });
       else pen.text(s.text, mid.x, mid.y, { ...LETTERS, fill: ink, align: 'center' });
     };

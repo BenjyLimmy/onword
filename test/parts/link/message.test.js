@@ -1,10 +1,12 @@
 // A message on a link: where it sets out, where it ends, and what stands there afterwards.
 import { test } from 'node:test';
 import { box, cells, col, link, list, row, say, show } from 'onword';
+import { inspect } from '../../../src/draw/index.js';
 import { near, ok, same } from '../../support/assert.js';
 import { build, problemsOf } from '../../support/build.js';
 import { seenAt } from '../../support/links.js';
 import {
+  cueAt,
   journeyOf,
   middleX,
   middleY,
@@ -225,4 +227,23 @@ test('link: a second part sent before the first has left is seen, and both leave
       placeAt(film, message, film.duration).here < 0.01 && !isOnLine(message, film.duration),
       `the ${name} never leaves`,
     );
+});
+
+test('message: without a colour it is as light as a box, and a coloured one is heavier', () => {
+  const film = build(
+    () => {
+      const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((name) => box(name));
+      const lines = [link(a, b), link(c, d)];
+      show(col(row(a, b), row(c, d)), ...lines);
+      say`One ${() => {
+        lines[0].send('plain');
+        lines[1].send('red', { as: 'bad' });
+      }}two three four five six seven eight.`;
+    },
+    { colours: { bad: 'red' } },
+  );
+  const items = inspect(film.frame(cueAt(film, 0, 'two') + 0.6));
+  const wordsOf = (text) => items.find((item) => item.kind === 'text' && item.text === text);
+  same(wordsOf('plain').fill, wordsOf('a').fill);
+  ok(wordsOf('red').fill !== wordsOf('a').fill, 'the red one has the ink of a box');
 });
