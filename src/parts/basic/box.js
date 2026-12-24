@@ -11,8 +11,11 @@ import {
   SMALL_BOX,
   SUB_STYLE,
 } from '../shared/box-sizes.js';
+import { gapsIn, hasGaps, takeWords, writeWithGaps } from '../shared/gaps.js';
+import { replaceIn } from '../shared/rewording.js';
 import { roundThing } from '../shared/rings.js';
 import { boxLayout } from './box-face.js';
+import { rowsAt } from './text-lines.js';
 import { boxWords } from './words-in-box.js';
 
 /** Its size with the icon beside the name: that of size 's', and of any box that is held or heads a lane. */
@@ -103,6 +106,18 @@ export const box = part('box', {
     const { label, sub, icon } = this.now;
     return [label, sub, icon && 'icon'].filter((v) => typeof v === 'string' && v);
   },
+  reword(piece, words, how) {
+    const line = piece.tracks.line.first;
+    const now = String(this.now[line] ?? '');
+    const from = line === 'icon' ? 0 : now.indexOf(piece.text);
+    const to = piece.text && line !== 'icon' ? from + piece.text.length : now.length;
+    if (from >= 0) replaceIn(this, line, [from, to], words, how);
+  },
+  loses(piece, t) {
+    const line = piece.tracks.line.first;
+    if (line === 'icon') this.change('icon', null, { d: 0, t });
+    else takeWords(this, line, piece.text || String(this.now[line]), t);
+  },
   draw(pen, s) {
     const layout = boxLayout(this, pen, s);
     const isQuiet = s.ghost > 0.5 || s.off > 0.5;
@@ -112,9 +127,21 @@ export const box = part('box', {
     const { icon, iconPx, label, sub } = layout;
     const ink = isQuiet ? 'muted' : s.tone.text;
     if (s.icon) pen.icon(s.icon, icon.x, icon.y + dy, iconPx, { stroke: ink });
-    const drawLine = (words, { x, y, style, isLeft }, fill) =>
-      pen.block(words, x, y + dy, { ...style, fill, align: isLeft ? 'left' : 'center' });
-    drawLine(s.label, label, ink);
-    drawLine(s.sub, sub, isQuiet ? 'muted' : s.tone.second);
+    const drawLine = (line, { x, y, style, isLeft }, fill) => {
+      const words = s[line];
+      const look = { ...style, fill };
+      const align = isLeft ? 'left' : 'center';
+      if (!hasGaps(this, line, words)) pen.block(words, x, y + dy, { ...look, align });
+      else
+        writeWithGaps(
+          pen,
+          words,
+          rowsAt(pen, words, x, y + dy, look, align),
+          gapsIn(this, line, words),
+          look,
+        );
+    };
+    drawLine('label', label, ink);
+    drawLine('sub', sub, isQuiet ? 'muted' : s.tone.second);
   },
 });

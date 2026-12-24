@@ -3,6 +3,7 @@
 import { mix, Node, part, Swap } from '../../part/index.js';
 import { CARRIED, CARRIED_PROPS, glideAt } from '../shared/order.js';
 import { drawBand, drawDots, drawItemWords, wordsShown } from '../shared/row-pieces.js';
+import { arrivedText } from '../shared/text-stretch.js';
 import { colourShare, tint } from '../shared/tint.js';
 
 /** The height of an item, and its breadth in a list that goes across. */
@@ -25,6 +26,13 @@ export const item = part('item', {
       w: pen.measure(wordsShown(s.text), { size: s.px }) + 2 * INDENT_PX,
       h: (s.px / 40) * ROW_PX,
     };
+  },
+  letters(pen, s) {
+    const text = wordsBesideDots(arrivedText(s.text));
+    const style = { size: s.px, weight: 600 };
+    if (!text) return null;
+    const x = mix(INDENT_PX + pen.measure(text, style) / 2, s.w / 2, s.mid);
+    return { text, style, fill: 'ink', x };
   },
   draw(pen, s) {
     const glide = glideAt(s);

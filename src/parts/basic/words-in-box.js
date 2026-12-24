@@ -1,6 +1,7 @@
 // The part for a line of a box, or for some of its words.
 
 import { part, rig } from '../../part/index.js';
+import { rewording } from '../shared/rewording.js';
 import { clearBeside } from '../shared/rings.js';
 import { arrivedText } from '../shared/text-stretch.js';
 import { boxLayout } from './box-face.js';
@@ -35,6 +36,23 @@ export const boxWords = part('words in a box', {
       h: whole.h,
     };
   },
+  letters(pen, s, up) {
+    const { style, isLeft } = boxLayout(this.box, pen, up)[s.line];
+    const text = String(arrivedText(up[s.line]) ?? '');
+    if (!style || text.includes('\n')) return null;
+    const words = s.words || text;
+    const [left, right] = s.words ? clearBeside(text, words, style.size) : [0, 0];
+    const x = left - Math.min(left, right) + pen.measure(words, style) / 2;
+    return {
+      text: words,
+      style,
+      fill: s.line === 'sub' ? up.tone.second : up.tone.text,
+      x,
+      isLeft,
+    };
+  },
+  verbs: rewording,
+  options: { to: ['d'] },
   get: {
     /** The ring round it lies close to its letters, whose block has air above them: between it and the word or the icon beside it in the middle. */
     ring() {

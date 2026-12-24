@@ -7,6 +7,9 @@ import { giveHome, successor } from './tree.js';
 const MOST_STAGGER_S = 0.4;
 /** A line that began to leave so shortly ago stays. */
 const HARDLY_LEFT_S = 1.5;
+/** What comes round words begins when these are nearly at their place, and ends so long after. */
+const AROUND_S = 0.3;
+const NEARLY_THERE = 0.76;
 
 export const coming = {
   add(x, options = {}) {
@@ -191,33 +194,57 @@ function noteArrival(film, x, start, d, soundAt) {
 /** Its own pieces travel, each to its place. */
 function comeInPieces(film, x, sources, start, copy) {
   const there = sources.filter((s) => isThere(film, x, s));
-  for (const s of copy ? [] : there) {
-    film.t = start;
-    film.leave(s);
-  }
+  for (const s of copy ? [] : there) film.goInto(s, start);
   x.seen.key(start, 0, 1);
   noteArrival(film, x, start, 1, start);
   x.def.from.call(x, there, start);
 }
 
-/** Each source flies to its place and turns into it there. */
+/**
+ * Each source flies to its place and turns into it there. Words that x says too go to their place
+ * in x, and stand there while the rest of it comes round them.
+ */
 function comeInOnePiece(film, x, sources, start, d, copy) {
-  for (const s of sources) {
-    if (!isThere(film, x, s)) continue;
-    film.flights.push({ from: s, to: x, t: start, d, copy });
-    if (copy) continue;
-    film.t = start;
-    film.leave(s);
-    s.seen.keys.at(-1).d = 0;
+  const there = sources.filter((s) => isThere(film, x, s));
+  const seats = there.map((s) => sameWordsIn(x, s));
+  const isWhole = seats.includes(x);
+  const stays = !isWhole && seats.some(Boolean) ? AROUND_S : 0;
+  there.forEach((s, i) => {
+    film.flights.push({ from: s, to: x, seat: seats[i], t: start, d, stays, copy });
+    if (!copy) film.goInto(s, start);
+  });
+  if (isWhole) x.seen.key(start, 0, 0).key(start + d, 0, 1);
+  else
+    x.seen.key(start, 0, 0).key(start + d * NEARLY_THERE, d * (1 - NEARLY_THERE) + stays, 1, out);
+  noteArrival(film, x, start, d + stays, start + d * 0.6);
+}
+
+/** The first thing that is not null when fn is called with each of the list in turn, or null. */
+function firstOf(list, fn) {
+  for (const one of list) {
+    const found = fn(one);
+    if (found) return found;
   }
-  x.seen.key(start, 0, 0).key(start + d * 0.76, d * 0.24, 1, out);
-  noteArrival(film, x, start, d, start + d * 0.6);
+  return null;
+}
+
+/** The words of a source in what it becomes: x itself, a piece of it, or null. */
+function sameWordsIn(x, source) {
+  const words = source.def.letters && source.text;
+  if (!words) return null;
+  if (x.def.layout) return firstOf(x.kids, (kid) => sameWordsIn(kid, source));
+  if (x.def.letters && x.text === words) return x;
+  const piece = x.def.find?.call(x, words);
+  return piece?.def?.letters ? piece : null;
 }
 
 /** The highest speed of what flies into x. */
 function fastestInto(film, x) {
   const flights = film.flights.filter((f) => f.to === x && f.start && !f.dir);
-  return Math.max(0, ...flights.map((f) => film.at(f.t + f.d, () => speedOf(f, film.place(x)))));
+  return Math.max(
+    0,
+    ...flights.map((f) => film.at(f.t + f.d, () => speedOf(f, film.place(f.seat ?? x)))),
+  );
 }
 
 function speedOf(flight, end) {

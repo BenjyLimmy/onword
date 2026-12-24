@@ -1,9 +1,10 @@
 // The rows of a table, the words in them, and what an author can hand in as a row.
 
-import { Node, part, problem } from '../../part/index.js';
+import { Node, part, problem, rig } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { CARRIED, CARRIED_PROPS, glideAt } from '../shared/order.js';
 import { asText, drawBand, drawDots, drawItemWords, wordsShown } from '../shared/row-pieces.js';
+import { arrivedText } from '../shared/text-stretch.js';
 import { colourShare } from '../shared/tint.js';
 import { ROW_PX } from './heights.js';
 
@@ -19,6 +20,12 @@ const word = part('word', {
   /** Where its letters begin in its place. */
   left(pen, s) {
     return this.right ? s.w - pen.measure(asText(s.text), WORD_STYLE) : 0;
+  },
+  letters(pen, s) {
+    const text = asText(arrivedText(s.text));
+    const wide = pen.measure(text, WORD_STYLE);
+    const fill = s.as ? s.ink : 'ink';
+    return { text, style: WORD_STYLE, fill, x: this.right ? s.w - wide / 2 : wide / 2 };
   },
   draw(pen, s) {
     const x = this.right ? s.w : 0;
@@ -43,6 +50,10 @@ const row = part('row', {
   props: { ...CARRIED_PROPS },
   make({ cells }) {
     this.setKids((cells ?? []).map((v) => word(v)));
+  },
+  /** The others keep their columns. */
+  loses(piece, t) {
+    rig.film.fade(piece, t);
   },
   arrange(_pen, s) {
     const { xs, wide } = this.table.geometry;

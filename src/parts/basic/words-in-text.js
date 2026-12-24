@@ -1,6 +1,7 @@
 // The part for some words of a text.
 
 import { part } from '../../part/index.js';
+import { rewording } from '../shared/rewording.js';
 import { clearBeside } from '../shared/rings.js';
 import { widthNow } from '../shared/steady-width.js';
 import { arrivedText } from '../shared/text-stretch.js';
@@ -34,6 +35,19 @@ export const textWords = part('words in a text', {
       h,
     };
   },
+  letters(pen, s, up) {
+    const src = String(arrivedText(up.text) ?? '');
+    const [left, right] = clearBeside(src, s.words, up.px);
+    const style = { size: up.px, weight: 600 };
+    return {
+      text: s.words,
+      style,
+      fill: up.ink,
+      x: left - Math.min(left, right) + pen.measure(s.words, style) / 2,
+    };
+  },
+  verbs: rewording,
+  options: { to: ['d'] },
   get: {
     ring() {
       const { px, text } = this.box.read();

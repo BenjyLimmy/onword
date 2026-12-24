@@ -1,4 +1,5 @@
-// Records a line of text: its words, and the signs that the fonts lack.
+// Records a line of text: its words, and the signs that the fonts lack. A run whose colour is false
+// keeps its room and is not written.
 import { clampShare, colourName, failUnknown, fromTheme } from './arguments.js';
 import { FACES } from './fonts.js';
 import { SIGNS, stretches, stretchWidth } from './measure.js';
@@ -59,7 +60,7 @@ function writeParts(pen, parts, x0, y0, look, up) {
   for (const { part, colour, dx, w } of parts) {
     const here = up === 1 ? 1 : clampShare((up * chars - done) / part.length);
     done += part.length;
-    if (here <= 0) continue;
+    if (here <= 0 || colour === false) continue;
     if (typeof part !== 'string')
       drawSign(pen, part[0], x0 + dx, y0, size, weight, font, colour, here);
     else if (part.trim()) pushLetters(pen, 't', part, x0 + dx, y0, look, colour, here);
@@ -90,6 +91,12 @@ function drawSign(pen, c, x, y, size, weight, font, colour, upTo) {
   return pen.path(p, { stroke: colour, width: pen._.round(w), upTo });
 }
 
+/** The colour of a run: false for one that is not written, `own` for one that has none. */
+function ownColour(colour, own) {
+  if (colour === false) return false;
+  return colour ? colourName(colour) : own;
+}
+
 function measureParts(runs, fill, look) {
   const own = colourName(fill);
   const parts = [];
@@ -97,7 +104,12 @@ function measureParts(runs, fill, look) {
   for (const [text, colour] of runs)
     for (const part of stretches(String(text), look.font)) {
       const w = stretchWidth(part, look);
-      parts.push({ part, colour: colour ? colourName(colour) : own, dx: total, w });
+      parts.push({
+        part,
+        colour: ownColour(colour, own),
+        dx: total,
+        w,
+      });
       total += w;
     }
   return { parts, total };

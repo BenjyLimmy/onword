@@ -16,8 +16,8 @@ import { morph } from '../shared/text-morph.js';
 import { arrivedText } from '../shared/text-stretch.js';
 import { colouredRanges, letterPoint, rangeNow, rowOf, rowsOf, scaleOf } from './source-places.js';
 
-/** One letter that stands for an empty place, drawn as a narrow empty box. */
-const EMPTY_PLACE = '\u25a1';
+/** A letter that stands for an empty place: a narrow empty box, and one box for several of them. */
+export const EMPTY_PLACE = '\u25a1';
 export const PAGE_DEPTH_PX = 8;
 const GROUND_HIGH_PX = 50;
 
@@ -30,13 +30,15 @@ function penWithEmptyPlaces(pen) {
         return pen.text(words, x, y, style);
       const letters = runs.flatMap(([text, fill]) => [...String(text)].map((c) => [c, fill]));
       letters.forEach(([letter, fill], i) => {
-        if (letter === EMPTY_PLACE)
-          pen.rect(x + i * LETTER_PX + 1, y - 22, LETTER_PX - 2, 44, {
-            fill: 'surface',
-            stroke: edgeOf(fill),
-            width: 'normal',
-            radius: 6,
-          });
+        if (letter !== EMPTY_PLACE || letters[i - 1]?.[0] === EMPTY_PLACE) return;
+        let end = i + 1;
+        while (letters[end]?.[0] === EMPTY_PLACE) end++;
+        pen.rect(x + i * LETTER_PX + 1, y - 22, (end - i) * LETTER_PX - 2, 44, {
+          fill: 'surface',
+          stroke: edgeOf(fill),
+          width: 'normal',
+          radius: 6,
+        });
       });
       const bare = (text) => String(text).replaceAll(EMPTY_PLACE, ' ');
       const written = Array.isArray(words)

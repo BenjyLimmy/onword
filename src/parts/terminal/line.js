@@ -1,6 +1,6 @@
 // The part line: one line of a terminal, a command behind its prompt or a line of output.
 
-import { part, rig } from '../../part/index.js';
+import { PX, part, rig } from '../../part/index.js';
 import {
   LETTER_PX,
   LETTERS_PER_ROW,
@@ -53,6 +53,11 @@ export const line = part('line', {
       w: up.w - 2 * SIDE_PX + 2 * LINE_INSET_PX,
       h: s.high * ROW_PX - 14,
     };
+  },
+  lettersOf(piece, s) {
+    const { w } = this.def.placeOfStretch.call(this, piece, s);
+    const fill = inkOfPiece(piece.read(), s, s.cmd ? 'ink' : 'muted');
+    return { text: piece.text, style: { ...MONO_STYLE, size: PX.s }, fill, x: w / 2 };
   },
   draw(pen, s) {
     const lead = promptText(s).length;

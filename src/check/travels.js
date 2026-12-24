@@ -189,8 +189,8 @@ function flightsOf(film) {
     b[at] + (b[length] * b.k) / 2 - a[at] - (a[length] * a.k) / 2;
   return film.flights
     .filter(({ start, d, t }) => start && d && t > 0)
-    .map(({ start, to, t, d }) => {
-      const end = film.at(t + d, () => ({ ...film.place(to) }));
+    .map(({ start, to, seat, t, d }) => {
+      const end = film.at(t + d, () => ({ ...film.place(seat ?? to) }));
       const far = Math.hypot(between(start, end, 'x', 'w'), between(start, end, 'y', 'h'));
       return { node: to, t, d, far, peak: (far / d) * (film.flies ?? EASING_PEAK), words: true };
     });

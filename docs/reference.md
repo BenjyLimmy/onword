@@ -25,7 +25,7 @@ export default film('A server', settings, () => {
 | `` ask`...` `` | A line of the learner, the second voice |
 | `pause(n)` | `n` more seconds of silence, 1 without a number |
 | `show(a, b, ...)` | Replaces the picture. What is in both moves to its new place |
-| `add(a, ...)`, `remove(a, ...)` | Changes the picture that is there |
+| `add(a, ...)`, `remove(a, ...)` | Changes the picture that is there. `add(x, { from: a })`: a becomes x; words of a text, code, box, list or table leave their place there empty, go to the same words in x, and the rest of x comes round them. `{ from: [a, b] }`: each goes to its own place; `copy: true` leaves them where they are too |
 | `focus(a, ...)` | The rest goes pale until the line ends |
 | `zoom(a)`, `zoom(pic.at('town'))`, `zoom()` | Goes close to a part, fills the screen with a place of a drawing, and goes back: `zoom(a, 8, { d: 3, keep: [map] })`, see `onword parts zoom` |
 | `all(a, b, ...)` | One name for several parts: `all(a, b).as('found')` |
@@ -38,7 +38,7 @@ Making a part does not show it: `show` and `add` do.
 |---|---|
 | Options | `as` (a colour by its meaning), `label`, `size: 's'`, `'m'`, `'l'` or `'xl'`, `state: 'ghost'`, `'off'`, `'busy'`, `'ok'` or `'no'` |
 | `.as('found')`, `.as(null)` | Takes a colour, gives it back |
-| `.to(new)` | Its text, number, list or source becomes this. What stays the same stays or glides |
+| `.to(new)` | Its text, number, list or source becomes this. What stays the same stays or glides. Of some words, `file.at('80').to('443')`, only these change, also when they have gone elsewhere and left a gap |
 | `.set({ sub: '3 left' })` | Changes options |
 | `.at(key)` | A piece of it, by its text or its place, counted from 1, or `-1` from the end. A piece works wherever a part works |
 | `.mark()`, `.mark('text')` | A ring round it, or round a piece, until the line ends. `{ hold: true }` keeps it |

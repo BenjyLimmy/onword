@@ -43,6 +43,17 @@ export function placedRows(pen, s, src) {
   });
 }
 
+/** The rows of a block of text as the pen writes it from y down, each with the place of its first letter. */
+export function rowsAt(pen, src, x, y, style, align) {
+  let at = 0;
+  return pen.lines(src, style).map((line, i) => {
+    const from = Math.max(src.indexOf(line, at), at);
+    at = from + line.length;
+    const left = align === 'left' ? x : x - pen.measure(line, style) / 2;
+    return { from, to: at, x: left, y: y + (i + 0.5) * style.size * LEADING };
+  });
+}
+
 /** Words in a chart stand on its grid: a rim of the ground keeps the lines off them. */
 export function isOnLines(node) {
   for (let up = node.home?.parent; up; up = up.home?.parent)

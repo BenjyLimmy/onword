@@ -35,6 +35,20 @@ export const leaving = {
     this.untie(this.t);
   },
 
+  /** It becomes something else from t on. A word of a text leaves its place there empty. */
+  goInto(x, t) {
+    const whole = x.home?.parent;
+    this.t = t;
+    const isHeldBeside = whole?.extras.target().includes(x);
+    if (!whole?.def.loses || isHeldBeside) {
+      this.leave(x);
+    } else {
+      whole.def.loses.call(whole, x, t);
+      x.seen.key(t, 0, 0);
+    }
+    x.seen.keys.at(-1).d = 0;
+  },
+
   fade(x, t) {
     const { leaves = LAST.leave } = x.def;
     const usual = typeof leaves === 'function' ? leaves.call(x) : leaves;

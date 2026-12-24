@@ -1,14 +1,32 @@
 // The part code: a source text in neutral ink.
 
-import { clamp, LAST, linear, mix, part, rig, Swap } from '../../part/index.js';
-import { dedent, LETTER_PX, ROW_PX, SIDE_PX, TOP_PX, titleBarHeight } from '../shared/mono.js';
+import { clamp, LAST, linear, mix, PX, part, rig, Swap } from '../../part/index.js';
+import {
+  dedent,
+  LETTER_PX,
+  MONO_STYLE,
+  ROW_PX,
+  SIDE_PX,
+  TOP_PX,
+  titleBarHeight,
+} from '../shared/mono.js';
+import { replaceIn } from '../shared/rewording.js';
 import { roundThing } from '../shared/rings.js';
+import { fillAt } from '../shared/text-colours.js';
 import { countNewWords, letterOrigins, lettersMove } from '../shared/text-diff.js';
 import { morph } from '../shared/text-morph.js';
 import { occurrences, widestRow } from '../shared/text-rows.js';
 import { arrivedText, stretch } from '../shared/text-stretch.js';
-import { drawCode, drawLit, PAGE_DEPTH_PX } from './drawing.js';
-import { letterPoint, rangeBox, rangeNow, rowOf, rowsOf, scaleOf } from './source-places.js';
+import { drawCode, drawLit, EMPTY_PLACE, PAGE_DEPTH_PX } from './drawing.js';
+import {
+  colouredRanges,
+  letterPoint,
+  rangeBox,
+  rangeNow,
+  rowOf,
+  rowsOf,
+  scaleOf,
+} from './source-places.js';
 
 export const code = part('code', {
   doc:
@@ -85,6 +103,32 @@ say\`And a name \${() => file.to('kind: Deployment\\nname: web\\nspec:\\n  repli
       ? { ...box, y: box.y + bar }
       : { x: SIDE_PX, y: bar + TOP_PX, w: 0, h: 0 };
     return { x: x * scale, y: y * scale, w: w * scale, h: h * scale };
+  },
+  lettersOf(piece, s) {
+    const src = arrivedText(s.src) ?? '';
+    const range = rangeNow(this, piece, src);
+    const text = range ? src.slice(...range) : '';
+    if (!text || text.includes('\n')) return null;
+    const scale = scaleOf(s);
+    const style = { ...MONO_STYLE, size: PX.s * scale };
+    const { w } = this.def.placeOfStretch.call(this, piece, s);
+    return { text, style, fill: fillAt(colouredRanges(this, src), range[0], 'ink'), x: w / 2 };
+  },
+  /** Its place stays, as an empty one. */
+  reword(piece, words, how) {
+    const at = piece.leftAt ?? rangeNow(this, piece, this.text);
+    if (at) replaceIn(this, 'src', at, words, how);
+    piece.leftAt = null;
+  },
+  loses(piece, t) {
+    const src = this.text;
+    const range = rangeNow(this, piece, src);
+    if (!range) return;
+    const [from, to] = range;
+    const empty = src.slice(from, to).replace(/[^\n]/g, EMPTY_PLACE);
+    this.change('src', src.slice(0, from) + empty + src.slice(to), { d: 0, t });
+    piece.leftAt = range;
+    endLostMarks(this, this.text, t);
   },
   verbs: {
     to(src) {

@@ -1,6 +1,8 @@
 // The part text: words on the ground.
 
 import { isLive, linear, part, rig, Swap } from '../../part/index.js';
+import { gapsIn, hasGaps, takeWords, writeWithGaps } from '../shared/gaps.js';
+import { replaceIn } from '../shared/rewording.js';
 import { roundWords } from '../shared/rings.js';
 import { settleWidths, widthNow } from '../shared/steady-width.js';
 import { tintedRanges } from '../shared/text-colours.js';
@@ -38,6 +40,12 @@ say\`An index \${() => said.to('three pages in all')}needs only three.\`;`,
       drawChange(this, pen, s, fill);
       return;
     }
+    if (hasGaps(this, 'text', s.text)) {
+      const rows = placedRows(pen, s, s.text);
+      const style = { size: s.px, fill };
+      writeWithGaps(pen, s.text, rows, gapsIn(this, 'text', s.text), style, coloursOf(s, s.text));
+      return;
+    }
     const style = lineStyle(s);
     const top = (s.h - pen.blockSize(s.text, style).h) / 2;
     const options = {
@@ -51,6 +59,20 @@ say\`An index \${() => said.to('three pages in all')}needs only three.\`;`,
     if (steady !== undefined)
       pen.block(s.text, (s.w - steady) / 2, top, { ...options, align: 'left' });
     else pen.block(s.text, s.align === 'left' ? 0 : s.w / 2, top, { ...options, align: s.align });
+  },
+  letters(pen, s) {
+    const words = String(arrivedText(s.text) ?? '');
+    if (pen.lines(words, lineStyle(s)).length > 1) return null;
+    const style = { size: s.px, weight: 600 };
+    const x = s.align === 'left' ? pen.measure(words, style) / 2 : s.w / 2;
+    return { text: words, style, fill: s.ink, x };
+  },
+  reword(piece, words, how) {
+    const from = this.now.text.indexOf(piece.text);
+    if (from >= 0) replaceIn(this, 'text', [from, from + piece.text.length], words, how);
+  },
+  loses(piece, t) {
+    takeWords(this, 'text', piece.text, t);
   },
   settle(film, setClock) {
     const pen = film.pen();
@@ -99,6 +121,9 @@ say\`An index \${() => said.to('three pages in all')}needs only three.\`;`,
   },
 });
 
+const coloursOf = (s, src) =>
+  s.hue ? [] : tintedRanges(rig.film.tints, src).map((r) => ({ ...r, ink: `${r.hue}.ink` }));
+
 /** On the way to another text the words that stay glide to their new place. */
 function drawChange(node, pen, s, fill) {
   const { from, to, p } = s.text;
@@ -108,8 +133,7 @@ function drawChange(node, pen, s, fill) {
     const row = rows.get(src)[rowOf(src, i)];
     return [row.x + pen.measure(src.slice(row.from, i), lineStyle(s)), row.y];
   };
-  const ranges = (src) =>
-    s.hue ? [] : tintedRanges(rig.film.tints, src).map((r) => ({ ...r, ink: `${r.hue}.ink` }));
+  const ranges = (src) => [...coloursOf(s, src), ...gapsIn(node, 'text', src)];
   const style = { size: s.px, fill };
   morph(pen, from, to, p, { place, rowOf, ranges, style, key: `${node.id}|${s.w}` });
 }

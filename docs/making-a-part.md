@@ -86,6 +86,7 @@ Every function gets `(pen, s)`; `this` is the part. Coordinates are px of the pa
   - `instead: { at: '.moveTo(x, y)' }`: the verb to write in the place of an option that cannot be set.
   - `pointsOnly: 'it is a place to point at: .mark(), focus()'`: a piece without a look of its own; this sentence is told when somebody sets one.
   - `drawnByWhole: true`: a piece that your part paints itself, as code paints its words; `remove(piece)` is then refused.
+  - `letters(pen, s, up)` on such a piece: `{ text, style, fill, x }`, its words as they are written and the middle of them in its own place, so that they can go elsewhere (`add(x, { from: piece })`); `loses(piece, t)` on your part leaves their place empty, and `reword(piece, words, how)` writes others there for `piece.to(words)`. Without `loses` they stay.
   - `ownGhost: true`: `draw` shows `s.ghost` itself, so its pieces do not go pale a second time.
 - `reads()`: how many words must be read when it enters or its `main` changes; the next line waits for them.
 - `get: { slope(s, up) }`: a number others may read, `line.slope`, also at every frame.
