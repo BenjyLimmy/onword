@@ -111,6 +111,12 @@ function addResults(list) {
   }
 }
 
+/** Whether in this moment a message turns into something in this box, which makes room for it. */
+const makesRoomForMessage = ({ flights }, box, t) =>
+  flights.some(
+    (flight) => flight.from.handed && flight.to.within(box) && Math.abs(flight.t - t) < LATER_S,
+  );
+
 /** In one function: something arrives, and at once the parts go somewhere. @returns {{ stands, t } | undefined} */
 function secondMove(film, { cue, t, end, events, ways }) {
   const picture = film.pictures.find(
@@ -120,7 +126,12 @@ function secondMove(film, { cue, t, end, events, ways }) {
   const second =
     picture ??
     events.find(
-      (e) => e.kind === 'arrange' && e.node?.def.layout && e.t > t + LATER_S && goesAt(e.t),
+      (e) =>
+        e.kind === 'arrange' &&
+        e.node?.def.layout &&
+        e.t > t + LATER_S &&
+        goesAt(e.t) &&
+        !makesRoomForMessage(film, e.node, e.t),
     );
   if (!second) return undefined;
   const arrivals = events.filter(isSending).map((e) => e.t + e.d);

@@ -61,9 +61,13 @@ function readProps(name, props) {
   return { kinds, defaults, blends };
 }
 
+/** Verbs that bring something into a part, and which of what they are given that is. */
+const BRINGS = { push: 0, put: 0, add: 0, insert: 1 };
+
 function addVerbs(Kind, def) {
   for (const [verb, fn] of Object.entries(def.verbs ?? {})) {
-    const value = def.inner?.includes(verb) ? fn : strict(def, verb, fn);
+    const does = verb in BRINGS ? bringing(fn, BRINGS[verb]) : fn;
+    const value = def.inner?.includes(verb) ? fn : strict(def, verb, does);
     Object.defineProperty(Kind.prototype, verb, { value, writable: true, configurable: true });
   }
 }
@@ -76,6 +80,18 @@ function addGetters(Kind, def) {
       },
     });
   }
+}
+
+/** What a message has brought comes when that message is there. */
+function bringing(fn, nth) {
+  const does = function (...given) {
+    const act = () => fn.apply(this, given);
+    const what = given[nth];
+    const words = what instanceof Node ? what.text : what;
+    const isWords = typeof words === 'string' || typeof words === 'number';
+    return isWords && words !== '' && rig.film ? rig.film.asItCame(this, words, act) : act();
+  };
+  return Object.defineProperty(does, 'length', { value: fn.length });
 }
 
 /**

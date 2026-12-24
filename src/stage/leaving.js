@@ -54,7 +54,8 @@ export const leaving = {
     const usual = typeof leaves === 'function' ? leaves.call(x) : leaves;
     const d = this.still ? 0 : usual;
     x.seen.keys = x.seen.keys.filter((k) => k.t <= t); // what was still to come never does
-    x.left = { t, key: x.seen.keys.length, cue: this.cue };
+    const isGone = x.left && x.seen.target(t) === 0;
+    x.left = { t, key: isGone ? x.left.key : x.seen.keys.length, cue: this.cue };
     x.seen.key(t, d, 0);
     x.gone = t + d;
     this.note(x, t, d, 'leave');

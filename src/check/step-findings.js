@@ -115,10 +115,15 @@ function movedOn({ film }, step) {
   return [{ kind: 'stands', line, t: within.t, text, fix, at: [step] }];
 }
 
+/** Whether each message of a step stands there as a thing of its own when it has arrived. */
+const areAllKept = (film, step) =>
+  film.nodes.filter(({ met }) => met && met.cue === step.cue).every(({ handed }) => handed);
+
 function seriesOfMessages({ film }, step) {
   const times = sendingTimes(step);
   const apart = (times.at(-1) - times[0]) / (times.length - 1);
   if (times.length < 3 || isQuick(film, step) || apart >= SERIES_S) return [];
+  if (areAllKept(film, step)) return [];
   return [
     {
       kind: 'series',

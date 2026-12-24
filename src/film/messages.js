@@ -98,6 +98,32 @@ export const messages = {
   },
 
   /**
+   * `act` brings something with these words into the box. When a message has brought the words, that
+   * is so from its arrival on, also where others were on their way before the author came to it:
+   * send('a'), send('b'), push('a'), push('b').
+   */
+  asItCame(box, words, act) {
+    const isMeant = ({ cue, used, to, message, t }) =>
+      cue === this.cue &&
+      !used &&
+      !message.fails &&
+      message.text === String(words) &&
+      meet(to, box) &&
+      t < this.t - SAME_MOMENT_S;
+    const came = this.cue && !this.still ? this.landed.find(isMeant) : undefined;
+    // one after the other, as they are written
+    const start = Math.max(came?.t ?? this.t, box.members.keys.at(-1)?.t ?? 0);
+    if (!came || start >= this.t) return act();
+    const { t } = this;
+    this.t = start;
+    this.brings = came;
+    const made = act();
+    this.brings = null;
+    this.t = Math.max(t, this.t);
+    return made;
+  },
+
+  /**
    * The message that has just arrived at this part, ready to become what the part makes of it:
    * `this.kid(item(words), { from: rig.film.delivered(this, words) })`. With `words` only one that
    * says the same, also one that came to a thing in this part. Each message becomes one thing, the
@@ -109,7 +135,7 @@ export const messages = {
     const isIn = (to) => node === to || node.within(to);
     const isHere = ({ t, to, used, message }) =>
       !used &&
-      t >= since &&
+      (t >= since || message === this.brings?.message) &&
       (words === undefined ? isIn(to) : meet(to, node) && message.text === String(words));
     const landed = this.landed.find(isHere);
     if (!landed) return undefined;
