@@ -155,9 +155,25 @@ export function ticksOf(axes, name) {
   return own ?? ticks;
 }
 
+/** The room beside the plot. Charts below each other over the same stretch of x have the same. */
 export function marginsOf(axes, pen) {
-  const { xWide, yWide } = readTickFacts(axes, pen);
-  return { left: Math.round(yWide) + 24, right: Math.max(12, Math.round(xWide / 2)) };
+  const facts = [axes, ...sameAxisBelow(axes)].map((one) => readTickFacts(one, pen));
+  const most = (name) => Math.max(...facts.map((one) => one[name]));
+  return {
+    left: Math.round(most('yWide')) + 24,
+    right: Math.max(12, Math.round(most('xWide') / 2)),
+  };
+}
+
+/** The other axes that stand in one column with these at any time, with the same first window of x. */
+function sameAxisBelow(axes) {
+  const [from, to] = axes.tracks.x.first;
+  const isSame = ({ def, tracks }) =>
+    def === axes.def && tracks.x.first[0] === from && tracks.x.first[1] === to;
+  return axes.homes
+    .filter(({ parent }) => parent?.def.name === 'col')
+    .flatMap(({ parent }) => [...parent.ever])
+    .filter((other) => other !== axes && isSame(other));
 }
 
 /**
