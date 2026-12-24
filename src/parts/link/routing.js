@@ -2,7 +2,6 @@
 
 import { bestSpot } from '../shared/way-words.js';
 import { endInFrame } from './aims.js';
-import { candidateWays } from './candidates.js';
 import { clashCost, priceWay, touchingLength } from './cost.js';
 import { byLengthAndPlace } from './obstacles.js';
 import { spreadEnds } from './spread-ends.js';
@@ -29,22 +28,19 @@ export function routeLines(lines, frame, at) {
   for (const line of lines.filter(isLoop)) chooseLoop(line, lines, frame);
 }
 
+/** What a way costs that has no other line near it. */
+const costAlone = ({ alone, change }) => alone + change;
+
 /** All lines of one moment together. Each first takes the way that is best for it alone, and lines that end at one side get their places there; then, where two of them still cross
  * or run on each other, one after the other tries its other ways. `lines` stand in an order that comes from where they are: so it does not matter which was made first. */
 function chooseWays(lines, frame) {
-  for (const line of lines) {
-    line.ways = candidateWays(line);
-    for (const way of line.ways) {
-      line.way = way;
-      way.alone = priceWay(line, frame).cost;
-    }
-    line.way = line.ways.reduce((p, q) => (q.alone < p.alone ? q : p));
-  }
+  for (const line of lines)
+    line.way = line.ways.reduce((p, q) => (costAlone(q) < costAlone(p) ? q : p));
   const costOfAll = () => {
     spreadEnds(lines, frame);
     return lines.reduce((sum, line, i) => {
       const clashes = lines.slice(i + 1).reduce((n, other) => n + clashCost(line, other), 0);
-      return sum + line.cost + clashes;
+      return sum + line.cost + line.way.change + clashes;
     }, 0);
   };
   let cost = costOfAll();
@@ -64,7 +60,7 @@ function tryOtherWays(line, lines, cost, costOfAll) {
   let best = first;
   let least = cost;
   for (const way of ways) {
-    if (way === best || way.alone >= first.alone + tooMuch) continue;
+    if (way === best || costAlone(way) >= costAlone(first) + tooMuch) continue;
     line.way = way;
     const total = costOfAll();
     if (total < least - 1) {
@@ -82,12 +78,13 @@ function chooseLoop(line, lines, frame) {
   const others = lines.filter((other) => other.path && other !== line).map((other) => other.path);
   const solid = [...line.solid, line.a.box];
   let best = null;
-  for (const candidate of candidateWays(line)) {
+  for (const candidate of line.ways) {
     const way = { ...candidate, lane: line.lane };
     line.way = way;
     const { path } = priceWay(line, frame);
     const spot = line.words && bestSpot(path, line.words, { solid, ways: others, frame });
-    const cost = line.cost + touchingLength(path, others, 5) * 40 + (spot ? spot.cost * 4 : 0);
+    const nearOthers = touchingLength(path, others, 5) * 40 + (spot ? spot.cost * 4 : 0);
+    const cost = line.cost + way.change + nearOthers;
     if (!best || cost < best.cost) best = { cost, way, path };
   }
   Object.assign(line, best);

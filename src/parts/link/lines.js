@@ -11,7 +11,7 @@ import { laneOffset } from './side-lanes.js';
 
 export const LABEL_STYLE = { size: 's', weight: 600 };
 
-/** One line for each leg of a link. `solid`: what it must not cross, `near`: the same with some room round it, `frames`: what it is better to go round. */
+/** One line for each leg of a link. `key`: the same for lines that see the same, `solid`: what it must not cross, `near`: the same with some room round it, `frames`: what it is better to go round. */
 export function linesAt(film, moment, at) {
   const boxes = boxesNow(film, at);
   return moment.on.flatMap((link) => {
@@ -34,7 +34,7 @@ export function linesAt(film, moment, at) {
       const others = [...solid, ...otherEnds.map((end) => ({ ...end.box, node: end.node }))];
       const home = commonFrame(a.node, b.node);
       const picture = moment.picture ?? { links: new Set(moment.on) };
-      return {
+      const line = {
         ...shared,
         leg,
         a,
@@ -45,6 +45,7 @@ export function linesAt(film, moment, at) {
         solid: others,
         near: roomAround(others, a, b),
       };
+      return Object.assign(line, { key: keyOf(line) });
     });
   });
 }
@@ -56,24 +57,22 @@ function roomAround(solid, a, b) {
   return near;
 }
 
-/** The same for two moments between which nothing has moved that a line has to know of. */
-export const keyOfLines = (lines) =>
-  JSON.stringify(
-    lines.map((line) => [
-      line.link.id,
-      line.leg,
-      line.a.node.id,
-      line.b.node.id,
-      line.a.r,
-      line.a.box,
-      line.b.r,
-      line.b.box,
-      line.lane,
-      line.near,
-      line.frames.map((r) => [r.x, r.y, r.w, r.h]),
-      line.words,
-      line.sides,
-      line.aim?.id,
-      line.home && [line.home.x, line.home.y, line.home.w, line.home.h],
-    ]),
-  );
+/** The same for two lines that see the same of all that a line has to know. */
+const keyOf = (line) =>
+  JSON.stringify([
+    line.link.id,
+    line.leg,
+    line.a.node.id,
+    line.b.node.id,
+    line.a.r,
+    line.a.box,
+    line.b.r,
+    line.b.box,
+    line.lane,
+    line.near,
+    line.frames.map((r) => [r.x, r.y, r.w, r.h]),
+    line.words,
+    line.sides,
+    line.aim?.id,
+    line.home && [line.home.x, line.home.y, line.home.w, line.home.h],
+  ]);

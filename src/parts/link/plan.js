@@ -5,10 +5,11 @@ import { isUnderLargerTitle, shrinkTitles } from '../shared/frame-titles.js';
 import { boxesPassed } from '../shared/way-words.js';
 import { findAims } from './aims.js';
 import { followPlan } from './follow-plan.js';
-import { keyOfLines, linesAt } from './lines.js';
+import { linesAt } from './lines.js';
 import { momentsOf } from './moments.js';
 import { reportTangles } from './report.js';
 import { routeLines } from './routing.js';
+import { joinLines, priceChanges, priceWays } from './standing.js';
 import { placeWords } from './word-places.js';
 
 /** A larger title is a wish, a message that runs over it a fault: then all is planned again with the least title. */
@@ -32,10 +33,19 @@ function planLinks(film, setClock, def) {
     link.crowded = false;
   }
   if (!links.length) return inTheWay;
-  const moments = momentsOf(film, setClock, links);
+  const moments = momentsOf(film, setClock, links).filter((moment) => moment.on.length);
+  const priced = new Map();
+  for (const moment of moments) {
+    setClock(moment.from + 0.001);
+    lookAt(film, moment);
+    priceWays(moment.lines, moment.frame, priced);
+  }
+  const standing = moments.filter((moment) => !moment.only);
+  standing.slice(1).forEach((moment, i) => {
+    if (standing[i].picture === moment.picture) joinLines(standing[i].lines, moment.lines);
+  });
   const known = new Map();
   for (const moment of moments) {
-    if (!moment.on.length) continue;
     setClock(moment.from + 0.001);
     planMoment(film, moment, known);
     for (const node of largeTitlesPassed(film, moment)) inTheWay.add(node);
@@ -45,14 +55,22 @@ function planLinks(film, setClock, def) {
   return inTheWay;
 }
 
-/** Finds the ways of all lines at this moment. Where nothing has moved since a `known` one, they stay. */
-function planMoment(film, moment, known) {
+/** Gives a moment its `lines` and what they have to know. */
+function lookAt(film, moment) {
   const [first] = moment.on;
   const { w, h } = film.place(first);
-  const frame = { w, h };
   const at = boxesSeenBy(film, first);
+  const framed = film.nodes.filter((node) => hasTitledBorder(film, node));
+  const edges = framed.map((node) => ({ ...at.of(node), node }));
   const lines = linesAt(film, moment, at);
-  const key = keyOfLines(lines);
+  Object.assign(moment, { lines, frame: { w, h }, at, edges, words: [] });
+}
+
+/** Finds the ways of all lines at this moment. Where nothing has moved since a `known` one, they stay. */
+function planMoment(film, moment, known) {
+  const { lines, frame, at } = moment;
+  lines.forEach(priceChanges);
+  const key = lines.map((line) => `${line.key} ${line.ways.map((way) => way.change)}`).join();
   const same = known.get(key);
   if (same)
     lines.forEach((line, i) => {
@@ -69,9 +87,6 @@ function planMoment(film, moment, known) {
     const legs = own.map((line) => line.way);
     link.plan.push({ from: moment.from, to: moment.to, legs, solid: own[0].solidWithEnds });
   }
-  const framed = film.nodes.filter((node) => hasTitledBorder(film, node));
-  const edges = framed.map((node) => ({ ...at.of(node), node }));
-  Object.assign(moment, { lines, frame, at, edges, words: [] });
 }
 
 const boxesSeenBy = (film, link) => ({

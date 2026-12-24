@@ -1,10 +1,30 @@
 // A line that stands: it keeps its way when something is added to the picture, and has its room from the start.
 import { test } from 'node:test';
-import { box, link, row, say, show } from 'onword';
-import { ok } from '../../support/assert.js';
-import { build } from '../../support/build.js';
+import { add, box, col, link, row, say, show } from 'onword';
+import { ok, same } from '../../support/assert.js';
+import { build, problemsOf } from '../../support/build.js';
 import { wayAt } from '../../support/links.js';
 import { bottom, momentsBetween, placeAt, right } from '../../support/probe.js';
+
+test('link: the sides of a line are free of what comes later, where that costs little', () => {
+  let line;
+  const film = build(() => {
+    const deployment = box('Deployment');
+    const pods = ['pod 1', 'pod 2', 'pod 3'].map((name) => box(name));
+    const nodes = pods.map((pod, i) => row(pod, { label: `node ${i + 1}` }));
+    const more = box('pod 4');
+    line = link(deployment, pods[0]);
+    show(col(row(...nodes), deployment), link(deployment, pods[1]));
+    say`One ${() => add(line)}two three four five six.`;
+    say`One ${() => {
+      nodes[0].add(more);
+      add(link(deployment, more));
+    }}two three four five six.`;
+  });
+  const sides = line.plan.map(({ legs: [{ from, to }] }) => `${from} to ${to}`);
+  same([...new Set(sides)], ['top to bottom']);
+  same(problemsOf(film), []);
+});
 
 test('link: while a line turns to other sides it does not run through its two things', () => {
   let things;
