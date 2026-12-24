@@ -179,6 +179,10 @@ export const steps = oncePerFilm((film) => {
   return list;
 });
 
+/** Over how many links, or other ways, one function sends. */
+export const countSenders = ({ events }) =>
+  new Set(events.filter((e) => isSending(e) && e.d).map(({ node }) => node)).size;
+
 /** What one function sends one after the other: when each sets out. */
 export const sendingTimes = ({ events }) => {
   const times = events.filter((e) => isSending(e) && e.d).map((e) => Math.round(e.t * 100) / 100);

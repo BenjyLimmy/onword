@@ -245,3 +245,37 @@ test('pace: a new name in the last sentence is a remark', () => {
   expectText(found?.text, /the new name "gamma"/);
   ok(!found.refuses, 'it refuses the film');
 });
+
+test('pace: what is sent in turn is told how to go together: over one link as one, over several with every send first', () => {
+  const silenceOf = (sends) => {
+    const film = build(() => {
+      const from = [box('a'), box('b'), box('c')];
+      const all = list(['first']);
+      const lines = from.map((x) => link(x, all));
+      show(row(col(...from), all), ...lines);
+      say`One two three four five six.`;
+      say`Now ${() => sends(lines, all)}they come.`;
+    });
+    return findingIn(film, 'silence');
+  };
+  const words = ['x', 'y', 'z'];
+  const overOne = silenceOf(([line], all) => {
+    for (const word of words) {
+      line.send(word);
+      all.push(word);
+    }
+  });
+  expectText(overOne?.fix, /or send one that stands for all of them/);
+  const overThree = silenceOf((lines, all) => {
+    lines.forEach((line, i) => {
+      line.send(words[i]);
+      all.push(words[i]);
+    });
+  });
+  expectText(overThree?.fix, /write all sends first/);
+  const together = silenceOf((lines, all) => {
+    for (const [i, line] of lines.entries()) line.send(words[i]);
+    for (const word of words) all.push(word);
+  });
+  ok(!together?.text.includes('one after the other'), together?.text);
+});

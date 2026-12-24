@@ -1,6 +1,6 @@
 // Stretches in which nobody speaks: which step takes so long, why, and what makes it shorter.
 import { SILENT } from '../time/index.js';
-import { sendingTimes } from './steps.js';
+import { countSenders, sendingTimes } from './steps.js';
 import { heard, story } from './story.js';
 import { inPixels, inSeconds, startOf, travellerOf } from './wording.js';
 
@@ -81,7 +81,9 @@ function causeOf(film, gap, all) {
   if (sendings > 1) {
     return [
       `${sendings} messages one after the other at ${start} take ${lasts}, with ${left} words left to say`,
-      'give each message its own sentence, or send them together over different links',
+      countSenders(main) > 1
+        ? 'give each message its own sentence, or, when none goes on from another, write all sends first and after them what they bring about: then they go together'
+        : 'give each message its own sentence, or send one that stands for all of them',
     ];
   }
 
