@@ -747,7 +747,9 @@ w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(
 
 state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is, `.to({ angle: 2 }, { d: 3 })` in 3 s; a `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
 
-`ends: { on: 0 }`: with this value of a state it is over, as with `.out()`: what the same function sent strikes it, and traffic to it stops.
+A drawing is silent until you say so: `.to({ fall: 1 }, { sound: 'arrive' })` is heard when the movement ends. The sounds: arrive, leave, send, ok, no, write, count, tick; leave and send are heard when it begins, write as long as it goes on.
+
+`ends: { on: 0 }`: there it is over, as with `.out()`: what was just sent strikes it, traffic to it stops.
 
 s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h }` of a real part of the picture in px of the drawing, also while it moves. `pen.part(web)` draws that part in the drawing.
 

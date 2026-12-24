@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { add, box, brace, custom, formula, icon, link, row, say, show, value } from 'onword';
 import { examine } from '../../src/check/index.js';
 import { inspect } from '../../src/draw/index.js';
+import { SOUNDS } from '../../src/parts/custom/sounds.js';
+import { KINDS } from '../../src/sound/effects.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem, problemsOf } from '../support/build.js';
 import { facesAt } from '../support/faces.js';
@@ -254,6 +256,55 @@ test('custom: several states come one after the other, and share the time there 
   ok(spoke.d >= 0.6 && ends <= film.duration, `${spoke.d} s, ends at ${ends} of ${film.duration}`);
   same(propAt(film, drawing, 'spoke', turn.t), 1);
   same(propAt(film, drawing, 'turn', turn.t), 0);
+});
+
+/** What is heard of a drawing that moves for a second with these options: [the sound, seconds after it began][]. */
+function heardOf(...given) {
+  const film = build(() => {
+    const drawing = wheel();
+    show(drawing);
+    say`One two. ${() => drawing.to(...given)}Three four five six seven eight nine ten.`;
+  });
+  same(film.problems, []);
+  const [begin] = film.cues.map((cue) => cue.t);
+  const own = film.sounds.filter(({ t }) => t >= begin);
+  return own.map(({ kind, t }) => [kind, Math.round((t - begin) * 100) / 100]);
+}
+
+test('custom: a movement is heard with the sound that it is given: at its end, at its beginning what sets out, all along what writes', () => {
+  same(heardOf({ spoke: 1 }, { d: 1 }), []);
+  same(heardOf({ spoke: 1 }, { d: 1, sound: 'arrive' }), [['arrive', 1]]);
+  same(heardOf({ spoke: 1 }, { d: 1, sound: 'send' }), [['send', 0]]);
+  same(heardOf({ spoke: 1 }, { turn: 1 }, { d: 1, sound: 'tick' }), [
+    ['tick', 0.5],
+    ['tick', 1],
+  ]);
+  same(heardOf({ spoke: 1 }, { d: 0.5, sound: 'write' }), [
+    ['write', 0],
+    ['write', 0.2],
+    ['write', 0.4],
+  ]);
+});
+
+test('custom: the sounds that a movement may have are those that there are, and another one is told with the list', () => {
+  same([...SOUNDS].sort(), [...KINDS].sort());
+  const film = build(() => {
+    const drawing = wheel();
+    show(drawing);
+    say`One ${() => drawing.to({ spoke: 1 }, { sound: 'bang' })}two three.`;
+  });
+  const [{ what, fix }] = film.problems;
+  same(what, "there is no sound 'bang'");
+  for (const sound of KINDS) ok(fix.includes(sound), `${sound} is not named: ${fix}`);
+});
+
+test('custom: an option that .to() does not have is told', () => {
+  const film = build(() => {
+    const drawing = wheel();
+    show(drawing);
+    say`One ${() => drawing.to({ spoke: 1 }, { d: 1, slow: true })}two three.`;
+  });
+  expectText(film.problems[0].what, /the wheel"\.to\(\) has no option "slow"/);
 });
 
 test('custom: a value in state is followed', () => {
