@@ -175,6 +175,8 @@ export const DRAWING_VERBS = {
     drawn((g) => g.square(3)),
     { ...shapeVerbs, to: [(c) => c.x.to(2, 2)], cut: [(c, p) => c.x.cut(4, p), { down: true }] },
   ],
+  'circle in slices': [drawn((g) => g.circle(2).cut(8).open()), {}],
+  'circle in slices that are laid out': [drawn((g) => g.circle(2).cut(8).open().lay()), {}],
   'shapes circle': [
     drawn((g) => g.circle(2)),
     {

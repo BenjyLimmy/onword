@@ -3,7 +3,7 @@ import { amount, clamp, problem, rig, smooth } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { linear } from '../../time/index.js';
 import { outlined } from '../shared/strokes.js';
-import { circleForm } from './circle-form.js';
+import { circleForm, laidOutline } from './circle-form.js';
 import { faceColour, faceShare, lineShare, shapeKind } from './kind.js';
 import { middleBetween } from './points.js';
 import { side } from './side.js';
@@ -156,12 +156,12 @@ export const circle = shapeKind('circle', {
     const colours = [face, [face, inks[1], 0.4 * form.tinted]];
     const alpha = faceShare(s) * clamp(drawn * 2 - 1);
     const stroke = s.hue ? s.tone.line : 'ink';
-    const isWhole = Math.max(...form.open) === 0 && !form.shut;
-    if (isWhole) {
-      outlined(pen, s.marked, (ink, width) =>
-        pen.poly(rings[0].map(boardToPx), { closed: true, stroke: ink, width }),
-      );
-    }
+    const outlines = form.shut > 0 ? [laidOutline(form).map(put)] : rings;
+    outlined(pen, s.marked, (ink, width) => {
+      for (const points of outlines) {
+        pen.poly(points.map(boardToPx), { closed: true, stroke: ink, width });
+      }
+    });
     const sunkHues = s.sunk > 0 ? this.sunkHues(s.sunk) : [];
     form.halves.forEach((half, i) => {
       if (alpha > 0) {

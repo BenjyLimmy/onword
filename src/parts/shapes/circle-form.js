@@ -119,3 +119,11 @@ export function circleForm(from, to, p, r) {
     tinted: from.n ? 1 : lines,
   };
 }
+
+/** Round both halves once they are pushed into each other: along one rim, and back along the other. */
+export function laidOutline({ halves }) {
+  const [there, back] = halves.map(({ rim }) => rim);
+  const end = there.at(-1);
+  const farFrom = ([x, y]) => Math.hypot(x - end[0], y - end[1]);
+  return [...there, ...(farFrom(back[0]) < farFrom(back.at(-1)) ? back : back.toReversed())];
+}
