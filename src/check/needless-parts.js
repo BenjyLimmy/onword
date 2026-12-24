@@ -17,7 +17,9 @@ export function partsNeverShown(film) {
     if ((node.homes.length && !isHidden) || !lineOf(node.site)) continue;
     film.problem(
       `${called(node, film)} is made and never shown`,
-      'show it, add it, or delete this line',
+      node.wantedBy
+        ? `pen.part() draws what is in the picture: give ${called(node.wantedBy, film)} places: { here: [x, y] }, and stand it there with .at('here').put(part)`
+        : 'show it, add it, or delete this line',
       node.site,
     );
   }

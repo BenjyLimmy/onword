@@ -400,3 +400,14 @@ test('check: two pieces that look alike and change places are no jump', () => {
     [],
   );
 });
+
+test('check: a part that only a drawing names is not in the picture, and the repair says how it gets there', () => {
+  const film = build(() => {
+    const web = box('web');
+    show(custom({ w: 800, h: 600, name: 'pic', draw: (pen) => pen.part(web, 400, 300) }));
+    say`One two three four five.`;
+  });
+  problemsOf(film);
+  const never = film.problems.find(({ what }) => /made and never shown/.test(what));
+  expectText(never?.fix, /places: \{ here: \[x, y\] \}.*\.at\('here'\)\.put\(part\)/);
+});

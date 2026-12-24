@@ -10,6 +10,7 @@ import { sentenceFindings, stepFindings } from './step-findings.js';
 import { steps } from './steps.js';
 import { story } from './story.js';
 import { FASTEST, isTooFast, travels } from './travels.js';
+import { seatOf } from './where.js';
 import { inPixels, inSeconds, startOf, travellerOf } from './wording.js';
 
 /** How much each kind hurts who watches: what cannot be followed or taken in comes first. */
@@ -56,6 +57,8 @@ const silenceFindings = ({ film, all, silences, told }) =>
 function slowerWay(film, way) {
   if (way.flow) return 'let it flow at a lower rate, or let one mark stand for several';
   if (way.piece) return slowerRepair(film, way, FASTEST);
+  const seat = seatOf(way.node, way.t + way.d / 2);
+  if (seat) return slowerRepair(film, { ...way, node: seat.place.maker }, FASTEST);
   const least = Math.ceil((way.d * way.peak * 10) / FASTEST[way.words ? 'words' : 'plain']) / 10;
   return way.node.follows.size > 0
     ? `give it ${least} s: .to(..., { d: ${least} }), and put the next change at a later word; or let it go less far`

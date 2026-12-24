@@ -25,13 +25,19 @@ export const isInside = (node, other) => nearest(node, (n) => n === other) !== n
 
 export const isCarried = (node) => nearest(node, (n) => n.def.carrier) !== null;
 
+/** What stands at a named place of a drawing is a part of its own, not a piece of the drawing. */
+export const seatOf = (node, t) => {
+  const up = parentAt(node, t);
+  return up?.def.isSeat ? up : null;
+};
+
 /**
  * The part on the stage to which a piece belongs at t: the outermost that is no layout. What stands
  * in a column that a machine holds belongs to the machine.
  */
 export function partOnStage(node, t) {
   let part = node;
-  for (let up = parentAt(node, t); up && !up.def.overlay; up = parentAt(up, t))
+  for (let up = parentAt(node, t); up && !up.def.overlay && !up.def.isSeat; up = parentAt(up, t))
     if (!up.def.layout) part = up;
   return part;
 }
@@ -46,9 +52,15 @@ function placesOf(node, t) {
 /** In a message, what is small is so on purpose: it is on its way. */
 export const isInMessage = (node, t) => placesOf(node, t).some((n) => n.def.carrier);
 
-/** Two parts in one over() lie on each other on purpose, and a scene and all others. */
+/** Two parts in one over() lie on each other on purpose, a scene and all others, and a drawing and what stands in it. */
 export function areInOneOver(a, b, t) {
   if (a.def.scene || b.def.scene) return true;
+  if (placesOf(b, t).includes(a) || placesOf(a, t).includes(b)) return true;
+  return areLaidOver(a, b, t);
+}
+
+/** Two parts that an author laid over each other with over(). */
+export function areLaidOver(a, b, t) {
   const places = placesOf(b, t);
   return placesOf(a, t).some((n) => n.def.name === 'over' && places.includes(n));
 }

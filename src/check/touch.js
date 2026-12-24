@@ -1,7 +1,7 @@
 // Words that cannot be read at a moment: crossed by a stroke of another thing, or covered by one. Inside a part as well as between parts.
 import { boundsOf, hasLetters, isSolid, itemsOf, shareIn } from './drawn-items.js';
 import { lengthIn, strokes } from './strokes.js';
-import { isInside } from './where.js';
+import { isInside, nearest } from './where.js';
 
 const VISIBLE = 0.3;
 const CROSSES = 0.4; // of the size of the letters: so much of a line in them, in px
@@ -66,11 +66,14 @@ function crossedBy(word, core, { lines, solids }) {
   });
 }
 
+/** Whether a thing stands at a named place of a drawing: then it is no piece of the drawing. */
+const isSeated = (node) => nearest(node, (n) => n.def?.isSeat) !== null;
+
 const coveredBy = (word, solids) =>
   solids.filter(
     (solid) =>
       solid.order > word.order &&
-      !isInside(solid.node, word.node) &&
+      (!isInside(solid.node, word.node) || isSeated(solid.node)) &&
       solid.node !== word.node &&
       shareIn(solid, word) > 0.2,
   );

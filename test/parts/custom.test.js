@@ -1,6 +1,7 @@
 // The part `custom`: a drawing of the author, with places and states of its own.
 import { test } from 'node:test';
 import { add, box, brace, custom, formula, link, row, say, show, value } from 'onword';
+import { examine } from '../../src/check/index.js';
 import { inspect } from '../../src/draw/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem, problemsOf } from '../support/build.js';
@@ -320,4 +321,85 @@ test('custom: one that draws nothing need not be there when its name is said', (
   };
 
   same([lateNames(nothing), lateNames(fullSquare)], [0, 1]);
+});
+
+/** A drawing with a place that goes with its state, one with a box, and what `run` does with them. */
+const withPlaces = (run) =>
+  build(() => {
+    const town = custom({
+      w: 1920,
+      h: 1080,
+      name: 'the town',
+      state: { u: 0 },
+      places: {
+        road: (s) => [300 + 900 * s.u, 850],
+        door: [1200, 200, 100, 80],
+        near: [1230, 240],
+      },
+      draw(pen) {
+        pen.rect(0, 0, 1920, 1080, { fill: 'sunk' });
+      },
+    });
+    show(town);
+    run(town);
+  });
+
+test('custom: a part that is put at a named place stands in its middle, goes where it goes and fits into its box', () => {
+  let car;
+  let web;
+  const film = withPlaces((town) => {
+    car = box('car');
+    web = box('web', { icon: 'cube' });
+    say`One ${() => town.at('road').put(car)}two three four ${() => town.to({ u: 1 }, { d: 2 })}five six seven eight nine ten eleven.`;
+    say`Then ${() => town.at('door').put(web)}it is there.`;
+    say`And at last ${() => town.at('door').put(car)}the other one goes there.`;
+  });
+  const middleOf = (thing, t) => {
+    const { x, y, w, h, k } = film.at(t, () => ({ ...film.place(thing) }));
+    return [x + (w * k) / 2, y + (h * k) / 2, w * k, h * k];
+  };
+  const [comes, goes, webComes, carGoes] = film.cues.map((cue) => cue.t);
+  near(middleOf(car, comes + 0.5)[0], 300, 1);
+  near(middleOf(car, comes + 0.5)[1], 850, 1);
+  near(middleOf(car, goes + 2.1)[0], 1200, 1);
+  const [x, y, w, h] = middleOf(web, webComes + 1);
+  near(x, 1250, 1);
+  near(y, 240, 1);
+  ok(w <= 100.1 && h <= 80.1 && h > 79, `it is ${w} x ${h} px`);
+  near(middleOf(car, carGoes + 1.5)[0], 1250, 1);
+  same(
+    film.at(film.duration, () => film.presence(web)),
+    0,
+  );
+});
+
+test('check: parts at the places of a drawing are told of when they overlap, are too small or go too fast', () => {
+  const overlap = withPlaces((town) => {
+    say`One ${() => town.at('near').put(box('one'))}two three four ${() => town.at('door').put(box('two'))}five six seven.`;
+  });
+  expectAmong(problemsOf(overlap), /box "one" and box "two" overlap by \d+ px/);
+  expectAmong(problemsOf(overlap), /"two" in box "two" is \d+ px high .*below 36/);
+  const fast = withPlaces((town) => {
+    say`One ${() => town.at('road').put(box('car'))}two three four five ${() => town.to({ u: 1 }, { d: 0.4 })}six seven eight.`;
+  });
+  const { findings } = examine(fast);
+  expectAmong(
+    findings.map(({ text, fix }) => `${text}; ${fix}`),
+    /"car" goes 900 px .*\.to\(\{ u: 1 \}, \{ d: 1 \}\)/,
+  );
+});
+
+test('check: a part that stands on the words of a drawing is told of', () => {
+  const film = build(() => {
+    const plan = custom({
+      w: 1920,
+      h: 1080,
+      name: 'the plan',
+      places: { gate: [600, 400] },
+      draw: (pen) => pen.text('the old gate', 600, 440),
+    });
+    show(plan);
+    say`One two three ${() => plan.at('gate').put(box('web', { icon: 'cube' }))}four five six seven.`;
+  });
+  expectAmong(problemsOf(film), /"the old gate" is partly under box "web"/);
 });

@@ -747,7 +747,9 @@ s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h
 
 What draws nothing keeps a place free: lines go through it.
 
-`places: { radius: (s) => [x, y, w, h], tip: [x, y] }`: `pic.at('radius')` can be marked, braced, linked; `add(f, { from: [pic.at('r')], copy: true })` lets the term r of a formula set out from the place named r.
+`places: { radius: (s) => [x, y, w, h], tip: [x, y] }`: `pic.at('radius')` can be marked, braced, linked. `pic.at('tip').put(web)` stands a real part there; it goes where the place goes, in its usual size, or as small as `[x, y, w, h]`.
+
+`add(f, { from: [pic.at('r')], copy: true })` lets the term r of a formula set out from the place named r.
 
 `pen.write('pi r^2', x, y, { size, fill })` writes in the face of formula, its middle at x, y. Any style may have `alpha: 0..1`. `ease(x, a, b)`: 0 before a, 1 after b, softly in between. `mix(a, b, u)`.
 

@@ -105,7 +105,11 @@ function drawPart(pen, node, x, y, { scale = 1, rotate = 0, copy = false } = {})
   if (!(node instanceof Node)) {
     throw new Error(`pen: part() draws a part of the film, not ${quote(node)}`);
   }
-  if (!pen.drawing || !film.place(node).k) return;
+  if (!pen.drawing) return;
+  if (!film.place(node).k) {
+    node.wantedBy = pen.drawing;
+    return;
+  }
   const alpha = film.presence(node);
   const stands = film.local(node, pen.drawing);
   const { w, h, k } = film.place(node);

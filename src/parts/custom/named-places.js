@@ -1,8 +1,10 @@
 // The named places of a drawing: marks, braces, links and terms find them.
 import { inspect } from '../../draw/index.js';
-import { holderAt, part } from '../../part/index.js';
-import { quote } from '../../problems.js';
+import { holderAt, Node, part, rig } from '../../part/index.js';
+import { nothing, quote } from '../../problems.js';
+import { text } from '../basic/text.js';
 import { drawPicture } from './author-pen.js';
+import { seat } from './seat.js';
 
 const POINT_PX = 12;
 const MARGIN_PX = 14;
@@ -17,7 +19,7 @@ export const namedPlace = part('place', {
   leaves: 0,
   sizes: false,
   pointsOnly:
-    'it is a place to point at: .mark(), focus(), a link, a brace; what the drawing looks like there follows from its state: pic.to({ ... })',
+    'it is a place to point at: .mark(), focus(), a link, a brace, .put(part); what the drawing looks like there follows from its state: pic.to({ ... })',
   props: { where: 'fixed' },
   size: () => ({ w: 1, h: 1 }),
   rect(_pen, s, up) {
@@ -38,6 +40,23 @@ export const namedPlace = part('place', {
     };
   },
   draw() {},
+  verbs: {
+    /** Stands a part there; one that stood there before goes. */
+    put(given) {
+      if (given?.isNothing) return nothing;
+      const node = given instanceof Node ? given : text(String(given));
+      const { film } = rig;
+      const pic = this.maker;
+      if (!this.seat) {
+        this.seat = seat();
+        this.seat.place = this;
+        pic.kid(this.seat);
+        if (film?.onStage(pic)) this.seat.ready = Math.max(film.t, pic.readyAt);
+      }
+      this.seat.setKids([node]);
+      return node;
+    },
+  },
 });
 
 const doOverlap = (a, b) =>

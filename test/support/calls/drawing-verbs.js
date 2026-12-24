@@ -56,6 +56,22 @@ const shapeVerbs = {
 };
 
 export const DRAWING_VERBS = {
+  'custom place': [
+    () => {
+      const c = o.custom({
+        w: 600,
+        h: 400,
+        name: 'pic',
+        places: { p: [300, 200] },
+        draw(pen) {
+          pen.rect(10, 10, 50, 50, { fill: 'blue' });
+        },
+      });
+      show(c);
+      return { x: c.at('p') };
+    },
+    { put: [(c) => c.x.put(box('new'))] },
+  ],
   axes: [
     onAxes(() => null, curve),
     {

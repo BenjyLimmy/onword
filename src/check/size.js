@@ -2,7 +2,7 @@
 import { called } from '../problems.js';
 import { isDrawing, largerRepair } from './drawing-repairs.js';
 import { hasLetters, itemsOf } from './drawn-items.js';
-import { isGoingIn, isGrowing, parentAt, partOnStage } from './where.js';
+import { isGoingIn, isGrowing, parentAt, partOnStage, seatOf } from './where.js';
 import { atTime } from './wording.js';
 
 export const SMALLEST_PX = 36;
@@ -44,6 +44,14 @@ function reportSmallPicture(film, picture, parts) {
   );
 }
 
+function largerWay(film, node, t, least) {
+  if (isDrawing(node)) return largerRepair(film, node, t, least);
+  if (seatOf(node, t)) {
+    return `its place in the drawing is too small for it: write the place larger, or as [x, y], where a part has its usual size; or go there with zoom()`;
+  }
+  return 'show fewer things beside it, so that it gets more room';
+}
+
 function reportSmallPart(film, node, { sizes, t }, least) {
   const [first] = sizes.keys();
   const who = called(node, film);
@@ -53,9 +61,7 @@ function reportSmallPart(film, node, { sizes, t }, least) {
       : `${who}: ${sizes.size} words, "${first}" among them, are`;
   film.problem(
     `${what} ${least} px high ${atTime(t)}, below ${SMALLEST_PX}`,
-    isDrawing(node)
-      ? largerRepair(film, node, t, least)
-      : 'show fewer things beside it, so that it gets more room',
+    largerWay(film, node, t, least),
     node.site,
     `small ${node.id}`,
   );

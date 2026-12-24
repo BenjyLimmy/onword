@@ -62,6 +62,9 @@ function stepsAndSeconds(given, states) {
 
 const isWholePicture = ({ w, h }) => w >= STAGE.w && h >= STAGE.h;
 
+/** Its named places, without the parts that stand at them. */
+const placesOf = (pic) => pic.kids.filter((kid) => kid.def === namedPlace.def);
+
 /** The part for one drawing: `states` are its props, `places` its named places. */
 const makePart = (picture, { name, states, places }) =>
   part('custom', {
@@ -91,16 +94,17 @@ const makePart = (picture, { name, states, places }) =>
         const get = () => rig.film?.nearness?.(this) ?? 1;
         Object.defineProperty(this.s, 'zoom', { get, enumerable: true });
       }
-      const kids = Object.entries(places).map(([label, at]) =>
+      const named = Object.entries(places).map(([label, at]) =>
         namedPlace(label, { where: { at } }),
       );
-      this.setKids(kids);
+      this.setKids(named);
     },
     keys() {
-      return this.kids.map((kid) => kid.now.label);
+      return placesOf(this).map((kid) => kid.now.label);
     },
     find(key) {
-      return this.kids.find((kid) => kid.now.label === key) ?? this.kids[key - 1];
+      const all = placesOf(this);
+      return all.find((kid) => kid.now.label === key) ?? all[key - 1];
     },
     draw(pen, s) {
       const { list } = pen;
@@ -141,7 +145,8 @@ w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is th
 state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is, .to({ angle: 2 }, { d: 3 }) in 3 s; a value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
 s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.
 What draws nothing keeps a place free: lines go through it.
-places: { radius: (s) => [x, y, w, h], tip: [x, y] }: pic.at('radius') can be marked, braced, linked; add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r.
+places: { radius: (s) => [x, y, w, h], tip: [x, y] }: pic.at('radius') can be marked, braced, linked. pic.at('tip').put(web) stands a real part there; it goes where the place goes, in its usual size, or as small as [x, y, w, h].
+add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r.
 pen.write('pi r^2', x, y, { size, fill }) writes in the face of formula, its middle at x, y. Any style may have alpha: 0..1. ease(x, a, b): 0 before a, 1 after b, softly in between. mix(a, b, u).`;
 
 export const custom = ({ w, h, name, state = {}, places = {}, draw, ...options } = {}) => {

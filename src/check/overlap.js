@@ -1,9 +1,10 @@
 // Parts and words that lie on each other at one moment.
 import { called, lineOf } from '../problems.js';
+import { isDrawing } from './drawing-repairs.js';
 import { commonOf, isSolid, itemsOf, shareIn } from './drawn-items.js';
 import { standStill } from './size.js';
 import { touches } from './touch.js';
-import { areInOneOver, isGrowing, partOnStage, standsIn } from './where.js';
+import { areInOneOver, areLaidOver, isGrowing, partOnStage, seatOf, standsIn } from './where.js';
 import { atTime } from './wording.js';
 
 const PARTS_PX = 8;
@@ -39,7 +40,9 @@ export function reportOverlaps(film, parts, looseWords, t) {
       told.add(pair(a, b)).add(pair(b, a));
       film.problem(
         `${called(a, film)} and ${called(b, film)} overlap by ${Math.round(Math.min(w, h))} px ${atTime(t)}`,
-        'put them side by side in a row or col, or remove one',
+        seatOf(a, t) && seatOf(b, t)
+          ? 'write their places in the drawing further apart, or as smaller boxes [x, y, w, h]: a part is made as small as its box'
+          : 'put them side by side in a row or col, or remove one',
         b.site,
         `overlap ${pair(a, b)}`,
       );
@@ -173,7 +176,10 @@ export function reportCrossedWords(film, entries, told, t) {
     const part = partOnStage(node, t);
     const other = by.nodes ? by.owner : partOnStage(by, t);
     const isOwn = how === 'painted';
-    if (isGrowing(node, t) || (areInOneOver(part, other, t) && !isOwn)) continue;
+    // a part may lie on a drawing, but not on its words; a drawing that fills the screen covers another one on purpose
+    const isWordUnderPart = how === 'covered' && isDrawing(part) && !other.def.scene;
+    const isMeant = isWordUnderPart ? areLaidOver : areInOneOver;
+    if (isGrowing(node, t) || (isMeant(part, other, t) && !isOwn)) continue;
     if (isOwn && isPlaying(node, t)) continue;
     if (told.has(pair(part, other)) || isBetween(node, by, t)) continue;
     film.problem(

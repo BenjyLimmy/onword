@@ -126,7 +126,7 @@ function differentWays(moving) {
 function watch(film) {
   const nodes = film.nodes.filter(
     ({ homes, nodes, def }) =>
-      homes.length && !nodes && !def.overlay && !def.attach && def.name !== 'place',
+      homes.length && !nodes && !def.overlay && !def.attach && def.name !== 'place' && !def.isSeat,
   );
   const runs = [];
   const running = new Map();
