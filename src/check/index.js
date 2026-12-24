@@ -1,4 +1,5 @@
 // What is wrong with a film, how fast it goes, and what each sentence changes.
+export { drawingsFail } from './drawable.js';
 export { examine } from './examine.js';
 export { sheetFrames } from './moments.js';
 export { story } from './story.js';

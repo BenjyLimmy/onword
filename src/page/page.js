@@ -1,5 +1,5 @@
 // Runs in the headless page: loads a film file, builds it, answers questions about it.
-import { examine } from '../check/index.js';
+import { drawingsFail, examine } from '../check/index.js';
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { explain, place } from '../problems.js';
@@ -30,6 +30,7 @@ async function open(url, voice) {
   }
   const spoken = voice && new Map(voice.map((v) => [`${v.who}|${v.text}`, v]));
   film = made.build(spoken && ((who, text) => spoken.get(`${who}|${text}`)));
+  if (film.broken) return { problems: about().problems, failed: true };
   return about();
 }
 
@@ -86,7 +87,10 @@ const parts = () =>
 
 window.rig = {
   open,
-  check: () => examine(film),
+  check() {
+    const undrawable = drawingsFail(film);
+    return { ...examine(film), undrawable };
+  },
   look,
   sheet: (options) => sheet(film, options),
   tiles: (times, theme) => tiles(film, times, theme),

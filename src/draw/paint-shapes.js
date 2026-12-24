@@ -40,18 +40,19 @@ function strokeRect(ctx, [, x, y, w, h, r, , line, lw, dash, up], col) {
 }
 
 export function paintCircle(ctx, [, x, y, r, fill, line, lw, dash, up], col) {
+  // a ring that grows from nothing is smaller than its own line at first
+  const inside = Math.max(0, r - lw / 2);
   if (fill) {
     ctx.fillStyle = col(fill);
     ctx.beginPath();
-    ctx.arc(x, y, line ? r - lw / 2 : r, 0, Math.PI * 2);
+    ctx.arc(x, y, line ? inside : r, 0, Math.PI * 2);
     ctx.fill();
   }
   if (!line) return;
-  const q = r - lw / 2;
   stroke(ctx, col(line), lw, up < 1);
   ctx.beginPath();
-  ctx.arc(x, y, q, -Math.PI / 2, Math.PI * (2 * up - 0.5));
-  if (dash) dashes(ctx, lw, dash, 2 * Math.PI * q, up === 1);
+  ctx.arc(x, y, inside, -Math.PI / 2, Math.PI * (2 * up - 0.5));
+  if (dash) dashes(ctx, lw, dash, 2 * Math.PI * inside, up === 1);
   ctx.stroke();
   if (dash) ctx.setLineDash([]);
 }

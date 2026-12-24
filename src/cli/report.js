@@ -96,11 +96,17 @@ export function reportProblems(found, source = '', { all = false, say = console.
   return problems;
 }
 
-/** The last line of `check`, so that nothing that cuts the output can hide it. */
-export function reportLeft(problems, file, say = console.log) {
+/**
+ * The last line of `check`, so that nothing that cuts the output can hide it.
+ * `isEstimated`: some line has no spoken times yet, and `make` judges the film again with them.
+ */
+export function reportLeft(problems, file, { say = console.log, isEstimated = false } = {}) {
   const n = problems.length;
   if (!n) {
-    say(`no problems left: ${COMMAND} make ${file}`);
+    const until = isEstimated
+      ? ' with estimated times; make looks again with those of the voice'
+      : '';
+    say(`no problems left${until}: ${COMMAND} make ${file}`);
     return;
   }
   const lines = [...new Set(problems.map((p) => p.line))].filter(Boolean).sort((a, b) => a - b);

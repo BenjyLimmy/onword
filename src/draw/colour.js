@@ -55,10 +55,11 @@ function css(name, colours, quiet) {
 /** The OKLab colour and the alpha behind a name, however deep it is mixed. */
 function mixedColour(name, colours) {
   if (name[0] !== '(') {
-    if (!colours[name])
-      throw new Error(
-        `pen: unknown colour '${name}'; there is: ${Object.keys(colours).join(', ')}`,
-      );
+    if (!colours[name]) {
+      const known = Object.keys(colours);
+      const error = new Error(`pen: unknown colour '${name}'; there is: ${known.join(', ')}`);
+      throw Object.assign(error, { unknown: name, known });
+    }
     return [toOklab(colours[name]), 1];
   }
   const s = name.slice(1, -1);

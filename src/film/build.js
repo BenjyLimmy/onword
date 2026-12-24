@@ -73,16 +73,16 @@ function runBody({ title, options, body, from, outside }, times, lastRun) {
   }
   rig.film = film;
   rig.running = true;
-  for (const x of outside) {
-    if (!x.maker) {
-      film.problem(
-        `${x.title} is made outside the film`,
-        'make it inside the function given to film(): move this line there',
-        x.site,
-        'outside',
-      );
-    }
+  const strays = outside.filter((x) => !x.maker);
+  for (const x of strays) {
+    film.problem(
+      `${x.title} is made outside the film`,
+      'make it inside the function given to film(): move this line there',
+      x.site,
+      'outside',
+    );
   }
+  if (strays.length) return stopped(film); // it knows no colour of the film, and no time
   try {
     body();
   } catch (error) {
@@ -92,10 +92,16 @@ function runBody({ title, options, body, from, outside }, times, lastRun) {
     return film.finish();
   } catch (error) {
     film.crash(error);
-    return Object.assign(film, { frame: () => [], drawn: () => [], broken: true });
+    return stopped(film);
   } finally {
     rig.running = false;
   }
+}
+
+/** Nothing of it can be drawn, or judged. */
+function stopped(film) {
+  rig.running = false;
+  return Object.assign(film, { frame: () => [], drawn: () => [], broken: true });
 }
 
 function agree(now, before) {

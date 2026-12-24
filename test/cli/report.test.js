@@ -106,12 +106,18 @@ test('report: what comes when names the sentence, how much comes, and when it is
 test('report: the last line counts what is left and names the lines, or the command that makes the film', () => {
   const problems = [{ line: 12 }, { line: 7 }, { line: 7 }];
   same(
-    printed((say) => reportLeft(problems, 'f.js', say)),
+    printed((say) => reportLeft(problems, 'f.js', { say })),
     ['3 problems left, on lines 7, 12'],
   );
   same(
-    printed((say) => reportLeft([], 'f.js', say)),
+    printed((say) => reportLeft([], 'f.js', { say })),
     ['no problems left: onword make f.js'],
+  );
+  same(
+    printed((say) => reportLeft([], 'f.js', { say, isEstimated: true })),
+    [
+      'no problems left with estimated times; make looks again with those of the voice: onword make f.js',
+    ],
   );
 });
 

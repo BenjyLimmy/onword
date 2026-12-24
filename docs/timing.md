@@ -101,7 +101,7 @@ These limits are about time. `check` names the line, and a repair, for each.
 | a change comes after its word, because something else is still on its way | more than 1 s |
 | a long sentence | more than 22 words |
 
-With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So what passes without a voice also passes with it.
+With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So most of what passes without a voice also passes with it. Not all does: words come later or sooner than estimated, and a change can then stand too close to another. `check` says when it judged with estimated times, and `make` looks again with the spoken ones before it draws.
 
 Everything else that `check` says about the pace is a remark and does not refuse the film.
 

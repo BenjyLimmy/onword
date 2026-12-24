@@ -56,9 +56,11 @@ export async function check([file], { all, story, theme, voice: asked }) {
       reportStands(found);
     }
     for (const doubt of unsure(voice, film.lines)) console.log(doubt);
-    console.log(`sheet: ${await saveSheet(view, folder, theme)}`);
+    if (!found.undrawable) console.log(`sheet: ${await saveSheet(view, folder, theme)}`);
     if (!found.broken) await speakBeside(full, folder, speaker, voice);
-    reportLeft(problems, file);
+    reportLeft(problems, file, {
+      isEstimated: !!speaker.call && voice.lines.includes(null),
+    });
     return problems.length ? PROBLEMS_LEFT : 0;
   });
 }

@@ -26,11 +26,13 @@ async function checkAloud(file, cache) {
 test('check: a film without a problem ends with the command that makes it, and is spoken meanwhile', () =>
   withTempFolder(async (cache) => {
     const { code, lines, out, spoken } = await checkAloud(SMALL_FILM, cache);
-    same([code, lines.at(-1)], [0, `no problems left: onword make ${SMALL_FILM}`], out);
+    const judged = 'with estimated times; make looks again with those of the voice';
+    same([code, lines.at(-1)], [0, `no problems left ${judged}: onword make ${SMALL_FILM}`], out);
     ok(/the voice is being spoken meanwhile/.test(out), out);
     same(spoken, '()');
     const again = await onword(['check', SMALL_FILM, '--voice', TEST_VOICE], { cache });
     ok(/\(real voice\)/.test(again.out), `the times of the voice are not used: ${again.out}`);
+    same(again.lines.at(-1), `no problems left: onword make ${SMALL_FILM}`);
   }));
 
 test('check: with --voice none nothing is spoken, whatever ONWORD_VOICE says', () =>
@@ -69,3 +71,46 @@ test('check: --story adds what each sentence changes, --night draws the sheet in
     ok(/^storyboard: what each sentence changes/m.test(more.out), more.out);
     ok(!sheetOf(more).equals(bright), 'both sheets are the same');
   }));
+
+/** Checks a film with one drawing, 900 by 600, whose radius `s.r` goes from 0 to 1. */
+const checkDrawing = (draw, { isOutside = false } = {}) =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'film.js');
+    const drawing = `const p = custom({ w: 900, h: 600, name: 'pond', state: { r: 0 }, draw(pen, s) { ${draw} } });`;
+    writeFileSync(
+      file,
+      [
+        "import { custom, film, say, show } from 'onword';",
+        isOutside ? drawing : '',
+        "export default film('Drawing', { colours: { water: 'blue' } }, () => {",
+        isOutside ? '' : drawing,
+        '  show(p);',
+        `  say\`A stone falls into the pond. \${() => p.to({ r: 1 })}A ring starts as a point, and it grows and grows.\`;`,
+        '});',
+      ].join('\n'),
+    );
+    return onword(['check', file, '--voice', 'none'], { cache });
+  });
+
+test('check: a ring may grow from nothing, thinner than its own line at first', async () => {
+  const { code, out } = await checkDrawing("pen.circle(450, 300, 280 * s.r, { stroke: 'blue' });");
+  same(code, 0, out);
+});
+
+test('check: a drawing that would stop make in the middle is told at its line, with no stack', async () => {
+  const wrong = "pen.circle(450, 300, 280, { fill: s.r > 0.3 && s.r < 0.7 ? 'water' : 'blue' });";
+  const { code, out, lines } = await checkDrawing(wrong);
+  same([code, lines.at(-1)], [1, '1 problem left, on line 4'], out);
+  ok(/custom "pond" cannot be drawn at \d+\.\d s: the pen has no colour 'water'/.test(out), out);
+  ok(/water is blue in this film: give the pen 'blue'/.test(out), out);
+  ok(!/\n {4}at /.test(out), out);
+});
+
+test('check: a part made outside the film is one line and its repair, whatever it would draw', async () => {
+  const { code, out, lines } = await checkDrawing("pen.circle(450, 300, 280, { fill: 'water' });", {
+    isOutside: true,
+  });
+  same([code, lines.at(-1)], [1, '1 problem left, on line 2'], out);
+  ok(/line 2: custom "pond" is made outside the film/.test(out), out);
+  ok(!/unknown colour|\n {4}at /.test(out), out);
+});

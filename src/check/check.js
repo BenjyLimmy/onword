@@ -35,6 +35,7 @@ function checkMoments(film) {
 
 /** Adds what is wrong to the problems of the film. The order counts: some checks leave out what an earlier one has told. */
 export function check(film) {
+  if (film.broken) return film.problems;
   judge(film);
   namesNotSeen(film);
   partsMadeTwice(film);

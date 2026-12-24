@@ -14,8 +14,10 @@ export async function refuseFor(found, full, why) {
   const problems = reportProblems(found, await readFile(full, 'utf8'));
   if (!problems.length) return;
   let left;
-  reportLeft(problems, '', (line) => {
-    left = line;
+  reportLeft(problems, '', {
+    say(line) {
+      left = line;
+    },
   });
   throw new Stop(`${why}\n${left}`, 1);
 }
