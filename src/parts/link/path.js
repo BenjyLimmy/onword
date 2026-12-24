@@ -6,7 +6,7 @@ import { facingLevel, isFlatSide, SIDES, sidePoint } from './ends.js';
 
 const LOOP_PX = 84;
 /** From a thing to where its line begins: closer than an arrowhead stands. */
-const START_PX = 3;
+export const START_PX = 3;
 
 /** Whether a way goes round something. */
 export const goesRound = ({ kind }) => kind === 'bridge' || kind === 'loop';

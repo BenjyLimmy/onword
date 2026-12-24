@@ -1,9 +1,17 @@
 // Where a link is at one frame: its ways, the spot of its words, the end at which its arrowhead is.
 
 import { clamp, mix, rig, smooth } from '../../part/index.js';
-import { blend, straight } from '../shared/way-geometry.js';
+import {
+  blend,
+  CLEAR,
+  grown,
+  lengthOf,
+  pointAt,
+  straight,
+  wayBetween,
+} from '../shared/way-geometry.js';
 import { endOf } from './ends.js';
-import { bendProgress, goesRound, pathOf } from './path.js';
+import { bendProgress, goesRound, pathOf, START_PX } from './path.js';
 
 /** Seconds in which the arrowhead goes to the other end. */
 const TURN_S = 0.25;
@@ -37,13 +45,33 @@ function pathNow(a, b, way, next, p) {
   if (!next || p <= 0) return path;
   const bend = bendProgress(way, next, p);
   const bent = blend(path, pathOf(next, a, b, next.lane), bend);
-  const keepsSides = way.from === next.from && way.to === next.to;
-  if (keepsSides || goesRound(way) || goesRound(next)) return bent;
+  if (way.from === next.from && way.to === next.to) return bent;
+  if (goesRound(way) || goesRound(next)) return outsideOf(bent, a, b);
   // the two pass round each other
   const unrest = Math.max(rig.film.unrest(a.node), rig.film.unrest(b.node));
-  if (!unrest) return bent;
+  if (!unrest) return outsideOf(bent, a, b);
   const shift = mix(way.lane, next.lane, bend);
   return blend(bent, straight(a.r, b.r, { boxA: a.box, boxB: b.box, shift }), unrest);
+}
+
+/** Px from one look at a way to the next. */
+const LOOK_PX = 2;
+
+/** The stretch of a way between its two things: while it turns to other sides, its ends go along their borders and not through them. */
+function outsideOf(path, a, b) {
+  if (a.node === b.node) return path;
+  const all = lengthOf(path);
+  const looks = Array.from({ length: Math.ceil(all / LOOK_PX) }, (_, i) => i * LOOK_PX);
+  const isIn = ({ box }, clear) => {
+    const { x, y, w, h } = grown(box, clear - 1);
+    return (l) => {
+      const [px, py] = pointAt(path, l);
+      return px > x && px < x + w && py > y && py < y + h;
+    };
+  };
+  const from = (looks.findLast(isIn(a, START_PX)) ?? -LOOK_PX) + LOOK_PX;
+  const to = looks.find((l) => l > from && isIn(b, CLEAR)(l)) ?? all;
+  return to - from < LOOK_PX ? path : wayBetween(path, from, to);
 }
 
 /** The words glide along their line. To its other side they go and come, never through it: `clear` is how much of them is seen. */
