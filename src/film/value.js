@@ -11,6 +11,8 @@ export class Value {
   constructor(first) {
     this.track = new Track(first);
     this.changes = [];
+    this.site = site();
+    rig.film?.values.push(this);
     if (!rig.running) madeOutsideFilm.add(this);
   }
   get isValue() {

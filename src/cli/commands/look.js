@@ -1,10 +1,11 @@
-// onword look: frames of a film, one by one and side by side.
+// onword look: frames of a film, one by one and side by side, and the numbers behind them.
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Stop } from '../../system/index.js';
 import { chooseSpeaker } from '../../voice/index.js';
 import { filmFile, inPage, openSpoken } from '../film-file.js';
 import { savePicture } from '../pictures.js';
-import { reportProblems } from '../report.js';
+import { reportNumbers, reportProblems } from '../report.js';
 
 const FRAMES = 12; // of a stretch
 const NAMED = 6; // a file of so many frames has every second in its name
@@ -54,8 +55,10 @@ export async function look([file, ...seconds], { from, to, theme, voice }) {
       await savePicture(out, data);
       console.log(out);
     };
+    const all = from === undefined ? times : stretch(from, to, film.duration);
+    reportNumbers(await view.call('numbers', all), all, await readFile(full, 'utf8'));
     if (from !== undefined) {
-      const frames = stretch(from, to, film.duration);
+      const frames = all;
       const name = `${nameOf(frames[0])}-${nameOf(frames.at(-1))}`;
       await save(name, await view.call('tiles', frames, theme));
     }

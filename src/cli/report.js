@@ -96,6 +96,37 @@ export function reportProblems(found, source = '', { all = false, say = console.
   return problems;
 }
 
+const NUMBER_ROWS = 14;
+const LONGEST_NAME = 36;
+
+/** How the author calls a value: the name before its value() on that line of the file. */
+function nameOfValue({ line, nth }, lines) {
+  const made = [...(lines[line - 1] ?? '').matchAll(/(\w+)\s*[=:]\s*value\(/g)];
+  return made[nth - 1]?.[1] ?? 'a value';
+}
+
+/** What the values of the film and the states of its drawings are at these seconds, a row for each; first those that change. */
+export function reportNumbers(rows, times, source = '', say = console.log) {
+  if (!rows.length) return;
+  const lines = source.split('\n');
+  const named = rows.map(({ texts, ...row }) => ({
+    texts: texts.map((text) => text ?? '-'),
+    name: `line ${row.line}  ${row.name ? `${row.of}: ${row.name}` : nameOfValue(row, lines)}`,
+  }));
+  const changes = ({ texts }) => texts.some((text) => text !== texts[0]);
+  const all = [...named.filter(changes), ...named.filter((row) => !changes(row))];
+  const shown = all.slice(0, NUMBER_ROWS);
+  const head = { name: 'at s', texts: times.map((t) => t.toFixed(2)) };
+  const wide = Math.min(LONGEST_NAME, Math.max(...shown.map(({ name }) => name.length)));
+  const widths = times.map((_, i) =>
+    Math.max(...[head, ...shown].map((row) => row.texts[i].length)),
+  );
+  for (const { name, texts } of [head, ...shown]) {
+    say(`${column(name, wide)}  ${texts.map((text, i) => text.padStart(widths[i])).join('  ')}`);
+  }
+  if (all.length > shown.length) say(`and ${all.length - shown.length} more`);
+}
+
 /** The command that shows how the longest movement goes. */
 export function reportStrip({ longest }, file, say = console.log) {
   if (!longest) return;

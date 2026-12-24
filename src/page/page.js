@@ -1,5 +1,5 @@
 // Runs in the headless page: loads a film file, builds it, answers questions about it.
-import { drawingsFail, examine } from '../check/index.js';
+import { drawingsFail, examine, numbersAt } from '../check/index.js';
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { explain, place } from '../problems.js';
@@ -94,6 +94,7 @@ window.rig = {
   },
   look,
   sheet: ({ theme: asked } = {}) => sheet(film, { theme: asked ?? film.theme }),
+  numbers: (times) => numbersAt(film, times),
   tiles: (times, asked) => tiles(film, times, asked ?? film.theme),
   parts,
   names: () => Object.keys(library),

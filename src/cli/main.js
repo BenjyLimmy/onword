@@ -8,7 +8,8 @@ const USE = `${COMMAND} check <film.js>                    what comes too early 
 ${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws, sounds, proves: one mp4 beside the film file
        --captions  for places where people watch without sound: the words being said stand in a strip below the picture. film.captions.mp4, 1920 × 1440
 ${COMMAND} look <film.js> 12 14.5            full-size frames at these seconds, and all of them side by side
-${COMMAND} look <film.js> --from 66 --to 68  one picture with 12 frames of this stretch, for what happens in a motion
+${COMMAND} look <film.js> --from 66 --to 68  one picture with 12 frames of this stretch, for what happens in a motion;
+                                        look also prints what each value() and each state of a drawing is at these seconds
 ${COMMAND} parts [name]                      what a film can show; with a name: its arguments, verbs, an example and its picture
 ${COMMAND} patterns [name]                   short films to start from, and when to use each; with a name: its code and its picture
 ${COMMAND} setup [--voice]                   looks for what is needed and fetches the browser; with --voice the built-in voice too
