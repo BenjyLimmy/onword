@@ -4,6 +4,7 @@ import { alias, icons } from '../draw/index.js';
 import { near, quote } from '../problems.js';
 import { isLive, KINDS, LAST } from '../time/index.js';
 import { making } from './node.js';
+import { known } from './options.js';
 import { problem, rig } from './rig.js';
 import { STATES } from './states.js';
 
@@ -119,6 +120,13 @@ export const changing = {
     return this;
   },
 
+  /** Numbers go there while the words about them are said, or in `d` seconds. */
+  goThere(props, options) {
+    const { d = 'long' } = known(options, ['d'], `${this.def.name}.to()`);
+    for (const [name, value] of Object.entries(props)) this.change(name, value, { d });
+    return this;
+  },
+
   /** Moves one prop. Its kind decides how; `d` seconds, `ease` and `t` override that. */
   change(name, given, { d, ease, t, known } = {}) {
     const { film } = rig;
@@ -161,7 +169,7 @@ function changeInSight(node, name, value, given) {
     start = film.land(message, node, start);
     d = LAST.state / 2;
   }
-  if (d === 'long') d = film.long(start);
+  if (d === 'long') d = film.untilNext(start);
   if (film.still) d = 0;
 
   if (kind.room) node.touched.push(start);

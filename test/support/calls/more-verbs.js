@@ -133,13 +133,13 @@ export const MORE_VERBS = {
     {
       drop: [(c) => c.x.drop(3.5)],
       span: [(c, p) => c.x.span(1, 3, 'x', p), { as: 'good' }],
-      to: [(c) => c.x.to([1, 1, 3, 2])],
+      to: [(c, p) => c.x.to([1, 1, 3, 2], p), { d: 3 }],
     },
   ],
   ruler: [
     beside(() => o.ruler({ from: 0, to: 10, now: 3 })),
     {
-      to: [(c) => c.x.to(6)],
+      to: [(c, p) => c.x.to(6, p), { d: 3 }],
       put: [(c) => c.x.put(o.icon('car'), 5)],
       event: [(c, p) => c.x.event(5, 'x', p), { as: 'good', state: 'ghost' }],
       span: [(c, p) => c.x.span(5, 7, 'x', p), { as: 'good', state: 'ghost' }],
@@ -157,18 +157,26 @@ export const MORE_VERBS = {
         { ...LOOK, show: true, from: [1, 1], digits: when({ show: true }, { digits: 1 }) },
       ],
       apply: [
-        (c) =>
-          c.x.apply([
-            [2, 0],
-            [0, 1],
-          ]),
+        (c, p) =>
+          c.x.apply(
+            [
+              [2, 0],
+              [0, 1],
+            ],
+            p,
+          ),
+        { d: 3 },
       ],
       to: [
-        (c) =>
-          c.x.to([
-            [2, 0],
-            [0, 1],
-          ]),
+        (c, p) =>
+          c.x.to(
+            [
+              [2, 0],
+              [0, 1],
+            ],
+            p,
+          ),
+        { d: 3 },
       ],
       put: [(c) => c.x.put(o.icon('car'), 1, 1)],
       reset: [

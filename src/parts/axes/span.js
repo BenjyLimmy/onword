@@ -1,5 +1,5 @@
 // The part `span`: a stretch of the x axis or of the y axis, as a bar that lies on it.
-import { amount, clamp, LAST, part, rig, smooth } from '../../part/index.js';
+import { amount, clamp, isOptions, LAST, part, rig, smooth } from '../../part/index.js';
 import { ownerOf } from '../shared/plot.js';
 import { drawnShare, WORD_STYLE } from '../shared/strokes.js';
 import { HOLD_AT_PLACE, plotRect, titleGetters, windowNow } from './piece.js';
@@ -75,8 +75,11 @@ export const span = part('span', {
   },
   get: titleGetters,
   verbs: {
-    to(from, to) {
-      return to === undefined ? this.set({ to: from }) : this.set({ from, to });
+    /** The end, or both ends. */
+    to(...ends) {
+      const options = isOptions(ends.at(-1)) ? ends.pop() : undefined;
+      const [from, to] = ends;
+      return this.goThere(to === undefined ? { to: from } : { from, to }, options);
     },
   },
 });

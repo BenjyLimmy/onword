@@ -175,7 +175,7 @@ test('time: a change that would have to wait longer is named, with the move befo
   );
 });
 
-test('time: a count lasts until the next cue, or the end of the sentence, 0.6 to 4 s', () => {
+test('time: a count lasts until the next cue, or the end of the sentence and a little into the silence, 0.6 to 2.4 s', () => {
   let count;
   const film = build(() => {
     count = number(0);
@@ -183,15 +183,16 @@ test('time: a count lasts until the next cue, or the end of the sentence, 0.6 to
     show(row(count, b));
     say`One ${() => count.to(9)}two three four ${() => b.as('good')}five six.`;
     say`${() => count.to(5)}Seven eight nine. And this is another sentence.`;
-    say`Short ${() => count.to(1)}end.`;
+    say`Short ${() => count.to(1)}and ${() => b.as('bad')}end.`;
     say`${() => count.to(100)}This one is a very long sentence that goes on and on and on for sure.`;
   });
   const [toNextCue, toSentenceEnd, shortest, longest] = count.tracks.value.keys;
 
   near(toNextCue.t + toNextCue.d, cueAt(film, 0, 'five'), 0.001);
-  near(toSentenceEnd.t + toSentenceEnd.d, film.lines[1].words[2].end, 0.001);
+  near(toSentenceEnd.d, 1.4, 0.001);
+  ok(toSentenceEnd.t + toSentenceEnd.d < film.lines[1].words[3].start, 'into the next one');
   near(shortest.d, 0.6, 0.001);
-  near(longest.d, 4, 0.001);
+  near(longest.d, 2.4, 0.001);
 });
 
 test('time: many cells are filled one by one for as long as the words about them last', () => {

@@ -55,7 +55,7 @@ With this alone all of these work: `b.put(a.take(2))` travels from one inbox to 
 |---|---|---|
 | `amount` | 0 to 1: lit, open, struck out | 0.42 s |
 | `number`, `numbers` | a place, a size, a window `[a, b]` | slides, 0.8 s |
-| `count` | a quantity the viewer reads | fills the words about it, 0.6 to 4 s |
+| `count` | a quantity the viewer reads | fills the words about it, 0.6 to 2.4 s |
 | `text`, `icon` | words, an icon's name | the old goes, then the new comes, 0.42 s |
 | `colour` | a second colour beside `as` | 0.42 s |
 | `shape` | a function of x (a curve) | one bends into the other, 1 s |

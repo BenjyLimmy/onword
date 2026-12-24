@@ -48,7 +48,7 @@ test('pace: a message takes the longer the farther it goes, at a speed that can 
   }
 });
 
-test('pace: a dot in a drawing of the film gets the time that its way needs, and what the same function sends goes after it', () => {
+test('pace: a dot in a drawing of the film goes as long as the words last, and what the same function sends goes with it', () => {
   let line;
   const film = build(() => {
     const turn = value(0);
@@ -64,8 +64,8 @@ test('pace: a dot in a drawing of the film gets the time that its way needs, and
   const way = travels(film).find(({ node }) => node.def.name === 'custom');
   const [sentAt] = journeyOf(sentOn(line));
 
-  ok(way && way.peak < TRAVEL.mark * 1.15, `${way?.peak} px a second`);
-  ok(sentAt >= way.t + way.d - 0.1, 'both at once');
+  ok(way && way.d > 2, `it takes ${way?.d} s`);
+  near(sentAt, way.t, 0.25, 'one after the other:');
 });
 
 test('pace: the rests rise from a sentence to a line, the other voice, a question and a new picture', () => {

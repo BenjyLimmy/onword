@@ -122,7 +122,7 @@ export const DRAWING_VERBS = {
         LOOK,
       ],
       put: [(c) => c.ax.put(o.icon('car'), 1, 1)],
-      to: [(c) => c.ax.to({ x: [0, 9] })],
+      to: [(c, p) => c.ax.to({ x: [0, 9] }, p), { d: 3 }],
     },
   ],
   'axes curve': [onAxes((ax) => ax.curve((t) => t / 2)), { to: [(c) => c.x.to((t) => 4 - t)] }],

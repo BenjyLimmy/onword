@@ -34,6 +34,9 @@ export function numbers(a, b, p) {
   return p < 0.5 ? a : b;
 }
 
+/** A place on axes, { node, at }: between two of them it is where a straight way has come to. */
+const points = (a, b, p) => (a ? { ...b, at: () => numbers(a.at(), b.at(), p) } : b);
+
 /** A colour on its way is `[from, to, share]`, which the pen mixes. */
 const colour = (a, b, p) => (a === b ? b : [Array.isArray(a) ? a[1] : a, b, p]);
 
@@ -64,5 +67,6 @@ export const KINDS = {
   icon: { d: LAST.state, blend: swap, room: true, whole: true },
   colour: { d: LAST.state, blend: colour, whole: true },
   numbers: { d: LAST.move, blend: numbers, room: true },
+  point: { d: LAST.move, blend: points },
   shape: { d: LAST.change, blend: shapes, convert: shape },
 };

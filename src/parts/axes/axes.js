@@ -151,6 +151,7 @@ say\`\${() => gap.run(0)}Let one dot slide into the other, and the line becomes 
     wide: 'fixed',
   },
   options: {
+    to: ['d'],
     curve: CURVE_OPTIONS,
     line: [...LOOK_OPTIONS, 'show', 'digits', 'dashed'],
     step: ['as', 'state', 'across', 'up', 'digits'],
@@ -161,6 +162,7 @@ say\`\${() => gap.run(0)}Let one dot slide into the other, and the line becomes 
     level: [...LOOK_OPTIONS, 'dashed'],
     dot: [...LOOK_OPTIONS, 'x', 'y', 'on', 'show', 'drop', 'hollow', 'digits'],
   },
+  objects: { to: 1 },
   inner: ['own', 'look', 'pair', 'tick'],
   size: axesSize,
   reads() {

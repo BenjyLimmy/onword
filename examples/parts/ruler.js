@@ -37,7 +37,7 @@ export default film(
     const drive = col(road);
     say`Now ${() => show(drive)}a car on its road. It starts from rest, ${() => {
       drive.add(t, { before: road });
-      t.to(6);
+      t.to(6, { d: 3 });
     }}and in every second it covers more road than in the one before.`;
     const metres = (n) => `${n} m`;
     say`In the first second it went ${() => road.span(0, 1, metres)}one metre. In the sixth second ${() => road.span(25, 36, metres, { as: 'car' })}it went eleven.`;

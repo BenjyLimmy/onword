@@ -43,18 +43,17 @@ export const journeys = {
   },
 
   /**
-   * Seconds for a value that changes: as long as the words about it; when something goes a long way
-   * with it (a dot on its ring), what that needs, and what the function does next comes after it.
+   * Seconds for a value that changes: as long as the words about it, however far something goes with
+   * it. How far that is, is written down: what goes a long way is a step, which has to stand.
    */
   wayOfValue(value) {
-    value.goesFar = (this.lastRun?.far.get(keyOfWay(this, 'value').key) ?? 0) > FAR_PX;
-    if (value.goesFar) this.beat(CHAIN_S);
-    return this.way(
-      'value',
-      null,
-      value.goesFar ? LAST.move : this.long(this.t),
-      (from, d) => (fastest(this, from, d, { value }) * TRAVEL.speed) / TRAVEL.mark,
-    );
+    const d = this.untilNext(this.t);
+    if (!d) return d;
+    const { group, key } = keyOfWay(this, 'value', null);
+    const fast = (from, long) =>
+      (fastest(this, from, long, { value }) * TRAVEL.speed) / TRAVEL.mark;
+    this.ways.push({ kind: 'value', group, key, least: d, t: this.t, d, fast, cue: this.cue });
+    return d;
   },
 
   occupy(until, what) {

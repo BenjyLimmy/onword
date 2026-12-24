@@ -72,6 +72,7 @@ export const lookAhead = {
       ways,
       quiet: quietPictures(this),
       steps: stepsOf(this, far, cueNumbers),
+      between: betweenLines(this),
       apart: this.apart,
       detours: new Map([...(this.lastRun?.detours ?? []), ...this.detours]), // what got its room asks no more
       shows: new Set(shown.map((p) => cueNumbers.get(p.cue))),
@@ -147,6 +148,12 @@ function isStillSpokenOf({ cue, left }) {
   const said = words.map((w) => w.text).join(' ');
   const leaving = [...(cue.leaving ?? []), ...left];
   return !!said && leaving.some((n) => names(n).some((name) => isNamed(name, said)));
+}
+
+/** The numbers of the cues after which something happens before the next line begins. */
+function betweenLines(film) {
+  const own = film.events.filter(({ cue, t, kind }) => !cue && t > 0 && kind !== 'flow');
+  return new Set(own.map(({ t }) => film.cues.findLastIndex((cue) => cue.t <= t)));
 }
 
 /**

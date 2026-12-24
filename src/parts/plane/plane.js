@@ -1,6 +1,6 @@
 // The part `plane`: the grid of two directions, vectors
 // on it, and what a matrix does to all of it together.
-import { clamp, part, problem, rig, smooth } from '../../part/index.js';
+import { clamp, known, part, problem, rig, smooth } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { place } from '../shared/place.js';
 import { numeric } from '../shared/plot.js';
@@ -37,7 +37,7 @@ say\`\${() => p.to([[0, -1], [1, 0]])}A quarter turn moves them both.\`;`,
   args: ['range'],
   sizes: false,
   sizesWhy: 'it takes the room that is there; leave size out',
-  options: { vector: ['as', 'state', 'label', 'show', 'from', 'digits'] },
+  options: { to: ['d'], apply: ['d'], vector: ['as', 'state', 'label', 'show', 'from', 'digits'] },
   /** `steps` are all matrices of the film, `go` is how many of them have been applied. */
   hidden: ['steps', 'go'],
   props: { range: ['number', 5], steps: ['fixed', []], go: ['number', 0] },
@@ -125,22 +125,20 @@ say\`\${() => p.to([[0, -1], [1, 0]])}A quarter turn moves them both.\`;`,
       return node;
     },
     /** One matrix after another: each goes on from what the last one made. */
-    apply(rows) {
+    apply(rows, options) {
       const matrix = readMatrix(rows);
-      if (matrix) goTo(this, matrix, multiply(matrix, lastMatrix(this)));
+      if (matrix)
+        goTo(this, matrix, multiply(matrix, lastMatrix(this)), secondsIn(options, 'apply'));
       return this;
     },
     /** To a matrix, or with a number to another range. */
-    to(goal) {
-      if (typeof goal === 'number') {
-        this.change('range', goal);
-        return this;
-      }
+    to(goal, options) {
+      if (typeof goal === 'number') return this.goThere({ range: goal }, options);
       const matrix = readMatrix(goal);
       if (!matrix) return this;
       const from = lastMatrix(this);
       const isFlat = Math.abs(determinant(from)) <= 1e-6;
-      goTo(this, isFlat ? null : multiply(matrix, inverse(from)), matrix);
+      goTo(this, isFlat ? null : multiply(matrix, inverse(from)), matrix, secondsIn(options, 'to'));
       return this;
     },
     reset() {
@@ -162,8 +160,11 @@ function lastMatrix(plane) {
   return plane.tracks.steps.target().at(-1)?.to ?? IDENTITY;
 }
 
+/** The seconds that an author gives, or as long as the words about it. */
+const secondsIn = (options, verb) => known(options, ['d'], `plane.${verb}()`).d ?? 'long';
+
 /** Goes to `to` by multiplying with `matrix`; without one, straight from number to number. */
-function goTo(plane, matrix, to) {
+function goTo(plane, matrix, to, d) {
   const { film } = rig;
   const steps = plane.tracks.steps.target();
   const from = lastMatrix(plane);
@@ -174,5 +175,5 @@ function goTo(plane, matrix, to) {
   // two in one place of the text follow each other
   const t = film ? Math.max(film.t, plane.readyAt, plane.tracks.go.end) : 0;
   plane.change('steps', [...steps, next], { t });
-  plane.change('go', steps.length + 1, { t, d: film ? clamp(film.long(t), 1.2, 3) : 0 });
+  plane.change('go', steps.length + 1, { t, d: film ? d : 0 });
 }

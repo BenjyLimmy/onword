@@ -1,5 +1,5 @@
 // All shapes but the circle.
-import { all, clamp, LAST, problem, rig } from '../../part/index.js';
+import { all, clamp, isOptions, LAST, problem, rig } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { takeIn } from './board.js';
 import { arcPoints } from './circle-form.js';
@@ -39,10 +39,10 @@ export const rect = shapeKind('rect', {
     return { rings: [ring], sides: sidesOf(ring, ['bottom', 'right', 'top', 'left']) };
   },
   verbs: {
-    to(w, h = w) {
-      this.change('w', w);
-      this.change('h', h);
-      return this;
+    /** Its width and its height, or one length for both. */
+    to(w, ...more) {
+      const options = isOptions(more.at(-1)) ? more.pop() : undefined;
+      return this.goThere({ w, h: more[0] ?? w }, options);
     },
     /**
      * Into n equal parts side by side, or { down: true } on top
@@ -136,9 +136,8 @@ export const sector = shapeKind('sector', {
     };
   },
   verbs: {
-    to(degrees) {
-      this.change('to_', degrees);
-      return this;
+    to(degrees, options) {
+      return this.goThere({ to_: degrees }, options);
     },
   },
 });

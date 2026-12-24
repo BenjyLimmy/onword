@@ -91,7 +91,7 @@ export const points = part('points', {
   },
   verbs: {
     /** The first stay the first and slide; the others come or go where they are. */
-    to(data) {
+    to(data, options) {
       const next = flatPoints(data);
       if (!next) return this;
       const old = this.now.data;
@@ -103,8 +103,7 @@ export const points = part('points', {
           track.first = padded(old, next);
         }
       }
-      this.change('data', padded(next, old));
-      return this;
+      return this.goThere({ data: padded(next, old) }, options);
     },
   },
 });

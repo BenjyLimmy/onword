@@ -1,5 +1,5 @@
 // Verbs of axes that change the window or the unit.
-import { clamp, isLive, LAST, Node, problem, rig, smooth } from '../../part/index.js';
+import { clamp, isLive, known, LAST, Node, problem, rig, smooth } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { place } from '../shared/place.js';
 import { area } from './area.js';
@@ -98,40 +98,46 @@ function changeUnit(axes, name, { times, unit, label }) {
 }
 
 export const windowVerbs = {
-  /** Shows another window. */
-  to(props) {
-    return this.set(props);
+  /** Shows another window, while the words about it are said or in `d` seconds. */
+  to(props, options) {
+    const { d = 'long' } = known(options, ['d'], 'axes.to()');
+    return changeWindow(this, props, d);
   },
   set(props) {
-    const rest = { ...props };
-    const take = (key) => {
-      const value = rest[key];
-      delete rest[key];
-      return value;
-    };
-    for (const name of ['x', 'y']) {
-      if (`${name}Times` in rest) {
-        changeUnit(this, name, {
-          times: take(`${name}Times`),
-          unit: take(`${name}Unit`),
-          label: take(`${name}Label`),
-        });
-      }
-    }
-    for (const name of ['x', 'y']) {
-      if (!(name in rest)) continue;
-      const range = take(name);
-      if (!isWindow(range)) {
-        problem(`${name}: ${quote(range)} is not a window`, `write ${name}: [0, 6]`);
-      } else if (name === 'x') {
-        showWindow(this, range, null);
-      } else {
-        showWindow(this, null, range);
-      }
-    }
-    return Node.prototype.set.call(this, rest);
+    return changeWindow(this, props, LAST.camera);
   },
 };
+
+/** Goes to another window or unit in `d` seconds. */
+function changeWindow(axes, props, d) {
+  const rest = { ...props };
+  const take = (key) => {
+    const value = rest[key];
+    delete rest[key];
+    return value;
+  };
+  for (const name of ['x', 'y']) {
+    if (`${name}Times` in rest) {
+      changeUnit(axes, name, {
+        times: take(`${name}Times`),
+        unit: take(`${name}Unit`),
+        label: take(`${name}Label`),
+      });
+    }
+  }
+  for (const name of ['x', 'y']) {
+    if (!(name in rest)) continue;
+    const range = take(name);
+    if (!isWindow(range)) {
+      problem(`${name}: ${quote(range)} is not a window`, `write ${name}: [0, 6]`);
+    } else if (name === 'x') {
+      showWindow(axes, range, null, d);
+    } else {
+      showWindow(axes, null, range, d);
+    }
+  }
+  return Node.prototype.set.call(axes, rest);
+}
 
 const widthOf = ([from, to]) => to - from;
 const middleOf = ([from, to]) => (from + to) / 2;
@@ -221,12 +227,12 @@ function rescaleAxis(axes, name, by) {
  * Another window. Its width changes by equal ratios
  * in equal times, so that a zoom of 20 has one speed.
  */
-function showWindow(axes, x, y) {
+function showWindow(axes, x, y, d = LAST.camera) {
   for (const [name, to] of Object.entries({ x, y })) {
     if (!to) continue;
     const from = axes.now[name];
     const ratio = Array.isArray(to) ? (to[1] - to[0]) / (from[1] - from[0]) : 1;
     const ease = (p) => (ratio ** smooth(p) - 1) / (ratio - 1);
-    axes.change(name, to, { d: LAST.camera, ease: Math.abs(ratio - 1) < 1e-6 ? smooth : ease });
+    axes.change(name, to, { d, ease: Math.abs(ratio - 1) < 1e-6 ? smooth : ease });
   }
 }

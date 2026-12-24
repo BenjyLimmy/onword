@@ -118,7 +118,7 @@ test('axes: a curve keeps what was drawn when its value goes back; keep: false t
   }
 });
 
-test('axes: a curve bends in one second, the old one stays faint until the next picture', () => {
+test('axes: a curve bends while the words about it are said, the old one stays faint until the next picture', () => {
   let curve;
   const film = build(() => {
     const ax = axes(SQUARE_WINDOW);
@@ -130,14 +130,15 @@ test('axes: a curve bends in one second, the old one stays faint until the next 
     say`Then ${() => show(row(ax, other))}something else comes along.`;
   });
 
-  const bends = curve.tracks.fn.keys.at(-1).t;
+  const { t: bends, d } = curve.tracks.fn.keys.at(-1);
+  ok(d > 1.5, `it bends in ${d} s`);
   const heightAt2 = (t) => film.at(t, () => curve.read().fn(2));
-  near(heightAt2(bends + 0.5), 15, 1e-9, 'half way');
-  near(heightAt2(bends + 1), 28, 1e-9);
+  near(heightAt2(bends + d / 2), 15, 1e-9, 'half way');
+  near(heightAt2(bends + d), 28, 1e-9);
 
   const linesAt = (t) => drawnFor(film, curve, t).length;
   same(
-    [bends - 0.1, bends + 1.5, film.duration - 0.1].map(linesAt),
+    [bends - 0.1, bends + d + 0.1, film.duration - 0.1].map(linesAt),
     [1, 2, 1],
     'lines before, after and in the next picture:',
   );

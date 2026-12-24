@@ -49,6 +49,15 @@ function mended({ w, h, draw }) {
   return { w: w > 0 ? w : 300, h: h > 0 ? h : 200, draw() {} };
 }
 
+/** The states that .to() was given, and the seconds when `{ d }` stands behind them. */
+function stepsAndSeconds(given, states) {
+  const steps = given.filter(Boolean);
+  const isSeconds =
+    steps.length > 1 && !('d' in states) && Object.keys(steps.at(-1)).join() === 'd';
+  const seconds = isSeconds ? steps.pop().d : undefined;
+  return { steps, seconds };
+}
+
 /** The part for one drawing: `states` are its props, `places` its named places. */
 const makePart = (picture, { name, states, places }) =>
   part('custom', {
@@ -90,19 +99,22 @@ const makePart = (picture, { name, states, places }) =>
     },
     objects: { to: Infinity }, // states
     verbs: {
-      /** Several states: one after the other, in the time there is. */
-      to(...steps) {
+      /** One state, or several one after the other, while the words about them are said or in `d` seconds. */
+      to(...given) {
         const { film } = rig;
-        if (steps.length < 2 || !film?.onStage(this) || film.still) {
+        const { steps, seconds } = stepsAndSeconds(given, states);
+        if (!film?.onStage(this) || film.still) {
           for (const next of steps) this.set(next);
           return this;
         }
         const t = Math.max(film.t, this.readyAt);
-        const d = Math.max(LAST.shortest, film.long(t) / steps.length);
+        const d = seconds ?? film.untilNext(t);
+        const each =
+          seconds === undefined ? Math.max(LAST.shortest, d / steps.length) : d / steps.length;
         steps.forEach((next, i) => {
           for (const [key, value] of Object.entries(next)) {
             if (states[key]) {
-              this.change(key, value, { t: t + i * d, d });
+              this.change(key, value, { t: t + i * each, d: each });
             } else {
               this.set({ [key]: value });
             }
@@ -114,7 +126,7 @@ const makePart = (picture, { name, states, places }) =>
   });
 
 const DOC = `custom({ w, h, name, state, places, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
-state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is; a value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
+state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is, .to({ angle: 2 }, { d: 3 }) in 3 s; a value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
 What draws nothing keeps a place free: lines go through it.
 places: { radius: (s) => [x, y, w, h], tip: [x, y] }: pic.at('radius') can be marked, braced, linked; add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r.
 pen.write('pi r^2', x, y, { size, fill }) writes in the face of formula, its middle at x, y. Any style may have alpha: 0..1. ease(x, a, b): 0 before a, 1 after b, softly in between. mix(a, b, u).`;

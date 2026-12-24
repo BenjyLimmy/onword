@@ -103,10 +103,9 @@ export const dot = part('dot', {
       if ('y' in props && this.now.y === undefined) this.change('y', this.y, { d: 0 });
       return Node.prototype.set.call(this, props);
     },
-    to(x) {
+    to(x, options) {
       checkInside(ownerOf(this), x, undefined, this.def.name);
-      this.change('x', x);
-      return this;
+      return this.goThere({ x }, options);
     },
   },
 });

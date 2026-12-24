@@ -1,5 +1,5 @@
 // The part `area`: what lies under a curve, down to the axis or to a second curve, and its size.
-import { amount, clamp, LAST, mix, part, smooth } from '../../part/index.js';
+import { amount, clamp, isOptions, LAST, mix, part, smooth } from '../../part/index.js';
 import { wordsOrNumber, writeKept } from '../shared/readings.js';
 import { drawnShare, paler, WORD_STYLE } from '../shared/strokes.js';
 import { curvePieces } from './curve-geometry.js';
@@ -110,8 +110,11 @@ export const area = part('area', {
     },
   },
   verbs: {
-    to(a, b) {
-      return b === undefined ? this.set({ b: a }) : this.set({ a, b });
+    /** The end, or both ends. */
+    to(...ends) {
+      const options = isOptions(ends.at(-1)) ? ends.pop() : undefined;
+      const [a, b] = ends;
+      return this.goThere(b === undefined ? { b: a } : { a, b }, options);
     },
     lowerCurve(s) {
       return s.over ? s.over.read().fn : () => 0;

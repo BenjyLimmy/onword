@@ -83,14 +83,12 @@ export const vector = part('vector', {
     },
   },
   verbs: {
-    to(x, y) {
+    to(x, y, options) {
       if (!numeric(x) || !numeric(y)) {
         problem('a vector needs two numbers', 'write v.to(2, 1)');
         return this;
       }
-      this.change('x', x);
-      this.change('y', y);
-      return this;
+      return this.goThere({ x, y }, options);
     },
     textNow(s) {
       const pair = () => `(${writeKept(this, 'x', this.x)}, ${writeKept(this, 'y', this.y)})`;

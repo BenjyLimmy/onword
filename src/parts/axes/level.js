@@ -63,10 +63,9 @@ export const level = part('level', {
   },
   get: titleGetters,
   verbs: {
-    to(y) {
+    to(y, options) {
       checkInside(ownerOf(this), undefined, y, `the level ${quote(this.text)}`);
-      this.change('y', y);
-      return this;
+      return this.goThere({ y }, options);
     },
   },
 });

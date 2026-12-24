@@ -50,7 +50,7 @@ say\`For an hour \${() => day.span('10:30', '11:30', 'errors', { as: 'bad' })}on
     ticks: 'fixed',
     now: 'count',
   },
-  options: { event: ['as', 'state'], span: ['as', 'state'] },
+  options: { to: ['d'], event: ['as', 'state'], span: ['as', 'state'] },
   make({ from = 0, to = 10 }) {
     this.clocked = isClockTime(from) || isClockTime(to);
     for (const name of ['from', 'to', 'now']) {
@@ -146,11 +146,10 @@ say\`For an hour \${() => day.span('10:30', '11:30', 'errors', { as: 'bad' })}on
   verbs: {
     ...markVerbs,
     ...rowVerbs,
-    to(v) {
+    to(v, options) {
       const { now } = this.tracks;
       if (now.target() === undefined || now.target() === null) now.first ??= this.now.from;
-      this.change('now', checkedPlace(this, v));
-      return this;
+      return this.goThere({ now: checkedPlace(this, v) }, options);
     },
     put(given, at) {
       const place = checkedPlace(this, at);

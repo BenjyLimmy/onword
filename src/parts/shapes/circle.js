@@ -271,9 +271,8 @@ export const circle = shapeKind('circle', {
       this.movedAt = [...(this.movedAt ?? []), t];
       return this;
     },
-    to(r) {
-      this.change('r', r);
-      return this;
+    to(r, options) {
+      return this.goThere({ r }, options);
     },
     /**
      * The shapes that lie on it sink into it: every slice keeps the colour of the one it lay under.

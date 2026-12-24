@@ -66,7 +66,9 @@ export const LAST = {
   change: 1.0,
   camera: 1.2,
   shortest: 0.6,
-  longest: 4, // a change that fills the words about it
+  easy: 1.4, // a change takes so long where the next one leaves it the time
+  calm: 2.4, // and no longer than so: what comes in more slowly is behind its word
+  longest: 4, // what fills the words about it: a visit, a wave
   lead: 0.15,
   ahead: 1,
   wait: 0.4,

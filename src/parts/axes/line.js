@@ -34,7 +34,7 @@ export const line = part('line', {
   isLine: true,
   wordSeats: 2,
   ownGhost: true,
-  props: { p: 'fixed', q: 'fixed', show: 'text', digits: 'fixed', dashed: ['fixed', false] },
+  props: { p: 'point', q: 'point', show: 'text', digits: 'fixed', dashed: ['fixed', false] },
   rect: plotRect,
   placeNow() {
     const { p, q } = this.read();
@@ -111,13 +111,9 @@ export const line = part('line', {
     },
   },
   verbs: {
-    to(p, q) {
+    to(p, q, options) {
       const [from, to] = checkedPair(this.owner, p, q, 'a line');
-      if (from) {
-        this.change('p', from);
-        this.change('q', to);
-      }
-      return this;
+      return from ? this.goThere({ p: from, q: to }, options) : this;
     },
     /**
      * Its two ends in px of the plot: a fixed length

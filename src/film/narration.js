@@ -256,6 +256,12 @@ function cueOf(film, speech, i) {
     at,
     t: at,
     limit: Math.min(film.sentenceEnd, next ? beginOf(speech, next.word) : Infinity),
+    // when the next one begins, if nothing makes it wait
+    nextAt: next ? beginOf(speech, next.word) : line.end + REST.line - LAST.lead,
+    // whether the picture makes room before the next sentence with a cue, as soon as nothing moves
+    roomNext: !!film.lastRun?.apart.has(
+      next ? `${line.index}|${openingOf(speech, next.word)}` : `${line.index + 1}|0`,
+    ),
     source: line.line,
     begins: opening,
     // opens: it begins a sentence; opening: the sentence in whose first words it is

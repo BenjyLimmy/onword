@@ -5,9 +5,6 @@ import { site } from '../problems.js';
 import { clock, LAST, linear, Track } from '../time/index.js';
 
 export class Value {
-  /** Something goes a long way with it: a step of its own. */
-  goesFar = false;
-
   constructor(first) {
     this.track = new Track(first);
     this.changes = [];
@@ -25,12 +22,7 @@ export class Value {
   }
   /** Goes there while the words about it are said, or in `d` seconds. */
   to(v, { d } = {}) {
-    if (d !== undefined && !(d >= 0)) {
-      rig.film?.problem(
-        `.to(${v}, { d: ${d} }): d is how many seconds the change takes`,
-        'write .to(14, { d: 0.3 })',
-      );
-    }
+    checkSeconds(d, `.to(${v}`, 14);
     return this.move(v, (film) => (d >= 0 ? d : film.wayOfValue(this)));
   }
   /** Goes there at a constant rate until the sentence ends. */
@@ -52,11 +44,7 @@ export class Value {
     if (d) {
       this.changes.push([t, t + d]);
       film.note(null, t, d, 'value');
-    }
-    if (d && this.goesFar) {
-      film.t = t + d;
-      film.occupy(film.t, 'what moves with it');
-      film.arrived();
+      film.events.at(-1).value = this;
     }
     return this;
   }
@@ -64,4 +52,12 @@ export class Value {
     this.track.keys.length = 0;
     this.changes.length = 0;
   }
+}
+
+function checkSeconds(d, call, example) {
+  if (d === undefined || d >= 0) return;
+  rig.film?.problem(
+    `${call}, { d: ${d} }): d is how many seconds the change takes`,
+    `write ${call.split('(')[0]}(${example}, { d: 0.3 })`,
+  );
 }

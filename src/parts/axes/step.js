@@ -33,8 +33,8 @@ export const step = part('step', {
   sizes: false,
   hidden: ['nth', 'many', 'label'],
   props: {
-    p: 'fixed',
-    q: 'fixed',
+    p: 'point',
+    q: 'point',
     across: 'text',
     up: 'text',
     digits: 'fixed',
@@ -94,13 +94,9 @@ export const step = part('step', {
     },
   },
   verbs: {
-    to(p, q) {
+    to(p, q, options) {
       const [from, to] = checkedPair(this.owner, p, q, 'a step');
-      if (from) {
-        this.change('p', from);
-        this.change('q', to);
-      }
-      return this;
+      return from ? this.goThere({ p: from, q: to }, options) : this;
     },
     /** The two numbers: under the way along and beside the way up. */
     numberPlaces(up) {

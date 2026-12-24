@@ -187,13 +187,13 @@ export const curve = part('curve', {
      * Bends into another curve; the old one stays behind,
      * faint, until the next one or the next picture.
      */
-    to(shape) {
+    to(shape, options) {
       const fn = Array.isArray(shape) ? curveFromPoints(shape, this.now.smooth) : shape;
       if (!checkCurve(ownerOf(this), fn)) return this;
       const was = this.tracks.fn.target();
       const before = this.tracks.old.target();
       const isSeen = rig.film?.onStage(this) && !rig.film.still;
-      this.change('fn', fn);
+      this.goThere({ fn }, options);
       if (isSeen) {
         const { t } = this.tracks.fn.keys.at(-1);
         this.change('old', { fn: was, t, before }, { t });

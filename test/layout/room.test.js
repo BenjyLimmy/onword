@@ -157,7 +157,9 @@ test('custom: a number in its state moves with to()', () => {
     say`One ${() => drawing.to({ angle: 90 })}two three four.`;
   });
 
-  near(propAt(film, drawing, 'angle', cueAt(film, 0, 'two') + 0.4), 45, 0.01, 'half way:');
+  const [{ t, d }] = drawing.tracks.angle.keys;
+  near(t, cueAt(film, 0, 'two'), 0.001);
+  near(propAt(film, drawing, 'angle', t + d / 2), 45, 0.01, 'half way:');
 });
 
 test('layout: a piece shown on its own keeps the size it had in its part', () => {

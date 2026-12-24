@@ -113,7 +113,7 @@ test('words: words of an own drawing that change places in one state never lie o
   const most = mostSeenTogether(film);
   ok(most < 0.02, `both are read at once: ${most}`);
 
-  const halfWay = film.cues[0].from + 0.35;
+  const halfWay = film.cues[0].from + strip.tracks.can.keys[0].d / 2;
   const can = propAt(film, strip, 'can', halfWay);
   ok(can > 0.2 && can < 0.98, `can is ${can}`);
   const alphaOfSame = textsAt(film, halfWay)

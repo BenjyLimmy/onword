@@ -46,7 +46,7 @@ export default film(
       table.add(minutes, ruler({ ...day, ticks: [0, 2, 4, 8, 14] }));
       clock.run(14);
     }}One after the other, you eat after fourteen.`;
-    say`But eggs cook without you. ${atOnce}Start all three at once, ${() => clock.run(8)}and you eat after eight, because the longest one decides.`;
+    say`But eggs cook without you. So ${atOnce}start all three at the same moment. ${() => clock.run(8)}Now you eat after eight, because the longest one decides.`;
     say`Only the toast ${waits}was ready long before, and so was the coffee. ${later}So start them later, and everything is hot at the same moment.`;
   },
 );

@@ -52,7 +52,7 @@ say\`That rare slow end is called \${() => times.span(700, 1000, 'the tail', { a
     step: 'fixed',
     counts: ['fixed', false],
   },
-  options: { span: ['as'] },
+  options: { to: ['d'], span: ['as'] },
   takes: ['data'],
   make({ data = [] }) {
     const { from, to } = this.now;
@@ -150,7 +150,7 @@ say\`That rare slow end is called \${() => times.span(700, 1000, 'the tail', { a
       if (options?.as) node.as(options.as);
       return node;
     },
-    to(values) {
+    to(values, options) {
       const row = inOrder(this);
       if (!Array.isArray(values) || values.length !== row.length) {
         problem(
@@ -160,7 +160,7 @@ say\`That rare slow end is called \${() => times.span(700, 1000, 'the tail', { a
         return this;
       }
       row.forEach((node, i) => {
-        node.to(values[i]);
+        node.to(values[i], options);
       });
       return this;
     },

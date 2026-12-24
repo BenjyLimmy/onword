@@ -63,14 +63,37 @@ export const cues = {
     return now && (this.step.moves || now.moves) ? STAND : 0;
   },
 
-  /**
-   * Seconds for a change that fills the words about it; short when the same function shows a new
-   * picture, which has the new state from its start.
-   */
+  /** Seconds until the next cue or the end of the sentence, for what fills the words about it. */
   long(start) {
     if (this.still) return 0;
     if (this.cue?.shows) return LAST.state;
     return clamp(this.limit - start, Math.min(LAST.shortest, this.visitPace), LAST.longest);
+  },
+
+  /**
+   * Seconds for a change with .to(), whatever it changes: as long as the words about it, but over
+   * in time for the next step, so that no word waits for it. Near the end of a sentence it goes on
+   * into the silence. In one function with a new picture it is short: that has the new state from
+   * its start.
+   */
+  untilNext(start) {
+    if (this.still || this.cue?.shows || this.visitPace < Infinity) return this.long(start);
+    // between two lines nobody speaks, and the next one waits for it
+    if (!this.cue) return LAST.move;
+    const words = Math.max(this.limit, start + LAST.easy);
+    return clamp(Math.min(words, this.overBy()) - start, LAST.shortest, LAST.calm);
+  },
+
+  /** When this step has to be over: at the next one, or so long before it that it has stood. */
+  overBy() {
+    const i = this.cues.length;
+    const { steps, between, quiet, headStarts } = this.lastRun ?? {};
+    // what comes in the silence after the sentence sets out when its last word is over
+    if (between?.has(i - 1) || quiet?.has(i)) return this.sentenceEnd + 0.1 - STAND;
+    if (this.cue.roomNext) return this.sentenceEnd;
+    const next = steps?.get(i);
+    const rests = next && (next.moves || steps.get(i - 1)?.moves);
+    return this.cue.nextAt - (rests ? (headStarts?.get(i) ?? 0) + STAND : 0);
   },
 };
 
