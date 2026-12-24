@@ -2,6 +2,7 @@
 
 export { captionScale, captionSide } from './captions.js';
 export { hugged } from './hug.js';
+export { inOneRow } from './in-one-row.js';
 export { gapBetween, LIFT } from './lines.js';
 export { CAPTION, FRAME } from './measures.js';
 export { heldSize, natural, sizeOf } from './natural.js';

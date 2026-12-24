@@ -1,10 +1,12 @@
 // What check says about the lines between parts: where they run, what they cross and how long they are.
 import { test } from 'node:test';
-import { add, box, col, grid, link, remove, row, say, show, table } from 'onword';
+import { add, box, col, grid, link, list, remove, row, say, show, table } from 'onword';
 import { check } from '../../src/check/check.js';
 import { story } from '../../src/check/index.js';
+import { inOneRow } from '../../src/layout/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem, problemsOf } from '../support/build.js';
+import { wayAt } from '../support/links.js';
 import { placeAt, right } from '../support/probe.js';
 import { expectAmong, expectText } from '../support/problems.js';
 
@@ -62,6 +64,88 @@ test('check: a line that goes round its own part, on the side away from its targ
   same(more, []);
   same(problemsOfLine(1, {}), []);
   same(problemsOfLine(2, {}), []);
+});
+
+test('check: the repair for a line that has to go through or round something names an arrangement that works', () => {
+  const pictureWith = (arrange) => {
+    let direct;
+    const film = build(() => {
+      const parts = { client: box('client', { icon: 'server' }) };
+      parts.names = list(['store 1', 'store 2'], { label: 'names' });
+      for (const name of ['store 1', 'store 2']) parts[name] = list([], { label: name });
+      const { client, names } = parts;
+      direct = link(client, parts['store 2'], { label: 'open connection' });
+      const others = ['store 1', 'store 2'].map((name) => link(names.at(name), parts[name]));
+      show(arrange(parts), link(client, names), ...others, direct);
+      say`One two three four five six.`;
+    });
+    return { film, direct };
+  };
+  const { film, direct } = pictureWith((p) =>
+    row(p.client, col(p.names), col(p['store 1'], p['store 2'])),
+  );
+  const repair = film.at(1, () => inOneRow(film, ...direct.ends));
+  same(
+    repair,
+    'put the two in one row, and what stands between them above it: col(row("names", "store 1"), row("client", "store 2"))',
+  );
+
+  const mended = pictureWith((p) => col(row(p.names, p['store 1']), row(p.client, p['store 2'])));
+  same(wayAt(mended.film, mended.direct, 1).length, 2, 'points of the direct line:');
+  same(problemsOf(mended.film), []);
+});
+
+test('check: the repair of a line names what is wrong with it: the side its author chose, or what stands between', () => {
+  const repairsOf = (arrange) => {
+    const film = build(() => {
+      const [a, b, m] = ['a', 'b', 'm'].map((name) => box(name));
+      show(...arrange(a, b, m));
+      say`One two three.`;
+    });
+    check(film);
+    return film.problems.filter(({ what }) => /the line from/.test(what)).map(({ fix }) => fix);
+  };
+  same(
+    repairsOf((a, b) => [row(a, b), link(a, b, { from: 'left' })]),
+    ["leave from: 'left' out, then the line finds its sides itself"],
+  );
+  same(
+    repairsOf((a, b, m) => [row(a, m, b), link(a, b, { from: 'right', to: 'left' })]),
+    ['put the two in one row, and what stands between them above it: col("m", row("a", "b"))'],
+  );
+});
+
+test('check: a repair keeps to one row or column, and says where the others stand', () => {
+  const repairOf = (arrange) => {
+    let ends;
+    const film = build(() => {
+      const [a, b, m, n, x] = ['a', 'b', 'm', 'n', 'x'].map((name) => box(name));
+      ends = [a, b];
+      show(arrange({ a, b, m, n, x }));
+      say`One two three.`;
+    });
+    return film.at(1, () => inOneRow(film, ...ends));
+  };
+  const cases = [
+    [({ a, b, m }) => row(a, m, b), 'above it: col("m", row("a", "b"))'],
+    [({ a, b, m, x }) => row(x, b, m, a), 'above it: col("m", row("x", "b", "a"))'],
+    [({ a, b, m, x }) => row(a, m, col(b, x)), 'below it: col(row("a", "b"), row("m", "x"))'],
+    [({ a, b, m }) => col(a, m, b), 'left of it: row("m", col("a", "b"))'],
+    [
+      ({ a, b, m, n, x }) => row(a, m, col(n, b, x)),
+      'above and below it: col(row("m", "n"), row("a", "b"), "x")',
+    ],
+  ];
+  for (const [arrange, repair] of cases) same(repairOf(arrange).split('between them ')[1], repair);
+  same(
+    repairOf(({ a, b }) => row(a, b)),
+    null,
+    'nothing stands between:',
+  );
+  same(
+    repairOf(({ a, b, m, n }) => row(a, m, grid(2, b, n))),
+    null,
+  );
 });
 
 test('check: a line that crosses another one is named', () => {

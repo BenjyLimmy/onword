@@ -1,5 +1,6 @@
 // Lines that are not drawn, or that go round their part on the wrong side.
-import { called } from '../problems.js';
+import { inOneRow } from '../layout/index.js';
+import { called, quote } from '../problems.js';
 import { atTime } from './wording.js';
 
 const APART_PX = 30; // two parts so far from each other are clearly side by side
@@ -52,6 +53,12 @@ const isTold = (film, line) => {
   return film.problems.some((p) => key.test(p.key));
 };
 
+function repairOf(film, line, from, to) {
+  const side = line.now.from;
+  if (side) return `leave from: ${quote(side)} out, then the line finds its sides itself`;
+  return inOneRow(film, from, to) ?? 'put the two side by side, with nothing between them';
+}
+
 /** A line whose target is clearly on one side of its part, and that goes round the part on the other. */
 export function linesRoundTheBack(film) {
   for (const line of film.overlays) {
@@ -69,7 +76,7 @@ export function linesRoundTheBack(film) {
           const name = called(from, film, t);
           film.problem(
             `the line from ${name} to ${called(to, film, t)} goes round ${name} on the side away from its target (${side}) ${atTime(t)}`,
-            'let it leave towards its target, link(a, b, { from }), or put the two side by side with nothing between them',
+            repairOf(film, line, from, to),
             line.site,
             `backwards ${line.id}`,
           );

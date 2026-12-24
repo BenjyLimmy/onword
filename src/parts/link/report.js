@@ -1,5 +1,7 @@
 // Tells the author of lines that are short, cross, run through something or have no room for words.
 
+import { inOneRow } from '../../layout/index.js';
+import { quote } from '../../problems.js';
 import { boxesOverlap } from '../shared/box-overlap.js';
 import { grown, lengthInside, lengthOf } from '../shared/way-geometry.js';
 import { crossesBox } from '../shared/way-words.js';
@@ -47,6 +49,7 @@ function whatWordsCover({ way, others, solid, moment }, box) {
 
 /** Says which line still runs through a thing, a title or another line. */
 export function reportTangles(film, lines) {
+  const repair = ({ a, b }, inTheWay) => inOneRow(film, a.node, b.node, inTheWay);
   const tell = (line, kind, what, remedy) =>
     film.problem(what, remedy, line.link.site, `${kind} ${line.link.id}`);
   lines.forEach((line, i) => {
@@ -57,7 +60,9 @@ export function reportTangles(film, lines) {
         line,
         'through',
         `${name} runs through ${through.title ? `the title "${through.title}"` : through.node.title}`,
-        'put the two side by side, or show fewer things between them',
+        repairOfSides(line, through) ??
+          repair(line, through.node) ??
+          'put the two side by side, or show fewer things between them',
       );
     else if (line.home && lengthOutside(line.path, line.home) > 30)
       tell(
@@ -71,7 +76,8 @@ export function reportTangles(film, lines) {
         line,
         'behind',
         `${name} goes past it and comes back from behind, as something is in its way`,
-        'put the two side by side, or let what stands first in the frame be wider than the title',
+        repair(line) ??
+          'put the two side by side, or let what stands first in the frame be wider than the title',
       );
     for (const other of lines.slice(i + 1))
       if (line.link !== other.link && crossings(line.path, other.path))
@@ -82,6 +88,14 @@ export function reportTangles(film, lines) {
           `crosses ${line.link.id} ${other.link.id}`,
         );
   });
+}
+
+/** A line that runs through one of its own two things, as its author chose the side. */
+function repairOfSides({ a, b, sides }, { node }) {
+  if (node !== a.node && node !== b.node) return null;
+  const chosen = ['from', 'to'].map((name, i) => sides[i] && `${name}: ${quote(sides[i])}`);
+  const given = chosen.filter(Boolean).join(' and ');
+  return given ? `leave ${given} out, then the line finds its sides itself` : null;
 }
 
 const nameOf = ({ a, b }) => `the line from ${a.node.title} to ${b.node.title}`;
