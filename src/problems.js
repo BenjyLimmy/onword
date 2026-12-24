@@ -1,5 +1,6 @@
 // What went wrong, where in the film file, and the repair.
 
+import { insteadOf } from './guessed-names.js';
 import { COMMAND, NAME } from './project.js';
 
 const SOURCE = new URL('.', import.meta.url).href;
@@ -148,6 +149,12 @@ export const nothing = new Proxy(function nothing() {}, {
   set: () => true,
 });
 
+/** What does the work of a name that onword does not have, where the name is one that people guess. */
+export function writeInstead(name) {
+  const { write, part } = insteadOf(name) ?? {};
+  return write && `write ${write}${part ? ` (${COMMAND} parts ${part})` : ''}`;
+}
+
 /**
  * What a browser says about a crash, and what an author
  * is told instead: what is wrong, and the repair.
@@ -155,7 +162,10 @@ export const nothing = new Proxy(function nothing() {}, {
 const CRASHES = [
   [
     /does not provide an export named '(\w+)'/,
-    (name) => [`${NAME} has no "${name}"`, `${COMMAND} parts lists what it has`],
+    (name) => [
+      `${NAME} has no "${name}"`,
+      writeInstead(name) ?? `${COMMAND} parts lists what it has`,
+    ],
   ],
   [
     /(\S+) is not a function/,
@@ -165,7 +175,8 @@ const CRASHES = [
     /(\w+) is not defined/,
     (name) => [
       `"${name}" is not defined`,
-      `if it comes from ${NAME}, put it into the line at the top: import { ..., ${name} } from '${NAME}'; if it is yours, make it before this line`,
+      writeInstead(name) ??
+        `if it comes from ${NAME}, put it into the line at the top: import { ..., ${name} } from '${NAME}'; if it is yours, make it before this line`,
     ],
   ],
   [

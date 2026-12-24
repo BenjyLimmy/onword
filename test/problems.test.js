@@ -2,7 +2,10 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
+import * as onword from 'onword';
 import { cells, custom, number, over, pause, say, show } from 'onword';
+import { guessedNames, insteadOf } from '../src/guessed-names.js';
+import { explain } from '../src/problems.js';
 import { ok, same } from './support/assert.js';
 import { build, load, problemsOf } from './support/build.js';
 import { expectText } from './support/problems.js';
@@ -164,4 +167,34 @@ test('problems: a correct film has none', () => {
   });
 
   same(problemsOf(film), []);
+});
+
+test('problems: a name that people guess leads to the part that does it, imported or only used', () => {
+  const [what, fix] = explain(
+    new SyntaxError("The requested module 'onword' does not provide an export named 'area'"),
+  );
+  same(what, 'onword has no "area"');
+  expectText(fix, /^write ax\.area\(.*axes\(.*onword parts axes/);
+  expectText(
+    explain(new ReferenceError('rect is not defined'))[1],
+    /pen\.rect.*onword parts custom/,
+  );
+  expectText(explain(new ReferenceError('shelf is not defined'))[1], /make it before this line/);
+});
+
+test('problems: what is told for a guessed name exists, and no name of onword is among them', () => {
+  same(
+    guessedNames.filter((name) => name in onword),
+    [],
+  );
+  const parts = [...new Set(guessedNames.map((name) => insteadOf(name).part).filter(Boolean))];
+  same(
+    parts.filter((part) => !(part in onword)),
+    [],
+  );
+  const { verbs } = onword.axes.def;
+  same(
+    guessedNames.filter((name) => insteadOf(name).write.startsWith('ax.') && !(name in verbs)),
+    [],
+  );
 });

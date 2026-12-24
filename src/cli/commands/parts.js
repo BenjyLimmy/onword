@@ -1,6 +1,7 @@
 // onword parts: what a film can show.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { writeInstead } from '../../problems.js';
 import { COMMAND } from '../../project.js';
 import { CACHE, Stop, scratch } from '../../system/index.js';
 import { exampleFilm } from '../example-film.js';
@@ -53,7 +54,8 @@ export async function parts([name], { theme }) {
     }
     const part = all.find((p) => p.name === name);
     if (!part) {
-      throw new Stop(`there is no part "${name}"; there is ${all.map((p) => p.name).join(', ')}`);
+      const instead = writeInstead(name) ?? `there is ${all.map((p) => p.name).join(', ')}`;
+      throw new Stop(`there is no part "${name}"; ${instead}`);
     }
     describe(part);
     console.log(`picture: ${await drawExample(view, part, theme)}`);
