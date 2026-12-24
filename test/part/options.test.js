@@ -21,15 +21,17 @@ import {
   plane,
   row,
   ruler,
+  say,
   sequence,
   show,
   table,
   terminal,
   text,
+  value,
 } from 'onword';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
-import { placeAt } from '../support/probe.js';
+import { placeAt, wordsAt } from '../support/probe.js';
 import { toldBy } from '../support/told.js';
 
 /** The body of a film that shows a part and then does something with it. */
@@ -159,4 +161,33 @@ test('options: an argument too many is named, and what stands after it still hol
     const told = toldBy(build(body));
     ok(told.includes(what), `${what}: ${JSON.stringify(told)}`);
   }
+});
+
+test('label: the number 0 is shown like any other, also when a function comes down to it', () => {
+  const labels = {
+    bars: (label) => bars({ a: 1 }, { label }),
+    cells: (label) => cells(3, { label }),
+    icon: (label) => icon('cube', { label }),
+    link: (label) => {
+      const [from, to] = [box('from'), box('to')];
+      return [row(from, to), link(from, to, { label })];
+    },
+    list: (label) => list(['a'], { label }),
+    row: (label) => row(box('a'), box('b'), { label }),
+  };
+  for (const [name, make] of Object.entries(labels)) {
+    const film = build(() => {
+      show(...[make(0)].flat());
+      say`One two three.`;
+    });
+    ok(wordsAt(film, 1).includes('0'), `${name}: ${wordsAt(film, 1)}`);
+  }
+
+  const film = build(() => {
+    const left = value(3);
+    show(cells(3, { label: () => left.now }));
+    say`One ${() => left.to(0)}two three four.`;
+  });
+  same(wordsAt(film, 0), ['3']);
+  same(wordsAt(film, film.duration), ['0']);
 });

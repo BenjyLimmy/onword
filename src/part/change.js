@@ -13,6 +13,12 @@ const BRIEF_S = 0.4;
 const WRITE_EVERY_S = 0.2;
 const REFUSED = Symbol('refused');
 
+/** A label of 0 is a word like any other; only an empty one is none. */
+function asWords(label) {
+  if (isLive(label)) return () => asWords(label());
+  return typeof label === 'number' ? String(label) : label;
+}
+
 /**
  * The value that a prop takes for what was given. What
  * it cannot take is REFUSED, and the author is told.
@@ -22,6 +28,7 @@ function accepted(node, name, given, known) {
   const { convert } = KINDS[kind];
   let value = given?.isValue ? () => given.now : given;
   if (convert) value = convert(value);
+  if (name === 'label') value = asWords(value);
   if (name === 'as' && value != null && !known && rig.film) return rig.film.hue(value);
   if (isLive(value)) return value;
   if (name === 'value' && kind === 'count' && value != null && !Number.isFinite(value)) {
