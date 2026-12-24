@@ -13,7 +13,7 @@ export ONWORD_VOICE='node /full/path/my-voice.js' the same for every command
 
 ## No voice
 
-Without a voice, onword estimates when each word would be said. The film has its full quality, with effects and subtitles, and nobody speaks; the first line that `make` prints says so. This is what happens on every computer without Apple silicon unless you name a voice.
+Without a voice, onword estimates when each word would be said. The film has its full quality, with effects and subtitles, and with captions if you ask for them, and nobody speaks; the first line that `make` prints says so. This is what happens on every computer without Apple silicon unless you name a voice.
 
 ## The built-in voice
 

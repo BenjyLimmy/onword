@@ -47,7 +47,7 @@ Making a part does not show it: `show` and `add` do.
 
 A number, a place or a share can also be a [`value`](#value) or a function of one.
 
-The texts below are those that the parts carry in `src/parts/`. The pictures are cut to what is in them; a film is always 1920 × 1080.
+The texts below are those that the parts carry in `src/parts/`. The pictures are cut to what is in them; the picture of a film is always 1920 × 1080. `onword make film.js --captions` adds a strip of 360 px below it for the words being said.
 
 <!-- written by scripts/pictures.js -->
 

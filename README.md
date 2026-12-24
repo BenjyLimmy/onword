@@ -81,6 +81,14 @@ Then take one of the files below, or a pattern from `onword patterns`, and chang
 
 `--night` gives `check`, `look` and `make` the dark theme. `--voice none | qwen | '<command>'` says for the same three who speaks: nobody, the built-in voice, or [a program of your own](docs/voices.md).
 
+`--captions` is for places where people watch without sound, such as a feed on a phone:
+
+```sh
+onword make film.js --captions
+```
+
+It writes `film.captions.mp4` beside the usual film. The words being said stand in a strip below the picture, two lines at most, large enough for a phone, and those of the second voice on a ground of their own. The picture stays as it is, so the frame is higher: 1920 × 1440, which is 4 to 3. The usual film, 1920 × 1080, has its words as subtitles that a viewer turns on.
+
 These settings are read from the environment, and there are no others:
 
 | Setting | Holds |
