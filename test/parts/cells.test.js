@@ -1,9 +1,10 @@
 // The part `cells`: their size, how they are filled and emptied, how many there are, and walls between them.
 import { test } from 'node:test';
-import { box, cells, col, row, say, show, text, value } from 'onword';
+import { box, cells, col, link, row, say, show, text, value } from 'onword';
 import { inspect } from '../../src/draw/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
+import { wayAt } from '../support/links.js';
 import {
   bottom,
   cueAt,
@@ -14,6 +15,7 @@ import {
   right,
 } from '../support/probe.js';
 import { expectAmong } from '../support/problems.js';
+import { textNamed } from '../support/screen.js';
 import { toldBy } from '../support/told.js';
 
 const FILLER = 'and there is some time to look at it';
@@ -256,4 +258,33 @@ test('cells: a wall after a place that is not there is refused', () => {
   });
 
   expectAmong(toldBy(film), /there is no place 4, it has 3/);
+});
+
+test('cells: with free places in their only row, the label and a line keep to those that are there', () => {
+  let heap;
+  let line;
+  const film = build(() => {
+    const web = box('web');
+    heap = cells(1, { columns: 4, label: 'client' });
+    line = link(web, heap);
+    show(col(web, heap), line);
+    say`Now ${() => heap.to(4)}there are four of them ${FILLER}. ${() => heap.keep([3, 4])}Two are left in the end.`;
+  });
+  const isOverAll = (t) => {
+    const cellsNow =
+      heap.kids.length && heap.pieces.filter((cell) => film.at(t, () => film.presence(cell)) > 0.9);
+    const from = Math.min(...cellsNow.map((cell) => placeAt(film, cell, t).x));
+    const to = Math.max(...cellsNow.map((cell) => right(placeAt(film, cell, t))));
+    const label = textNamed(film, t, 'client');
+    near((label.x0 + label.x1) / 2, (from + to) / 2, 2);
+    near(wayAt(film, line, t).at(-1)[0], (from + to) / 2, 2);
+    return (from + to) / 2;
+  };
+
+  const first = isOverAll(0.5);
+  const four = isOverAll(cueAt(film, 0, 'Two') - 0.3);
+  const kept = isOverAll(film.duration - 0.5);
+  ok(first < four - 50, 'one stands where the first of four will stand');
+  near(kept, four, 1);
+  same(problemsOf(film), []);
 });
