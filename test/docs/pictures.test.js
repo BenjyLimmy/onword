@@ -3,7 +3,7 @@ import { deepEqual, ok } from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { CODE, README, REFERENCE } from '../../scripts/pictures/documents.js';
+import { CODE, README, REFERENCE, textOf } from '../../scripts/pictures/documents.js';
 import { SNIPPETS } from '../../scripts/pictures/shots.js';
 import { filesOf, MEDIA, parts, ROOT, shots, stamp } from '../../scripts/pictures/sources.js';
 
@@ -63,6 +63,19 @@ test('reference: it shows every part with the example of today', () => {
   const old = [...sections].filter(([name, code]) => bare(code) !== bare(parts.get(name).example));
   deepEqual(
     old.map(([name]) => name),
+    [],
+    REPAIR,
+  );
+});
+
+test('reference: every part says of itself what `onword parts` says', () => {
+  const sections = reference.split(/^### /m).slice(1);
+  const old = sections.filter((section) => {
+    const [name] = section.split('\n', 1);
+    return !section.startsWith(`${name}\n\n${textOf(name)}\n\n\`\`\`js\n`);
+  });
+  deepEqual(
+    old.map((section) => section.split('\n', 1)[0]),
     [],
     REPAIR,
   );

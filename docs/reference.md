@@ -27,7 +27,7 @@ export default film('A server', settings, () => {
 | `show(a, b, ...)` | Replaces the picture. What is in both moves to its new place |
 | `add(a, ...)`, `remove(a, ...)` | Changes the picture that is there. `add(x, { from: a })`: a becomes x; words of a text, code, box, list or table leave their place there empty, go to the same words in x, and the rest of x comes round them. `{ from: [a, b] }`: each goes to its own place; `copy: true` leaves them where they are too |
 | `focus(a, ...)` | The rest goes pale until the line ends |
-| `zoom(a)`, `zoom(pic.at('town'))`, `zoom()` | Goes close to a part, fills the screen with a place of a drawing, and goes back: `zoom(a, 8, { d: 3, keep: [map] })`, see `onword parts zoom` |
+| `zoom(a)`, `zoom(pic.at('town'))`, `zoom()` | Goes close to a part or to a place of a drawing, and back: `zoom(a, 8, { d: 3, keep: [map] })`, see [zoom](#zoom) |
 | `all(a, b, ...)` | One name for several parts: `all(a, b).as('found')` |
 
 Making a part does not show it: `show` and `add` do.
@@ -124,7 +124,7 @@ say`Ask a hundred, ${() => n.to(100)}and it is quick once in three.`;
 
 ### link
 
-`link(a, b, ...more, { label, dashed, as, from: 'top', to: 'left' })`: a line from a to b, on to each of the others; an end may be a piece, `list.at(2)`. from, to: the sides at which it leaves and ends, where the rig chooses another; what travels then stops beside a small piece and does not cover it. `.send(x, { as, locked, stay, refused, lost })` and `.reply(x)`: a word or any part travels along it; for a reply the arrowhead is at the other end. What the same function then does to the receiver says how it arrives: what it writes or adds there comes out of the message; if the receiver goes out, fails or leaves, the message strikes it, and what then brings it back is seen a moment later; else it goes in. `.reply(link.send(x))` sends it back. A link that was not shown comes for it and goes when the line of the narration ends, unless `stay: true`. In one function they leave together over different links; over the same link, or on from where the last one arrived, one after the other. `refused: true`: the receiver says no; it hits a shut door and falls off. `lost: true`: it falls off half way, and nobody knows. What the function does next begins then, and the receiver does not take the words in. Nobody answers: the sender `.set({ state: 'busy' })`; the receiver is gone: `.out()`, then `lost: true`. `.cut()` breaks the line, what is sent then gets lost; `.mend()`. `.flow(2)`: small marks from now on, two a second, while other things happen; `.flow(0)` ends it. `.flow(2, { as, served: 1 })`: the receiver takes one a second, the others wait before it, in a line on a broad road that grows and shrinks by itself. `link.waiting`, `link.served` and `link.lost` are how many. `size: 's'`, `'m'`, `'l'`. When the receiver is ended (`.out()`, `'ghost'`, `'no'`, taken out), what is on its way to it gets lost in that moment, and no more set out until it is back; with `refused: true` they go on, and are refused there. At a cut line they get lost
+`link(a, b, ...more, { label, dashed, as, from: 'top', to: 'left' })`: a line from a to b, on to each of the others; an end may be a piece, `list.at(2)`. from, to: the sides at which it leaves and ends. `.send(x, { as, locked, stay, refused, lost })` and `.reply(x)`: a word or any part travels along it; for a reply the arrowhead is at the other end. What the same function then does to the receiver says how it arrives: what it writes or adds there comes out of the message; if the receiver goes out, fails or leaves, the message strikes it, and what then brings it back is seen a moment later; else it goes in. `.reply(link.send(x))` sends it back. A link that was not shown comes for it and goes with the line of the narration, unless `stay: true`. Over different links they leave together, over the same one after the other; with `lands: true` it sets out earlier and arrives at its word. `refused: true`: it hits a shut door and falls off. `lost: true`: it falls off half way, and nobody knows; the sender then waits: `.set({ state: 'busy' })`. `.cut()` breaks the line, what is sent then gets lost; `.mend()`. `.flow(2)`: small marks from now on, two a second; `.flow(0)` ends it. `.flow(2, { as, served: 1, d })`: the receiver takes one a second, the others wait before it, in a line. `link.waiting`, `link.served`, `link.lost`: how many. `size: 's'`, `'m'`, `'l'`. When the receiver is ended (`.out()`, `'ghost'`, `'no'`), what is on its way gets lost, and no more set out until it is back; with `refused: true` they are refused there
 
 ```js
 const shop = box('shop'),
@@ -236,7 +236,7 @@ over(cells(9), text('nine'));
 
 `cells(n, { columns, icon, label, as })`: n equal things (servers, requests, bytes) that count as one.
 
-`.fill(k, { as, order: 'scatter', except: 47 })` fills the first k, one after the other while the words are said; k may be a `value()`: as it goes, places fill and empty again, but what was filled in another colour before keeps it until its turn comes. So `.fill(30, { as: 'yours' }).fill(k, { as: 'rent' })` shows one amount in two parts. `.empty()` leaves empty places. `.as()` colours all of them, `.at(7).as()` one.
+`.fill(k, { as, order: 'scatter', except: 47 })` fills the first k, one after the other while the words are said; k may be a `value()`: as it goes, places fill and empty again, but what was filled in another colour before keeps it until its turn comes, so `.fill(30, { as: 'yours' }).fill(k, { as: 'rent' })` shows one amount in two parts. `.empty()` leaves empty places. `.as()` colours all of them, `.at(7).as()` one.
 
 `.at(7)` or `.at([2, 5])` from 2 to 5: `.as()` `.fill()` `.empty()` `.out()` `.mark()`. `.to(5)`: there are five now; a crowd gathers round those that were there, as fast as a `number()` counts that is told the same. `.keep([2, 5])`: only these stay, and close up in the middle. `.most(4, { as })`: a wall after place 4, no more may be filled; `.least(3, { as })`: a line under the first three, so many must stay filled; `.most(5)` moves it, `.most(null)` takes it away. `.reset()`: as at first.
 
@@ -369,7 +369,7 @@ say`And then ${() => laptop.print('ready')}it is there.`;
 
 ### graph
 
-`graph({ a: ['b', 'c'], b: { d: 'words on the line' } }, { direction: 'right'|'down'|'round', align: 'start', arrows: 'back', rows: { main: 'b' }, nodes: { a: box('a') or { icon, as } } })` places itself, with room from the start for what comes later; `align: 'start'` keeps a branch in its own lane (a git history): the first child goes straight on, or the one added with `straight: true`; `arrows: 'back'` points every arrow from the second node to the first (a commit to its parent), `arrows: false` draws plain lines (friends, wires); rows writes a name before the row in which a node stands, and `.row('main', 'd')` gives it to the row of another one.
+`graph({ a: ['b', 'c'], b: { d: 'words on the line' } }, { direction: 'right'|'down'|'round', align: 'start', arrows: 'back', rows: { main: 'b' }, nodes: { a: box('a') or { icon, as } } })` places itself, with room from the start for what comes later; `align: 'start'` keeps a branch in its own lane (a git history): the first child goes straight on, or the one added with `straight: true`; `arrows: 'back'` turns the arrows round (a commit to its parent), `arrows: false` draws plain lines; rows writes a name before the row of a node, and `.row('main', 'd')` moves it to another one.
 
 `.at('b')` is a node, by the words it came with, `.at('a', 'b')` the line between two: `.as()` `.set({ label })` `.mark()`, and `.send(x)` `.reply(x)` `.cut()` `.mend()` `.from(piece)` on a line.
 
@@ -377,7 +377,7 @@ say`And then ${() => laptop.print('ready')}it is there.`;
 
 `.move('d', { from: 'c' })` hangs a node, and all that follows it, on another one; with `leave: true` the old ones stay, pale, and copies go there (a rebase): d', or `names: ['x', 'y']`, in the colour as. `.walk(['a', 'b'], each?, { as })` leaves a trail.
 
-`.send(x, ['a', 'b', 'd'], { as, locked, refused, lost })` goes from node to node, `[[...], [...]]` on several ways at once; refused, lost: as on a link. `.open('b', graph({...}))` shows what is inside a node, `.close('b')`.
+`.send(x, ['a', 'b', 'd'], { as, locked, refused, lost })` goes from node to node, `[[...], [...]]` on several ways at once; `.open('b', graph({...}))` shows what is inside a node, `.close('b')`.
 
 ```js
 const site = graph({
@@ -462,13 +462,13 @@ Give it for any number, place or fill: `number(k)`, `cells(9).fill(k)`, `ax.dot(
 
 `.run(v)`  goes there at an even pace and is there when the sentence ends: for time that passes, a dot along a line; `.run(v, { d: 6 })` takes 6 s.
 
-`.flow(rate)`  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. `.flow(rate / 2)` makes it slower from that word on, softly; `.flow(0)` holds it, and `.to()` or `.run()` ends it; `.set(0)` before it, in one function, lets it go on from 0. No word waits for it.
+`.flow(rate)`  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. `.flow(rate / 2)` makes it slower from that word on, softly, in 0.8 s or `{ d: 2 }`; `.flow(0)` holds it, `.to()` and `.run()` end it; `.set(0)` before it, in one function, lets it go on from 0. No word waits for it.
 
 `.run(10, { lands: true })`  what goes on by itself is at 10 at this word: until there it goes at the one pace that fits, whatever rate it was given. There it ends; `.flow(2)` after it, in the same function, goes on.
 
 `.now`     what it is at this moment: only inside a function that is given to a part. Outside one it is the value that was written last.
 
-Nothing waits for it: two changes in one function begin together, the second `.to` of one value needs its own word. Before the first line it is simply set.
+Two changes in one function begin together, the second `.to` of one value needs its own word. Before the first line it is simply set.
 
 Rounded for the viewer by the part that shows it: `number(k, { digits: 0 })`.
 
@@ -613,7 +613,7 @@ say`That rare slow end is called ${() => times.span(700, 1000, 'the tail', { as:
 
 `axes({ x: [0, 6], y: [0, 36], xLabel, yLabel, xUnit, yUnit })`. Its pieces are made, then shown with `add(piece)`; each reads the others at every frame.
 
-`.curve(fn, { upTo, from, to, as, label })` or `.curve([[0, 35], [3, 110], ...], { smooth })` through points: traced while the words are said, or upTo a `value()` (what was drawn stays when it goes back; `keep: false` takes it along); `.to(fn2)` bends it and leaves the old one faint. Its words stand still beside it.
+`.curve(fn, { upTo, from, to, as, label })` or `.curve([[0, 35], [3, 110], ...], { smooth })` through points: traced while the words are said, or upTo a `value()` (what was drawn stays when it goes back; `keep: false` takes it along); `.to(fn2)` bends it and leaves the old one faint.
 
 `.level(1000, '1 core', { as })`: one height with a name.
 
@@ -747,7 +747,7 @@ say`And one ${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.`;
 
 w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(road, web)` puts web on the road. What is drawn may run off the screen, its words may not.
 
-state: numbers, or lists of numbers; `.to({ angle: 2 })` moves them, softly at both ends, `.to({ apart: 1 }, { turn: 1 })` one after the other in the time there is; `.to({ angle: 2 }, { d: 3, even: true, sound: 'arrive' })` in 3 s, at one pace, heard when it ends: a drawing is silent by itself. A `value()` or a function is followed. Not t, w, h, k, label, state and other names that onword fills in itself.
+state: numbers, or lists of numbers. `.to({ angle: 2, high: 1 })` moves them together, softly at both ends; `.to({ apart: 1 }, { turn: 1 })` one after the other. They take the time there is; `{ d: 3 }` behind them is the seconds of all of them together. `.to(a).to(b)` begins both at once, each with its own time. A `value()` or a function is followed. Names that are taken: see below.
 
 `ends: { on: 0 }`: there it is over, as with `.out()`: what was just sent strikes it, traffic to it stops.
 
@@ -755,7 +755,39 @@ s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h
 
 `places: { radius: (s) => [x, y, w, h], tip: [x, y], wheel: { x, y, r } }`: `pic.at('radius')` can be marked, braced, linked; the mark of a circle is a ring. `pic.at('tip').put(web)` stands a real part there; it goes where the place goes, in its usual size, or as small as `[x, y, w, h]`.
 
-`pen.write('pi r^2', x, y, { size, fill })` writes in the face of formula, its middle at x, y. Any style may have `alpha: 0..1`. `ease(x, a, b)`: 0 before a, 1 after b, softly in between. `mix(a, b, u)`.
+`ease(x, a, b)`: 0 before a, 1 after b, softly in between. `mix(a, b, u)`: u = 0 is a, 1 is b. pen: see below.
+
+```text
+pen, in px of the drawing; each takes the style that stands there, all of it may be left out:
+  rect(x, y, w, h, { fill, stroke, width, dash, upTo, cap, alpha, radius })
+  circle(x, y, r, { fill, stroke, width, dash, upTo, cap, alpha, fade })
+  line(x1, y1, x2, y2, { stroke, width, dash, upTo, cap, alpha })
+  poly([[x, y], ...], { fill, stroke, width, dash, upTo, cap, alpha, closed, smooth, radius })
+  path('M0 0 L9 9', { fill, stroke, width, dash, upTo, cap, alpha })
+  arrow([[x, y], ...], { stroke, width, dash, upTo, cap, alpha, closed, smooth, radius, head })
+  icon(name, x, y, size, { stroke, fill, upTo, alpha })  names: onword parts icon
+  text('words', x, y, { size, weight, font, fill, align, base, digits, halo, upTo, alpha })
+  write('pi r^2', x, y, { size, fill, align, halo, alpha })  in the face of formula
+  part(web, x, y, { scale, rotate, alpha, copy })  a real part, or without x, y where it stands; it is not seen in its own place meanwhile, unless copy: true
+  group({ x, y, cx, cy, scale, rotate, alpha, quiet, scope }, fn)  moves, turns, sizes and fades what fn draws, about its 0, 0 or cx, cy
+  clip(x, y, w, h, fn, { radius })  measure('words', { size, weight, font }): how wide they are
+x, y is the middle of a circle, an icon, a part and words; align: 'left' begins words there, 'right' ends them there.
+colours: ground surface sunk line rim edge faint muted ink, and blue green yellow red purple teal, each also as .on words on it, .edge its darker edge, .soft a pale ground, .line curves and outlines, .ink words in that colour.
+  A mix of two is a colour too: ['red', 'yellow', 0.5] is orange. A name from the colours of the film is none: write the colour it has.
+  Another ground: the first thing drawn is rect(0, 0, 1920, 1080, { fill: ['blue.soft', 'ground', 0.5] }).
+width: 'hair' 2, 'thin' 3, 'normal' 5, 'bold' 8 px, or a number, 0 for no line. Near the camera a width with a name stays as thin, a number grows with the drawing: 4 / s.zoom does not.
+size: 's' 40, 'm' 52, 'l' 72, 'xl' 104 px, or a number; words that are read need 36 at least. font: 'ui', 'mono', 'math'. weight: 400 to 800, of 'ui'
+upTo: 0..1 draws the first part of a line or of words. cap: 'flat' ends a line where it ends, without a round end. dash: true, or [on, off] in widths of the line. radius: 's' 10, 'm' 18, 'l' 26, 'xl' 36 px, or a number
+halo: 'ground' keeps a line behind words off them. digits: 'even' gives all the same room. base: 'line' puts their foot at y. head: 'both', 'none'. smooth: a curve through all points
+rotate: degrees, clockwise. alpha: 0..1. quiet: 0..1 lets a group sink into the ground, as focus() does. scope: 'terminal' gives it the colours of a terminal
+light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in the middle, nothing at the rim
+state: names that are taken: t w h k px as hue tone ink out off state label size called kids enter outline of
+.to(state, { d, even, sound }): d is the time of all that stands in this call, so a word that only appears gets a call of its own.
+  Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
+  sound: arrive leave send ok no write count tick; leave and send are heard when the movement begins, write all along, the others when it ends. Without it a drawing is silent
+A drawing that draws nothing keeps a place free: lines go through it.
+add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r
+```
 
 ```js
 const pic = custom({
@@ -783,15 +815,17 @@ say`Out from the middle ${() => pic.to({ cut: 1 })}goes the radius. ${() => pic.
 
 `zoom(x)`: the camera goes straight to x and follows it when it moves; `zoom()` goes straight back, and so does `show()` of a new picture
 
+`zoom(land.at('town'))` right after `show(land)`, before the first line, opens the film near.
+
 x         a part, a piece of one, or a place that a drawing names: `pic.at('town')`. A part comes at most 2.2 times nearer. A place `[x, y, w, h]` is shown whole, with air round it, however small it is; one in the shape of the screen (16:9), in a drawing of the whole picture, is shown exactly, edge to edge.
 
 `zoom(x, 8)`  so many times nearer.
 
-`{ d: 3 }`  the seconds of the flight. Without it 1.2 s, and a hundredfold 2.4 s: everything grows by equal ratios in equal times.
+`{ d: 3 }`  the seconds of the flight, `zoom({ d: 3 })` those of the way back. Without it 1.2 s, and a hundredfold 2.4 s: everything grows by equal ratios in equal times.
 
-`{ keep: [map, title] }`  these stay where they are on the screen, as large as they are, until the camera is back.
+`{ keep: [map, title] }`  on the way in: these stay where they are on the screen, as large as they are, until the camera is back.
 
-In a drawing lines stay thin, words and shapes grow. `s.zoom` is how many times nearer the camera is: `size: 40` / `s.zoom` keeps a word as large as it was, alpha: `ease(s.zoom, 20, 60)` shows it only close by.
+In a drawing words and shapes grow, and lines whose width is a number; a line whose width has a name, or none, stays as thin. `s.zoom` is how many times nearer the camera `is: { size: 40 / s.zoom }` keeps a word as large as it was, `{ alpha: ease(s.zoom, 20, 60) }` shows it only close by.
 
 Inside axes it narrows the window and moves no camera.
 

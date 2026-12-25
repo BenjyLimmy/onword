@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { MORE } from '../../src/cli/parts-help.js';
 import { Stop } from '../../src/system/index.js';
 import { marked } from './markdown.js';
 import { PARTS } from './shots.js';
@@ -40,12 +41,19 @@ const picture = (name) => `<picture>
   <img src="media/parts/${name}-light.webp" alt="What the example of ${name} draws" width="640">
 </picture>`;
 
+/** What a part says of itself, as markdown. Behind the pen of a drawing comes the list of what it takes. */
+export function textOf(name) {
+  const lines = parts
+    .get(name)
+    .doc.split('\n')
+    .map((line) => marked(line.trim()));
+  if (name === 'custom') lines.push(`\`\`\`text\n${MORE.custom()}\n\`\`\``);
+  return lines.join('\n\n');
+}
+
 function section(name) {
-  const { doc, example } = parts.get(name);
-  const text = doc.split('\n').map((line) => marked(line.trim()));
-  return [`### ${name}`, ...text, `\`\`\`js\n${formatted(example)}\`\`\``, picture(name)].join(
-    '\n\n',
-  );
+  const example = `\`\`\`js\n${formatted(parts.get(name).example)}\`\`\``;
+  return [`### ${name}`, textOf(name), example, picture(name)].join('\n\n');
 }
 
 function reference() {

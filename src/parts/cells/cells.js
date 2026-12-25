@@ -21,7 +21,7 @@ const LEAST_CELL_PX = 22;
 
 export const cells = part('cells', {
   doc: `cells(n, { columns, icon, label, as }): n equal things (servers, requests, bytes) that count as one.
-.fill(k, { as, order: 'scatter', except: 47 }) fills the first k, one after the other while the words are said; k may be a value(): as it goes, places fill and empty again, but what was filled in another colour before keeps it until its turn comes. .empty() leaves empty places. .as() colours all of them, .at(7).as() one.
+.fill(k, { as, order: 'scatter', except: 47 }) fills the first k, one after the other while the words are said; k may be a value(): as it goes, places fill and empty again, but what was filled in another colour before keeps it until its turn comes, so .fill(30, { as: 'yours' }).fill(k, { as: 'rent' }) shows one amount in two parts. .empty() leaves empty places. .as() colours all of them, .at(7).as() one.
 .at(7) or .at([2, 5]) from 2 to 5: .as() .fill() .empty() .out() .mark(). .to(5): there are five now; a crowd gathers round those that were there, as fast as a number() counts that is told the same. .keep([2, 5]): only these stay, and close up in the middle. .most(4, { as }): a wall after place 4, no more may be filled; .least(3, { as }): a line under the first three, so many must stay filled; .most(5) moves it, .most(null) takes it away. .reset(): as at first.
 Always square; cells that are seen together are equally large, and shrink and grow together. An icon that would be under 24 px is a problem that says so. size: 's'|'m'|'l'|'xl' asks for one; check says when there is no room for it, and what takes it.`,
   example: `const page = cells(100, { columns: 10, label: 'one page, a hundred servers' });
