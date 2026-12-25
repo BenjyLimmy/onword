@@ -127,12 +127,12 @@ export function reportNumbers(rows, times, source = '', say = console.log) {
   if (all.length > shown.length) say(`and ${all.length - shown.length} more`);
 }
 
-/** The command that shows how the longest movement goes. */
-export function reportStrip({ longest }, file, say = console.log) {
-  if (!longest) return;
-  const { what, d, from, to } = longest;
+/** The command that shows how the largest movement goes. */
+export function reportStrip({ largest }, file, say = console.log) {
+  if (!largest) return;
+  const { what, d, from, to } = largest;
   const stretch = `--from ${from.toFixed(1)} --to ${to.toFixed(1)}`;
-  say(`the longest movement, ${what}, ${d.toFixed(1)} s: ${COMMAND} look ${file} ${stretch}`);
+  say(`the largest movement, ${what} in ${d.toFixed(1)} s: ${COMMAND} look ${file} ${stretch}`);
 }
 
 /**

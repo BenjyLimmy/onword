@@ -1,7 +1,7 @@
 // All that is said about a film, as data that can leave the page.
 import { lineOf } from '../problems.js';
 import { check } from './check.js';
-import { longestMovement } from './longest.js';
+import { largestMovement } from './largest.js';
 import { notes } from './notes.js';
 import { findings } from './pace-findings.js';
 import { table } from './pace-table.js';
@@ -51,7 +51,7 @@ export function examine(film) {
     pictures: film.pictures.map((p) => ({ t: p.t, line: lineOf(p.site) })),
     problems: film.problems.map(({ line, what, fix, key }) => ({ line, what, fix, key })),
     ...storyFacts(film),
-    longest: broken ? null : longestMovement(film),
+    largest: broken ? null : largestMovement(film),
     small: [...smallPictures(film), ...(broken ? [] : notes(film))],
   };
 }

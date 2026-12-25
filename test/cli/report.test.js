@@ -1,6 +1,6 @@
 // What the commands print about a film.
 import { test } from 'node:test';
-import { ask, box, cells, row, say, show, zoom } from 'onword';
+import { ask, box, cells, custom, row, say, show, zoom } from 'onword';
 import { examine } from '../../src/check/index.js';
 import {
   reportComes,
@@ -122,7 +122,7 @@ test('report: the last line counts what is left and names the lines, or the comm
   );
 });
 
-test('report: the longest movement comes with the command that shows it, a film in which nothing goes anywhere has none', () => {
+test('report: the largest movement comes with the command that shows it, a film in which nothing goes anywhere has none', () => {
   const stripOf = (body) => printed((say) => reportStrip(examine(build(body)), 'f.js', say));
   const [flight, ...more] = stripOf(() => {
     const [a, b] = [box('a'), box('b')];
@@ -131,7 +131,7 @@ test('report: the longest movement comes with the command that shows it, a film 
   });
   same(more, []);
   const [, from, to] =
-    /^the longest movement, the camera goes to "a", 3\.0 s: onword look f\.js --from (\S+) --to (\S+)$/.exec(
+    /^the largest movement, the camera goes to "a" in 3\.0 s: onword look f\.js --from (\S+) --to (\S+)$/.exec(
       flight,
     );
   ok(Math.abs(to - from - 3.6) < 0.11, flight);
@@ -141,6 +141,36 @@ test('report: the longest movement comes with the command that shows it, a film 
       say`One two.`;
     }),
     [],
+  );
+});
+
+test('report: the largest movement is what goes farthest, also a piece of a drawing, and not what takes longest', () => {
+  const [line] = printed((print) =>
+    reportStrip(
+      examine(
+        build(() => {
+          const sky = custom({
+            w: 1920,
+            h: 1080,
+            name: 'the sky',
+            state: { slow: 0, far: 0 },
+            draw(pen, s) {
+              pen.circle(200 + 300 * s.slow, 300, 40, { fill: 'red' });
+              pen.circle(200 + 1400 * s.far, 700, 40, { fill: 'blue' });
+            },
+          });
+          show(sky);
+          say`One ${() => sky.to({ slow: 1 }, { d: 4 })}two three four five six seven eight nine ten eleven twelve.`;
+          say`One ${() => sky.to({ far: 1 }, { d: 2 })}two three four five six seven eight nine.`;
+        }),
+      ),
+      'f.js',
+      print,
+    ),
+  );
+  ok(
+    /^the largest movement, the blue circle in "the sky" goes 1,\d+ px in [12]\.\d s:/.test(line),
+    line,
   );
 });
 
