@@ -16,7 +16,7 @@ const PIECE_JOIN_S = 0.35; // the pieces of one drawing that go on so soon after
 const EASING_PEAK = 1.875; // how much faster than on average the middle of a way is
 
 /** Its highest speed as a share of the one that can still be followed. */
-const rush = ({ peak, words }) => peak / FASTEST[words ? 'words' : 'plain'];
+export const rush = ({ peak, words }) => peak / FASTEST[words ? 'words' : 'plain'];
 export const isTooFast = (way) => rush(way) > 1;
 
 /** Where a node is on the stage, or null when it is not seen there. */
@@ -33,15 +33,15 @@ function placeSeen(film, node, t) {
 const isChanging = (node, t) =>
   !!node.changes?.some(([from, to]) => from <= t && to >= t - 1 / RATE);
 
-/** What goes on by itself in a part at t, when nothing else changes it. */
-const flowIn = (node, t) =>
-  isChanging(node, t) ? null : node.flows?.findLast((flow) => flow.t <= t && flow.until >= t);
+/** What goes on by itself in a part at t. */
+const flowIn = (node, t) => node.flows?.findLast((flow) => flow.t <= t && flow.until >= t);
+
+const WHOLE = [STAGE.w / 2, STAGE.h / 2, 1];
 
 /** How near the camera is to a drawing, and whether it shows a piece of it. */
 function viewOf(film, node, t) {
   const near = film.nearness(node);
-  if (near === 1) return { near, shows: () => true };
-  const [cx, cy, z] = film.camera.at(t);
+  const [cx, cy, z] = near === 1 ? WHOLE : film.camera.at(t);
   const [w, h] = [STAGE.w / 2 / z, STAGE.h / 2 / z];
   const shows = ([x0, y0, x1, y1]) => x1 > cx - w && x0 < cx + w && y1 > cy - h && y0 < cy + h;
   return { near, shows };
@@ -64,13 +64,14 @@ function seenAt(film, nodes, t, before) {
       seen.set(node, { node, piece: false, box: [x, y, x + w * k, y + h * k] });
       if (node.def.name !== 'custom') continue;
       const flow = flowIn(node, t);
-      if (!flow && !isChanging(node, t)) continue;
+      const isMoved = isChanging(node, t);
+      if (!flow && !isMoved) continue;
       const { near, shows } = viewOf(film, node, t);
       const pieces = piecesOf(film, node, place).filter(({ box }) => shows(box));
-      drawings.push({ node, flow, near, pieces });
+      drawings.push({ node, flow, isMoved, near, pieces });
     }
   });
-  for (const { node, flow, near, pieces } of drawings) {
+  for (const { node, flow, isMoved, near, pieces } of drawings) {
     // by its name a piece may seem to go fast that is another one now, and only then it is looked at closely
     const isSwift = ({ key, box }) =>
       before.has(key) && near * Math.hypot(...speedOf(before.get(key).box, box, 1 / RATE)) > SWIFT;
@@ -78,7 +79,7 @@ function seenAt(film, nodes, t, before) {
     for (const piece of pieces) {
       const { key, look, words, box } = piece;
       const v = isSwift(piece) ? (speeds.get(key) ?? [0, 0]) : undefined;
-      seen.set(key, { node, piece: look, words, box, v, flow, near });
+      seen.set(key, { node, piece: look, words, box, v, flow, isMoved, near });
     }
   }
   return seen;
@@ -138,8 +139,13 @@ function watch(film) {
     const seen = seenAt(film, nodes, t, before);
     const moving = movingAt(seen, before, t);
     for (const [key, one] of moving) {
-      const { node, piece, speed, flow } = one;
-      const run = running.get(key) ?? {
+      const { node, piece, speed } = one;
+      const known = running.get(key);
+      // what flowed before something else in its drawing changed still flows
+      if (one.isMoved && !known?.flow) one.flow = undefined;
+      const { flow } = one;
+      const run = known ?? {
+        key,
         node,
         piece,
         words: !piece || one.words,
@@ -168,9 +174,10 @@ function watch(film) {
   return { runs: [...runs, ...running.values()], crowd, swift };
 }
 
-function wayOf({ node, piece, from, to, far, speeds, words, flow }) {
+function wayOf({ key, node, piece, from, to, far, speeds, words, flow }) {
   const highest = speeds.sort((a, b) => b - a);
   return {
+    key,
     node,
     piece,
     t: from,
@@ -196,18 +203,36 @@ function flightsOf(film) {
     });
 }
 
-/** Makes one way of the pieces of a drawing that go one on from the other. */
+const endOf = ({ t, d }) => t + d;
+
+/** Adds a way to those of the single pieces: one that only rested for a moment goes on. */
+function addPiece(pieces, way) {
+  const before = pieces.findLast(({ key }) => key === way.key);
+  if (!before || way.t >= endOf(before) + PIECE_JOIN_S) {
+    pieces.push({ ...way });
+    return;
+  }
+  before.far += way.far;
+  before.d = endOf(way) - before.t;
+  before.peak = Math.max(before.peak, way.peak);
+}
+
+/** Makes one way, which is one step, of the pieces of a drawing that go one on from the other. `pieces` keeps the way of each. */
 function joined(ways) {
   const list = [];
   const lastOf = new Map();
   for (const way of ways) {
     const before = way.piece && lastOf.get(way.node);
-    if (!before || !before.flow !== !way.flow || way.t >= before.t + before.d + PIECE_JOIN_S) {
-      if (way.piece) lastOf.set(way.node, way);
+    if (!before || !before.flow !== !way.flow || way.t >= endOf(before) + PIECE_JOIN_S) {
+      if (way.piece) {
+        lastOf.set(way.node, way);
+        way.pieces = [{ ...way }];
+      }
       list.push(way);
       continue;
     }
-    const more = way.t + way.d - before.t - before.d;
+    addPiece(before.pieces, way);
+    const more = endOf(way) - endOf(before);
     if (rush(way) > rush(before)) {
       const { piece, words, peak } = way;
       Object.assign(before, { piece, words, peak });
@@ -219,6 +244,9 @@ function joined(ways) {
   return list;
 }
 
+/** What goes there, each thing for itself: the pieces of a drawing that are one step, or the thing. */
+export const singly = (way) => way.pieces ?? [way];
+
 /** How many different things are swift at one look. The same words sent to several are one thing. */
 const countSwift = (runs) =>
   new Set(
@@ -229,7 +257,7 @@ const countSwift = (runs) =>
 
 /**
  * Everything that goes from one place to another, kept with the film. What stands in something that moves goes with it and is not told of.
- * @returns {{ node, t, d, far, peak, words, carrier, flow }[]} flow: what goes on by itself, which is no step and nobody has to watch to its end; with `crowd`, how many go different ways at each look, and `many`, how many of them are swift
+ * @returns {{ node, t, d, far, peak, words, carrier, flow, pieces }[]} pieces: the way of each piece of a drawing, see singly(); flow: what goes on by itself, which is no step and nobody has to watch to its end; with `crowd`, how many go different ways at each look, and `many`, how many of them are swift
  */
 export const travels = oncePerFilm((film) => {
   const { runs, crowd, swift } = watch(film);

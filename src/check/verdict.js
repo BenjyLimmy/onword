@@ -70,9 +70,10 @@ function sorted(problem, pictures) {
   return { ...problem, kind, harm, t, picture: pictureAt() };
 }
 
-const paceProblem = ({ kind, line, t, text, fix, split }) => ({
+const paceProblem = ({ kind, line, t, text, fix, split, goer }) => ({
   line,
   t,
+  goer,
   what: text,
   fix,
   split,
@@ -106,7 +107,7 @@ function causeOf(problem, large) {
 
 /** The same way at several lines is one cause, unless a line has a problem of its own. */
 function paceCause(problem, problems) {
-  const goer = goerOf(problem);
+  const goer = problem.goer ?? goerOf(problem);
   if (problem.kind === 'fast') return `fast ${goer}`;
   if (goer && !problems.some((p) => p.line === problem.line)) return `far ${goer}`;
   return `time ${problem.line}`;

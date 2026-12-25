@@ -2,7 +2,7 @@
 import { bare, short } from '../problems.js';
 import { findings } from './pace-findings.js';
 import { steps } from './steps.js';
-import { isTooFast } from './travels.js';
+import { isTooFast, rush, singly } from './travels.js';
 import { inPixels, inSeconds, startOf, travellerOf } from './wording.js';
 
 const GROUPS = 2; // of things on their way in one step: more is not read
@@ -13,10 +13,11 @@ function movesOf(film, { ways, picture }) {
   for (const way of [...ways].sort((a, b) => b.far - a.far)) {
     const { carrier, name } = way.node.def;
     const kind = carrier ? 'message' : name;
-    const group = groups.get(kind) ?? { kind, names: new Set(), count: 0, fastest: way };
+    const single = singly(way).reduce((a, b) => (rush(b) > rush(a) ? b : a));
+    const group = groups.get(kind) ?? { kind, names: new Set(), count: 0, fastest: single };
     group.names.add(travellerOf(film, way));
     group.count += 1;
-    if (way.peak > group.fastest.peak) group.fastest = way;
+    if (rush(single) > rush(group.fastest)) group.fastest = single;
     groups.set(kind, group);
   }
   const texts = [...groups.values()].slice(0, GROUPS).map(({ kind, names, count, fastest }) => {

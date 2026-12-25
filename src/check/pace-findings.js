@@ -1,7 +1,7 @@
 // What is wrong with the pace of the whole film, each with its line and a repair.
-import { lineOf, short } from '../problems.js';
+import { short } from '../problems.js';
 import { crowdedPictures, MOST_THINGS } from './crowded.js';
-import { pieceCalled, slowerRepair } from './drawing-repairs.js';
+import { fastFindings } from './fast-findings.js';
 import { newNames } from './new-names.js';
 import { oncePerFilm } from './once.js';
 import { returns } from './returns.js';
@@ -9,9 +9,8 @@ import { longSilences, silenceText } from './silence.js';
 import { sentenceFindings, stepFindings } from './step-findings.js';
 import { steps } from './steps.js';
 import { story } from './story.js';
-import { FASTEST, isTooFast, travels } from './travels.js';
-import { seatOf } from './where.js';
-import { inPixels, inSeconds, startOf, travellerOf } from './wording.js';
+import { travels } from './travels.js';
+import { inSeconds, startOf } from './wording.js';
 
 /** How much each kind hurts who watches: what cannot be followed or taken in comes first. */
 const HURTS = {
@@ -52,40 +51,6 @@ const silenceFindings = ({ film, all, silences, told }) =>
       much: gap.d / 2,
       at: gap.main ? [gap.main] : [],
     }));
-
-/** What makes a way slow enough. */
-function slowerWay(film, way) {
-  if (way.flow) return 'let it flow at a lower rate, or let one mark stand for several';
-  if (way.piece) return slowerRepair(film, way, FASTEST);
-  const seat = seatOf(way.node, way.t + way.d / 2);
-  if (seat) return slowerRepair(film, { ...way, node: seat.place.maker }, FASTEST);
-  const least = Math.ceil((way.d * way.peak * 10) / FASTEST[way.words ? 'words' : 'plain']) / 10;
-  return way.node.follows.size > 0
-    ? `give it ${least} s: .to(..., { d: ${least} }), and put the next change at a later word; or let it go less far`
-    : 'let the two stand near each other, or let it go out here and come in there';
-}
-
-const whoGoes = (film, way) =>
-  way.piece ? `${pieceCalled(way.piece)} in ${travellerOf(film, way)}` : travellerOf(film, way);
-
-/** The fastest way of each thing in each line that is too fast to follow. */
-function fastFindings({ film, all }) {
-  const fastest = new Map();
-  for (const way of travels(film).filter(isTooFast)) {
-    const step = all.find((s) => s.ways.includes(way));
-    const key = `${step?.line} ${way.node.id}`;
-    if (!(fastest.get(key)?.way.peak >= way.peak)) fastest.set(key, { step, way });
-  }
-  return [...fastest.values()].map(({ step, way }) => ({
-    kind: 'fast',
-    line: step?.line ?? way.flow?.cue?.source ?? lineOf(way.node.site),
-    t: way.t,
-    text: `${whoGoes(film, way)} goes ${way.flow ? '' : `${inPixels(way.far)} px in ${inSeconds(way.d)}, `}${inPixels(way.peak)} px a second${way.flow ? '' : ' at its fastest'}: nobody can follow that`,
-    fix: slowerWay(film, way),
-    much: Math.min(9, way.peak / 1000),
-    at: step ? [step] : [],
-  }));
-}
 
 const crowdFindings = ({ all }) =>
   all

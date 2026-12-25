@@ -18,3 +18,10 @@ export function startOf({ word }) {
   if (word === null) return 'before the line';
   return word === '(end)' ? 'the end of the line' : `"${word}"`;
 }
+
+/** More things of which the same is said, behind the first one. */
+export function soDo(names, most) {
+  if (!names.length) return '';
+  const rest = names.length > most ? ` and ${names.length - most} more` : '';
+  return `; so ${names.length > 1 ? 'do' : 'does'} ${names.slice(0, most).join(', ')}${rest}`;
+}

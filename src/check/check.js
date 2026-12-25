@@ -3,7 +3,7 @@ import { unsayable } from '../film/index.js';
 import { reportCrossings } from './crossings.js';
 import { laidOnOthers } from './laid.js';
 import { linesNotDrawn, linesRoundTheBack } from './lines.js';
-import { checkMoment } from './moment.js';
+import { checkMoment, reportWordsPastEdge } from './moment.js';
 import { moments } from './moments.js';
 import { namesNotSeen } from './names.js';
 import { partsMadeTwice, partsNeverShown } from './needless-parts.js';
@@ -30,9 +30,10 @@ function wordsNobodyCanSay(film) {
 /** Looks at the film at every moment that shows something new. */
 function checkMoments(film) {
   const settled = film.pictures.map((p) => ({ t: Math.min(p.t + SETTLED_S, film.duration) }));
-  const small = new Map();
-  for (const { t } of [...moments(film), ...settled]) checkMoment(film, t, small);
-  reportSmallWords(film, small);
+  const words = { small: new Map(), past: new Map() };
+  for (const { t } of [...moments(film), ...settled]) checkMoment(film, t, words);
+  reportSmallWords(film, words.small);
+  reportWordsPastEdge(film, words.past);
 }
 
 /** Adds what is wrong to the problems of the film. The order counts: some checks leave out what an earlier one has told. */

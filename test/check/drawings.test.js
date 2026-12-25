@@ -231,14 +231,14 @@ test('check: what goes too fast in a drawing is named by its piece, with the lim
   const byState = saidOf(race({ words: '100' }, (track) => track.change('at', 1, { d: 0.5 })));
   expectAmong(
     byState,
-    /"100" in "the track" goes .*with words 1,500 px a second is the most, without 4,000: give it \d\.\d s or more, \.to\(\{ at: 1 \}, \{ d: \d\.\d \}\)/,
+    /"100" in "the track" goes .*with words 1,500 px a second is the most, without 4,000: "at" moves it: give that \d\.\d s or more, \.to\(\{ at: 1 \}, \{ d: \d\.\d \}\)/,
   );
   const quoted = saidOf(race({ words: '"100"' }, (track) => track.change('at', 1, { d: 0.5 })));
   expectAmong(quoted, /^[^"]*"100" in "the track" goes/);
   const plain = saidOf(race({}, (track) => track.change('at', 1, { d: 0.5 })));
   expectAmong(
     plain,
-    /the blue circle in "the track" goes .*; 4,000 px a second is the most: give it/,
+    /the blue circle in "the track" goes .*; 4,000 px a second is the most: "at" moves it: give that/,
   );
 });
 

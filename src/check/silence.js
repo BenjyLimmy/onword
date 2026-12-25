@@ -2,6 +2,7 @@
 import { SILENT } from '../time/index.js';
 import { countSenders, sendingTimes } from './steps.js';
 import { heard, story } from './story.js';
+import { singly } from './travels.js';
 import { inPixels, inSeconds, startOf, travellerOf } from './wording.js';
 
 const WORDS_A_SECOND = 3.1;
@@ -95,7 +96,7 @@ function causeOf(film, gap, all) {
   const rest = left
     ? `the ${left} words left there last ${inSeconds(left / WORDS_A_SECOND)}`
     : 'no word is left for it';
-  const [way] = [...main.ways].sort((a, b) => b.far - a.far);
+  const [way] = main.ways.flatMap(singly).sort((a, b) => b.far - a.far);
   if (way && way.far > Math.max(300, left * 170)) {
     return [
       `${travellerOf(film, way)} goes ${inPixels(way.far)} px in ${inSeconds(way.d)}${cue ? ` at ${start}` : ''}, and ${rest}`,
