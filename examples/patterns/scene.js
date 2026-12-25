@@ -1,39 +1,44 @@
 // When one of very many is looked at: a scene fills the screen, the camera goes into it and comes out again.
-import { custom, film, say, show, zoom } from 'onword';
+import { custom, film, pause, say, show, zoom } from 'onword';
 
-/** One house, in px round the middle of its window; `on`: how much its kettle is on. */
-function house(pen, on, t) {
-  pen.path('M-60 -25 L0 -70 L60 -25 Z', { fill: 'line' });
-  pen.rect(-50, -25, 100, 65, { fill: 'surface' });
-  pen.rect(-20, -11, 40, 22, { fill: ['sunk', 'yellow', on] });
-  pen.path('M-10 -1 C-10 -10 2 -10 2 -1', { stroke: 'red.edge', width: 1.2 });
+/** One house, in px round the middle of its window. `on`: how much its kettle is on. `near`: 1 close by, where steam and words are seen. */
+function house(pen, on, near) {
+  pen.path('M-72 -30 L0 -84 L72 -30 Z', { fill: 'rim' });
+  pen.rect(-58, -30, 116, 76, { fill: ['line', 'yellow', 0.35 * on] });
+  pen.rect(-32, -18, 64, 36, { fill: ['sunk', 'yellow', on] });
+  pen.path('M-9 -3 C-9 -17 9 -17 9 -3', { stroke: ['line', 'red.edge', on], width: 2 });
   pen.path(
-    'M-9 8 C-16 2 -10 -3 -5 -3 V-5 H-3 V-3 C-1 -3 1 -2 2 0 L5 -2 L6 -1 L3 4 C3 6 2 7 1 8 Z',
-    { fill: 'red' },
+    'M-10 14 C-18 5 -9 -5 -3 -5 V-8 H3 V-5 C6 -5 8 -4 10 -1 L15 -5 L17 -3 L12 5 C12 9 11 12 9 14 Z',
+    { fill: ['rim', 'red', on] },
   );
-  const steam = { stroke: 'yellow.on', width: 0.7, alpha: on * 0.6 };
-  for (const x of [5, 8])
-    pen.path(`M${x} ${Math.sin(t + x) / 3 - 4} q-1.2 -1.2 0 -2.4 q1.2 -1.2 0 -2.4`, steam);
-  pen.text('3,000 watts', 0, 17, { size: 4, alpha: on });
+  for (const x of [17, 21]) {
+    const steam = { stroke: 'yellow.on', width: 0.9, alpha: on * near * 0.6 };
+    pen.path(`M${x} -7 q-1.6 -1.6 0 -3.2 q1.6 -1.6 0 -3.2`, steam);
+  }
+  pen.text('3,000 watts', 0, 25.5, { size: 6.5, alpha: on * near });
 }
 
-/** Where the houses stand, twelve in a row. */
-const at = (i) => ({ x: 20 + (i % 12) * 168 + (i % 24) * 4, y: 530 + Math.floor(i / 12) * 155 });
+/** Where the houses stand: ten in a row. */
+const at = (i) => ({ x: 96 + (i % 10) * 192, y: 470 + Math.floor(i / 10) * 180 });
+const ONE = 14;
 
 export default film('Why do power stations watch football?', { theme: 'night' }, () => {
   const draw = (pen, s, { ease }) => {
     pen.rect(0, 0, 1920, 1080, { fill: 'blue.soft' });
-    pen.circle(960, 3300, 2900, { fill: 'green.soft' });
-    for (let i = 0; i < 48; i++) {
-      const on = i === 15 ? s.one : ease(s.all * 60 - ((i * 29) % 48), 0, 12);
-      pen.group(at(i), () => house(pen, on, s.t * 2 + i));
+    pen.circle(960, 3220, 2900, { fill: 'green.soft' });
+    const near = ease(s.zoom, 2, 10);
+    for (let i = 0; i < 40; i++) {
+      const on = i === ONE ? s.one : ease(s.all * 52 - ((i * 27) % 40), 0, 12);
+      pen.group(at(i), () => house(pen, on, near));
     }
   };
-  const places = { window: [560, 672, 48, 34] };
+  const { x, y } = at(ONE);
+  const places = { window: [x - 48, y - 22, 96, 54] };
   const town = custom({ w: 1920, h: 1080, name: 'town', state: { one: 0, all: 0 }, places, draw });
   show(town);
   say`It is the evening of the final, and a whole country sits and watches.`;
-  say`We go ${() => zoom(town.at('window'))}into one of the houses. At half-time somebody gets up and ${() => town.to({ one: 1 })}puts the kettle on. One kettle takes three thousand watts.`;
-  say`That is nothing for a power station. But ${() => zoom()}look at the town again. In the same minute ${() => town.to({ all: 1 })}every house has the same idea.`;
-  say`Then the whistle blows, ${() => town.to({ one: 0, all: 0 })}and it is over. So the people who run the power stations watch the match too.`;
+  say`We go ${() => zoom(town.at('window'))}into one of the houses. At half-time somebody gets up and ${() => town.to({ one: 1 }, { sound: 'tick' })}puts the kettle on. One kettle takes three thousand watts.`;
+  say`That is nothing for a power station. But ${() => zoom()}look at the town again. In the same minute ${() => town.to({ all: 1 }, { d: 3, sound: 'count' })}every house has the same idea.`;
+  pause();
+  say`Then the whistle blows, ${() => town.to({ one: 0, all: 0 }, { sound: 'leave' })}and it is over. So the people who run the power stations watch the match too.`;
 });

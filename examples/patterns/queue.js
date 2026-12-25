@@ -5,8 +5,8 @@ export default film(
   'Why a line is still there when the trouble is over',
   { colours: { order: 'blue', slow: 'red' } },
   () => {
-    const guests = box('guests', { icon: 'users' });
-    const cook = box('cook', { icon: 'user', sub: '3 a second' });
+    const guests = box('guests', { icon: 'users', size: 'l' });
+    const cook = box('cook', { icon: 'user', size: 'l', sub: '3 a second' });
     const orders = link(guests, cook);
     const does = (served, as = null) => {
       cook.set({ sub: `${served} a second` }).as(as);
