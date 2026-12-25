@@ -2,6 +2,7 @@
 import { oneAfterTheOther, STAGE } from '../../draw/index.js';
 import { FRAME as FITS } from '../../layout/index.js';
 import {
+  checkSeconds,
   clamp,
   heardAt,
   known,
@@ -75,7 +76,14 @@ function stepsAndOptions(pic, given) {
     !names.some((name) => pic.tracks[name]);
   if (!isOptions) return { steps };
   const { d, even, sound } = known(steps.pop(), TO_TAKES, `${pic.title}.to()`);
-  return { steps, seconds: d, ease: even ? linear : undefined, sound: knownSound(sound) };
+  // any number is taken: with less than 0 the state is there at once
+  const isUsable = Number.isFinite(d) || checkSeconds(d, '.to(state', 'state');
+  return {
+    steps,
+    seconds: isUsable ? d : undefined,
+    ease: even ? linear : undefined,
+    sound: knownSound(sound),
+  };
 }
 
 const isWholePicture = ({ w, h }) => w >= STAGE.w && h >= STAGE.h;

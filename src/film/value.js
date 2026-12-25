@@ -1,6 +1,14 @@
 // A quantity that several things may depend on: value(12).
 
-import { heardAt, isOptions, known, knownSound, madeOutsideFilm, rig } from '../part/index.js';
+import {
+  checkSeconds,
+  heardAt,
+  isOptions,
+  known,
+  knownSound,
+  madeOutsideFilm,
+  rig,
+} from '../part/index.js';
 import { quote, site } from '../problems.js';
 import { clock, LAST, linear, Track } from '../time/index.js';
 
@@ -206,13 +214,5 @@ function tellMissed(v, way, at) {
     `a sound at ${quote(v)} is not heard: ${way}`,
     'write values that it passes, such as { sound: { tick: [20, 40] } }',
     at,
-  );
-}
-
-function checkSeconds(d, call, example) {
-  if (d === undefined || d >= 0) return;
-  rig.film?.problem(
-    `${call}, { d: ${d} }): d is how many seconds the change takes`,
-    `write ${call.split('(')[0]}(${example}, { d: 0.3 })`,
   );
 }

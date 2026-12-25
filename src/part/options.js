@@ -1,7 +1,7 @@
 // What an author gives to a part or to a verb.
 
 import { near, quote } from '../problems.js';
-import { problem } from './rig.js';
+import { problem, rig } from './rig.js';
 
 export const isOptions = (v) =>
   !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
@@ -35,6 +35,19 @@ export function known(options, names, who, at) {
     );
   }
   return right;
+}
+
+/**
+ * Tells of a `d` that is no number of seconds. `call`: what the author wrote before the options.
+ * @returns {boolean} whether it can be used, or was left out
+ */
+export function checkSeconds(d, call, example) {
+  if (d === undefined || d === null || (Number.isFinite(d) && d >= 0)) return true;
+  rig.film?.problem(
+    `${call}, { d: ${quote(d)} }): d is how many seconds the change takes`,
+    `write ${call.split('(')[0]}(${example}, { d: 0.3 })`,
+  );
+  return false;
 }
 
 export function readArgs(def, given) {

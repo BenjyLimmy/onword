@@ -333,6 +333,25 @@ test('custom: the sounds that a movement may have are those that there are, and 
   for (const sound of KINDS) ok(fix.includes(sound), `${sound} is not named: ${fix}`);
 });
 
+test('custom: seconds that are no number are told, with a sound and without one, and any number is taken', () => {
+  const filmWith = (options) =>
+    build(() => {
+      const drawing = wheel();
+      show(drawing);
+      say`One ${() => drawing.to({ spoke: 1 }, options)}two three four five six.`;
+    });
+  for (const d of ['soon', '2', Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const more of [{}, { sound: 'tick' }]) {
+      const { problems, duration, sounds } = filmWith({ d, ...more });
+      same(problems.length, 1, `${d}:`);
+      ok(problems[0].what.endsWith('d is how many seconds the change takes'), problems[0].what);
+      same(problems[0].fix, 'write .to(state, { d: 0.3 })');
+      ok(duration > 0 && sounds.every(({ t }) => t > 0), `${duration} s`);
+    }
+  }
+  for (const d of [undefined, 0, 0.4, 30, -1]) same(filmWith({ d }).problems, [], `${d}:`);
+});
+
 test('custom: an option that .to() does not have is told', () => {
   const film = build(() => {
     const drawing = wheel();

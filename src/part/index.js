@@ -13,7 +13,7 @@ export { part } from './define.js';
 export { saysEnd, tellsEnd } from './ends.js';
 export { chainOf, holderAt, parentAt, standsIn, standsOn } from './homes.js';
 export { all, flat } from './many.js';
-export { isOptions, known, lastOptions } from './options.js';
+export { checkSeconds, isOptions, known, lastOptions } from './options.js';
 export { madeOutsideFilm, problem, rig } from './rig.js';
 export { HEARD_FIRST, heardAt, knownSound, SOUNDS } from './sounds.js';
 export { PX, panel, share, smallness } from './states.js';
