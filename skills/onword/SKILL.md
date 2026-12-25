@@ -114,9 +114,9 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 2. **`onword check film.js`** answers in seconds: what refuses the film, each with its line and a repair, then remarks, then the pace, a row for each step. Mend all of it in one edit, until no problem is left. Do not wait for the voice, which speaks in the background.
 3. **Look at the story**: the sheet, whose path `check` prints. Does each frame show what is said?
 4. **Look at the movement**: `onword look film.js --from 18 --to 21` puts 12 frames of it in one picture. `check` ends with this command for the largest one. Has each thing a path? Does the effect begin where the cause arrives? Do things run in turn that should? Words that lie on words in a drawing only you can see.
-5. **Look at frames that you did not choose**: `onword look film.js 5 15 25 35`. Is each a clean drawing? Can its smallest word be read when the picture is 390 px wide?
+5. **Look at frames that you did not choose**: `onword look film.js 5 15 25 35`. Read each without its words: what does every bar, line, frame and colour claim, and is it true? Can its smallest word be read when the picture is 390 px wide?
 6. **`onword check film.js --story`**, once: what still stands from before and may contradict the words.
-7. **`onword make film.js`** waits for the voice, checks with its real times, draws, and proves one mp4 beside the film file. Then look at the sheet once more.
+7. **`onword make film.js`** waits for the voice, checks with its real times, draws, and proves one mp4 beside the film file.
 
 `make` takes `--out x.mp4`, and `--captions` for the words in a strip below the picture, where people watch without sound. The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none` makes a film without speech. Another voice: `docs/voices.md`.
 
