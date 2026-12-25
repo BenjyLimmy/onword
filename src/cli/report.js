@@ -127,6 +127,15 @@ export function reportNumbers(rows, times, source = '', say = console.log) {
   if (all.length > shown.length) say(`and ${all.length - shown.length} more`);
 }
 
+/** What is heard beside the voice, in its order: how many, each with its second; a kind is named where it begins. */
+export function reportSounds(heard, say = console.log) {
+  const n = heard.length;
+  const each = heard.map(
+    ({ kind, t }, i) => `${kind === heard[i - 1]?.kind ? '' : `${kind} at `}${t.toFixed(1)}`,
+  );
+  say(n ? `${n} ${plural(n, 'sound')}: ${each.join(', ')} s` : 'no sounds');
+}
+
 /** The command that shows how the largest movement goes. */
 export function reportStrip({ largest }, file, say = console.log) {
   if (!largest) return;

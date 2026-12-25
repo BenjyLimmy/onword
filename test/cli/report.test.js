@@ -7,6 +7,7 @@ import {
   reportLeft,
   reportPace,
   reportProblems,
+  reportSounds,
   reportStands,
   reportStory,
   reportStrip,
@@ -54,6 +55,19 @@ test('report: a problem has its line, its second, what is wrong and the repair',
     `  1  line 12, 3.2 s: ${what}`,
     '       mend: move it',
   ]);
+});
+
+test('report: the sounds are counted, each with its second, and a kind is named where it begins', () => {
+  const heard = [
+    { kind: 'tick', t: 3.12 },
+    { kind: 'tick', t: 3.5 },
+    { kind: 'arrive', t: 14 },
+    { kind: 'tick', t: 20.96 },
+  ];
+  const lineOf = (some) => printed((say) => reportSounds(some, say));
+  same(lineOf(heard), ['4 sounds: tick at 3.1, 3.5, arrive at 14.0, tick at 21.0 s']);
+  same(lineOf(heard.slice(2, 3)), ['1 sound: arrive at 14.0 s']);
+  same(lineOf([]), ['no sounds']);
 });
 
 test('report: five remarks at most, all of them with --all', () => {

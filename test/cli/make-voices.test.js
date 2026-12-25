@@ -29,6 +29,7 @@ test('make: without speech it says so first, and gives a whole film with effects
     same(code, 0, out);
     ok(/^no speech: the film gets estimated times, effects and subtitles/.test(lines[0]), out);
     ok(!/real voice|LUFS/.test(out), out);
+    ok(/^\d+ sounds: \w+ at [\d.]+.* s\nsheet: /m.test(out), out);
     same(tracksOf(mp4), ['video', 'audio', 'subtitle']);
     const { film, lufs, compared } = recordOf(cache);
     ok(film.sounds.length > 0 && lufs > -70, `its effects are not heard: ${lufs} LUFS`);

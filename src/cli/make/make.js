@@ -2,11 +2,12 @@
 import { stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { assemble, FULL, proveFile, subtitles, WIDTH } from '../../render/index.js';
-import { track } from '../../sound/index.js';
+import { schedule, track } from '../../sound/index.js';
 import { Stop, whole } from '../../system/index.js';
 import { toldOfSilence, unsaid } from '../../voice/index.js';
 import { filmFile, open, openSpoken } from '../film-file.js';
 import { saveSheet } from '../pictures.js';
+import { reportSounds } from '../report.js';
 import { refuseFor, withoutRemarks } from './refuse.js';
 import { count, printStage, stopwatch, timer } from './stages.js';
 import { drawFilm, openStudio } from './studio.js';
@@ -154,8 +155,10 @@ export async function makeFilm(file, { out, theme: asked, captions = false, spea
     await writeFile(path.join(folder, 'make.json'), JSON.stringify(record, null, 1));
     const megabytes = `${(size / 1e6).toFixed(1)} MB${captions ? `, ${WIDTH} × ${rows}` : ''}`;
     console.log(
-      `${target}  ${film.duration.toFixed(1)} s, ${megabytes}, made in ${seconds.toFixed(1)} s\nsheet${voice ? ', with the real voice' : ''}: ${sheet}`,
+      `${target}  ${film.duration.toFixed(1)} s, ${megabytes}, made in ${seconds.toFixed(1)} s`,
     );
+    reportSounds(schedule(film.sounds, film.duration));
+    console.log(`sheet${voice ? ', with the real voice' : ''}: ${sheet}`);
   } catch (error) {
     error.beside = await stillThere(target, before);
     throw error;

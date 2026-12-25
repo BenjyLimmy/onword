@@ -30,6 +30,7 @@ test('check: a film without a problem ends with the command that makes it, and i
       'with estimated times. Check again when the voice is there; make waits for it and judges again with its times';
     same([code, lines.at(-1)], [0, `no problems left ${judged}: onword make ${SMALL_FILM}`], out);
     ok(/the voice has begun to speak it in the background, and goes on/.test(out), out);
+    ok(/^\d+ sounds: \w+ at [\d.]+.* s\nsheet: /m.test(out), out);
     same(spoken, '()');
     const again = await onword(['check', SMALL_FILM, '--voice', TEST_VOICE], { cache });
     ok(/\(real voice\)/.test(again.out), `the times of the voice are not used: ${again.out}`);
