@@ -7,7 +7,7 @@ const VISIBLE = 0.3;
 const CROSSES = 0.4; // of the size of the letters: so much of a line in them, in px
 
 /** The words that are drawn with a rim of the ground's colour: a line under them does not touch them. */
-function rimmed(list) {
+export function rimmed(list) {
   return list.flatMap(([letter, ...rest]) => {
     if (letter === 'h') return [rest[0]];
     if (letter === 'k') return rimmed(rest[5]);

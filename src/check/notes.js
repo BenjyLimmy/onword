@@ -2,6 +2,7 @@
 import { isNamed, names } from '../film/index.js';
 import { called, lineOf } from '../problems.js';
 import { story } from './story.js';
+import { wordsStruckThrough } from './struck.js';
 import { standsIn } from './where.js';
 
 const WORKS_S = 6; // a part goes on working so long while nothing has to do with it
@@ -178,4 +179,5 @@ export const notes = (film) =>
     ...stillAtWork(film),
     ...lateNumbers(film),
     ...changesForNothing(film),
+    ...wordsStruckThrough(film),
   ].sort((a, b) => a.t - b.t);

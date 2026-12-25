@@ -8,6 +8,7 @@ import {
   questionsWithoutSign,
   stillAtWork,
 } from '../../src/check/notes.js';
+import { wordsStruckThrough } from '../../src/check/struck.js';
 import { same } from '../support/assert.js';
 import { build, everyProblem } from '../support/build.js';
 import { expectText } from '../support/problems.js';
@@ -157,4 +158,60 @@ test('check: a state of a drawing that nothing ever follows gets a note, and one
     notesWith((s) => 50 + 50 * s.large),
     [],
   );
+});
+
+/** A film of about 10 s with one full-screen drawing. */
+const drawn = (draw, options = {}) =>
+  build(() => {
+    const plan = custom({ w: 1920, h: 1080, name: 'the plan', state: { on: 0 }, draw, ...options });
+    show(plan);
+    say`One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen.`;
+    say`Now ${() => plan.to({ on: 1 })}it comes, one two three four five six.`;
+  });
+
+test('check: a line through the words of a full-screen drawing gets a note, and is no fault', () => {
+  const notesOn = (draw) => {
+    const film = drawn(draw);
+    same(problemsAbout(film, /3 seconds/), []);
+    return wordsStruckThrough(film).map((note) => note.text);
+  };
+  const words = (pen) => pen.text('3 seconds', 600, 500, { size: 'l' });
+  const line = (pen, style) => pen.line(200, 495, 1000, 495, { stroke: 'red', ...style });
+
+  const [found, ...more] = notesOn((pen) => {
+    line(pen);
+    words(pen);
+  });
+  expectText(found, /^a line of "the plan" runs through "3 seconds" at \d+\.\d s/);
+  same(more, []);
+
+  const allowed = {
+    'a pale line of the scaffolding': (pen) => {
+      line(pen, { stroke: 'line' });
+      words(pen);
+    },
+    'a plate between the two': (pen) => {
+      line(pen);
+      pen.rect(400, 440, 400, 110, { fill: 'surface' });
+      words(pen);
+    },
+    'a bar on which the words are written': (pen) => {
+      line(pen, { width: 90 });
+      words(pen);
+    },
+    'a halo round the words': (pen) => {
+      line(pen);
+      pen.text('3 seconds', 600, 500, { size: 'l', halo: 'ground' });
+    },
+    'a line beside them': (pen) => {
+      line(pen);
+      pen.text('3 seconds', 600, 420, { size: 'l' });
+    },
+    'a slanted line with the words along it': (pen) =>
+      pen.group({ x: 600, y: 500, rotate: 16 }, () => {
+        pen.line(-400, 0, 400, 0, { stroke: 'red' });
+        pen.text('3 seconds', 0, -45, { size: 'l', align: 'center' });
+      }),
+  };
+  for (const [name, draw] of Object.entries(allowed)) same(notesOn(draw), [], name);
 });
