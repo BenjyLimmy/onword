@@ -39,7 +39,7 @@ Write names, ids such as `4e2` and quantities as they are usually written, not l
 
 A question that expects yes or no, or has no question word, has to rise at its end, or it sounds like a statement. When it does not rise, the line is spoken eight more times, and of the right attempts that rise the one nearest to the usual voice is used. When none rises, the film is made all the same, with the best one, and `make` names the question. Then word it as a question: "Is web doing everything correctly?" rises more often than "So web does everything right?". Do not end it on "right", which is heard as "..., right?".
 
-What was spoken is kept, so a line that did not change is not spoken again. A Python library that the built-in voice fetches is under the GPL; see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+What was spoken is kept, so a line that did not change is not spoken again. Two of the programs that the built-in voice fetches are under the GPL; see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ## Bring your own
 

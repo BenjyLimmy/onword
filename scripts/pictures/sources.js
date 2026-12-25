@@ -5,12 +5,12 @@ import path from 'node:path';
 import { exampleFilm } from '../../src/cli/example-film.js';
 import { HELP } from '../../src/cli/parts-help.js';
 import * as library from '../../src/index.js';
-import { DRAWINGS, PARTS, PREVIEWS, SNIPPETS } from './shots.js';
+import { DRAWINGS, PARTS, PREVIEWS } from './shots.js';
 
 export const ROOT = path.resolve(import.meta.dirname, '../..');
 export const MEDIA = path.join(ROOT, 'docs', 'media');
 /** What GitHub shows on a light page and on a dark one, and the theme of a film for each. */
-export const THEMES = { light: 'paper', dark: 'night' };
+const THEMES = { light: 'paper', dark: 'night' };
 
 const documented = Object.entries(library)
   .filter(([, value]) => value.def?.doc)
@@ -38,18 +38,21 @@ export const shots = [
     fromFile(`previews/${name}`, file, { clip }),
   ),
   ...Object.entries(DRAWINGS).map(([name, file]) => fromFile(name, file, { at: 0 })),
-  ...Object.entries(SNIPPETS).map(([name, at]) =>
-    fromFile(`snippets/${name}`, `examples/snippets/${name}.js`, { at }),
-  ),
   ...Object.values(PARTS).flatMap((group) =>
     Object.entries(group).map(([name, at]) => fromPart(name, at)),
   ),
 ];
 
+/** The themes in which one shot is drawn, each with the end of its file names: a page that is light and one that is dark, or one for both. */
+export const looksOf = ({ clip }) =>
+  clip?.theme
+    ? [{ theme: clip.theme, end: '' }]
+    : Object.entries(THEMES).map(([page, theme]) => ({ theme, end: `-${page}` }));
+
 /** The files of one shot, from docs/media/. */
-export function filesOf({ name, clip }) {
-  const kinds = clip ? ['', '-still'] : [''];
-  return kinds.flatMap((kind) => Object.keys(THEMES).map((page) => `${name}${kind}-${page}.webp`));
+export function filesOf(shot) {
+  const kinds = shot.clip ? ['', '-still'] : [''];
+  return kinds.flatMap((kind) => looksOf(shot).map(({ end }) => `${shot.name}${kind}${end}.webp`));
 }
 
 /** Changes when the source of a picture or its second does. */

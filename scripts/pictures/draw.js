@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inPage } from '../../src/cli/film-file.js';
 import { scratch } from '../../src/system/index.js';
-import { MEDIA, ROOT, THEMES } from './sources.js';
+import { looksOf, MEDIA, ROOT } from './sources.js';
 import { saveClip, savePicture } from './webp.js';
 
 const WIDTH = 1280;
@@ -20,9 +20,9 @@ async function fileOf({ name, file, text }) {
 async function drawIn(call, view, shot) {
   const { problems } = await call('open', view.url(await fileOf(shot)));
   if (problems.length) throw new Error(`${shot.name} has a problem: ${problems[0]}`);
-  for (const [page, theme] of Object.entries(THEMES)) {
+  for (const { theme, end } of looksOf(shot)) {
     const look = { theme, width: WIDTH };
-    const out = (kind) => path.join(MEDIA, `${shot.name}${kind}-${page}.webp`);
+    const out = (kind) => path.join(MEDIA, `${shot.name}${kind}${end}.webp`);
     if (shot.clip) {
       const { frames, still } = await call('clip', shot.clip, { ...look, fps: FPS });
       saveClip(out(''), frames);

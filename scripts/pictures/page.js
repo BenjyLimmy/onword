@@ -81,8 +81,8 @@ function captionAt(t) {
 /** How far the drawing reaches up and down in these frames, with a margin. The rest of a frame is empty and is cut off. */
 function cutOf(lists) {
   const seen = lists.flatMap((list) => inspect(list)).filter(({ alpha }) => alpha > 0);
-  const top = Math.min(...seen.map(({ y0 }) => y0)) - MARGIN_PX;
-  const bottom = Math.max(...seen.map(({ y1 }) => y1)) + MARGIN_PX;
+  const top = seen.reduce((least, { y0 }) => Math.min(least, y0), Infinity) - MARGIN_PX;
+  const bottom = seen.reduce((most, { y1 }) => Math.max(most, y1), -Infinity) + MARGIN_PX;
   return { top: Math.max(0, Math.floor(top)), bottom: Math.min(FRAME.h, Math.ceil(bottom)) };
 }
 

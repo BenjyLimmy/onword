@@ -1,11 +1,14 @@
 // README.md, docs/reference.md and the guide: each code block is its file, and each picture is newer than its film.
 import { deepEqual, ok } from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { CODE, README, REFERENCE, textOf } from '../../scripts/pictures/documents.js';
-import { SNIPPETS } from '../../scripts/pictures/shots.js';
 import { filesOf, MEDIA, parts, ROOT, shots, stamp } from '../../scripts/pictures/sources.js';
+import { examine } from '../../src/check/index.js';
+import { reportProblems } from '../../src/cli/report.js';
+import { load } from '../support/build.js';
+import { withTempFolder } from '../support/temp-folder.js';
 
 const REPAIR = 'node scripts/pictures.js';
 const MOST_BYTES = 6_000_000;
@@ -28,10 +31,7 @@ const picturesIn = (text, folder) =>
 
 test('README: each code block is the file that it names', () => {
   const blocks = [...readme.matchAll(CODE)].map(([, , file, code]) => ({ file, code }));
-  deepEqual(
-    blocks.map(({ file }) => path.basename(file, '.js')).sort(),
-    ['message', ...Object.keys(SNIPPETS)].sort(),
-  );
+  ok(blocks.length > 0);
   const old = blocks.filter(
     ({ file, code }) => code !== readFileSync(path.join(ROOT, file), 'utf8'),
   );
@@ -42,16 +42,42 @@ test('README: each code block is the file that it names', () => {
   );
 });
 
-test('README: every file that it links to is there', () => {
+test('README: every file that it links to is there, and every heading', () => {
   const links = [...readme.matchAll(/\]\(([^)]+)\)|(?:href|src|srcset)="([^"]+)"/g)]
     .map(([, inText, inTag]) => inText ?? inTag)
     .filter((link) => !link.startsWith('https://'));
   ok(links.length > 0);
+  const isThere = (link) => {
+    const [name, heading] = link.split('#');
+    const file = path.join(ROOT, name);
+    if (!existsSync(file)) return false;
+    return !heading || readFileSync(file, 'utf8').includes(`\n### ${heading}\n`);
+  };
   deepEqual(
-    links.filter((link) => !existsSync(path.join(ROOT, link))),
+    links.filter((link) => !isThere(link)),
     [],
   );
 });
+
+test('README: the problem that it shows is what `onword check` prints', () =>
+  withTempFolder(async (folder) => {
+    const film = readFileSync(path.join(ROOT, 'examples/message.js'), 'utf8');
+    const late = film.replace(/(\$\{\(\) => wire\.send\(.*?\)\})(asks [^`]*)/, '$2$1');
+    ok(late !== film);
+    const file = path.join(folder, 'late.js');
+    writeFileSync(file, late);
+    const printed = [];
+    const say = (text) => printed.push(text);
+    reportProblems(examine((await load(file)).build()), late, { say });
+    // Without a browser the letters have another width, so the seconds and the px differ a little.
+    const wordsOf = (text) =>
+      text
+        .replace(/\d[\d.,]*/g, 'n')
+        .trim()
+        .split(/\s+/)
+        .join(' ');
+    ok(wordsOf(readme).includes(wordsOf(printed.join(' '))), printed.join('\n'));
+  }));
 
 test('reference: it shows every part with the example of today', () => {
   const sections = new Map(

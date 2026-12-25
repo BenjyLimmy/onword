@@ -1,23 +1,14 @@
 // What is drawn, and at which second of its film. The seconds hold for estimated word times.
 
-/** Stills of the snippets, by their name in examples/snippets/. */
-export const SNIPPETS = {
-  terminal: 5,
-  code: 1.6,
-  list: 5.5,
-  sequence: 10.4,
-  curve: 4.6,
-  formula: 3,
-  tree: 2.6,
-};
-
-/** Moving previews from second `from` to `to`; the frame at `still` is for readers who want no motion. */
+/**
+ * Moving previews from second `from` to `to`; the frame at `still` is for readers who want no motion.
+ * `theme`: a film that names its own theme looks the same on a light page and on a dark one.
+ */
 export const PREVIEWS = {
-  pod: { file: 'examples/pod.js', from: 22.45, to: 34.75, still: 29.25 },
-  message: { file: 'examples/snippets/message.js', from: 0.35, to: 11.45, still: 6.75 },
+  scene: { file: 'examples/patterns/scene.js', theme: 'night', from: 13.85, to: 23.5, still: 23.4 },
+  message: { file: 'examples/message.js', from: 5.45, to: 11.45, still: 6.75 },
+  queue: { file: 'examples/patterns/queue.js', from: 7, to: 18.85, still: 18.5 },
   pythagoras: { file: 'examples/pythagoras.js', from: 23.05, to: 37, still: 36.5 },
-  https: { file: 'examples/https.js', from: 24.6, to: 36.6, still: 31.7 },
-  'binary-search': { file: 'examples/binary-search.js', from: 67.02, to: 72.6, still: 72.17 },
 };
 
 /** Drawings that are a film of one frame. */
