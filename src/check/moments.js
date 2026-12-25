@@ -3,6 +3,7 @@ import { story } from './story.js';
 
 const LONG_CHANGE_S = 1.5; // such a change has a frame of its own
 const LONG_STILL_S = 3; // and so has a stretch without one
+const SOON_S = 0.8; // a change at the last words of a sentence is over by then
 const SAME_S = 0.12; // two things sent so close together are one picture
 
 const cueBefore = (film, t) => film.cues.findLast((cue) => cue.t <= t + 0.01) ?? null;
@@ -88,11 +89,29 @@ function halfWays(film) {
     });
 }
 
-/** The moments that show different pictures: of those that look the same the first, with the note of the others. */
+/** The end of every sentence, and the middle of every long rest, in which no frame lies yet: what goes on by itself has no cue. */
+function betweenCues(film, known) {
+  if (film.broken) return [];
+  const rows = story(film);
+  const isEmpty = (from, to) => !known.some(({ t }) => t >= from && t <= to);
+  return rows.flatMap(({ n, start, end }, i) => {
+    const next = rows[i + 1]?.start ?? film.duration;
+    const list = isEmpty(Math.max(start, end - LONG_STILL_S), end + SOON_S)
+      ? [{ t: end, note: `the end of sentence ${n}` }]
+      : [];
+    if (next - end > LONG_STILL_S && isEmpty(end, next)) {
+      list.push({ t: (end + next) / 2, note: 'nobody speaks' });
+    }
+    return list;
+  });
+}
+
+/** The moments that show different pictures: of those that look the same the first, with the note of the others. Each sentence in which the picture changes has one. */
 export function sheetFrames(film) {
   const list = [];
   let last = '';
-  const all = [...moments(film), ...halfWays(film)].sort((a, b) => a.t - b.t);
+  const known = [...moments(film), ...halfWays(film)];
+  const all = [...known, ...betweenCues(film, known)].sort((a, b) => a.t - b.t);
   for (const moment of all) {
     const now = JSON.stringify(film.frame(moment.t));
     const before = list.at(-1);

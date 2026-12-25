@@ -121,7 +121,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 1. **Write the whole film in one go.** `onword parts <name>` tells the arguments, verbs and an example of a part.
 2. **`onword check film.js`** answers in seconds: what refuses the film, each with its line and a repair, then remarks, then the pace, a row for each step. Mend all of it in one edit and check again, until no problem is left. The voice speaks meanwhile in the background; do not wait for it.
-3. **Look at the story**: the sheet, whose path `check` prints, has a frame for each change. Does each frame show what is said?
+3. **Look at the story**: the sheet, whose path `check` prints, has a frame for each change and each sentence. Does each frame show what is said?
 4. **Look at the movement**: `onword look film.js --from 18 --to 21` puts 12 frames of it in one picture. `check` ends with this command for the longest one. Has each thing a path? Does the effect begin where the cause arrives? `check` reads the words of a drawing and not its shapes, so what crosses what is yours to see.
 5. **Look at the size**: `onword look film.js 12` is one full frame.
 6. **`onword check film.js --story`**, once: what each sentence changes, and what still stands from before and may contradict it.

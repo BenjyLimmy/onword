@@ -1,6 +1,6 @@
 // The storyboard, which tells in words what each sentence changes, and the moments of the contact sheet.
 import { test } from 'node:test';
-import { box, col, custom, link, number, row, say, sequence, show, value } from 'onword';
+import { box, col, custom, link, number, pause, row, say, sequence, show, value } from 'onword';
 import { story } from '../../src/check/index.js';
 import { moments, sheetFrames } from '../../src/check/moments.js';
 import { reportStory } from '../../src/cli/report.js';
@@ -151,6 +151,26 @@ test('sheet: no two frames alike, two messages sent together are one, a long run
   same(during.filter(({ t }) => t < RUN_BEGINS_S).length, 1, 'sent together:');
   same(during.filter(({ t }) => t > RUN_BEGINS_S).length, 3, 'the run:');
   ok(frames.at(-1).end, 'the last frame is not the end of the film');
+});
+
+test('sheet: while something goes on by itself each sentence has a frame, and a long rest has one', () => {
+  const film = build(() => {
+    const gone = value(0);
+    show(number(gone));
+    say`One ${() => gone.flow(1)}two three four five six.`;
+    say`One two three four five six.`;
+    say`One two three four five six.`;
+    pause(5);
+    say`One two ${() => gone.flow(0)}three.`;
+    say`One two three four five six.`;
+  });
+  const notes = sheetFrames(film).map(({ note }) => note);
+
+  same(
+    notes.filter(Boolean),
+    ['the end of sentence 2', 'the end of sentence 3', 'nobody speaks'],
+    'when it stands still again, equal pictures are one:',
+  );
 });
 
 test('sheet: every change of the picture has a frame half way, the first picture none', () => {

@@ -16,12 +16,13 @@ export const canvas = (width, height) =>
 export const png = (from) => from.toDataURL('image/png').split(',')[1];
 
 /** What is written under a frame of the contact sheet. */
-function noteOf({ cue, end, during, turns, still }) {
+function noteOf({ cue, end, during, turns, still, note }) {
   if (still) {
     const speech = still.speech ? `, ${still.speech.toFixed(1)} s of it speech` : '';
     return `still for ${still.length.toFixed(1)} s${speech}`;
   }
   if (end) return 'the end';
+  if (note) return note;
   if (turns) return 'the picture changes, half way';
   if (!cue) return 'the first frame';
   return `line ${cue.source}, at "${cue.word}"${during ? ', on its way' : ''}`;
@@ -46,7 +47,7 @@ function chosen(film) {
   return all;
 }
 
-/** The contact sheet: the first frame, one per cue, in every message, in the long runs and in the long still stretches, no two alike. */
+/** The contact sheet: the first frame, one per cue, in every sentence without one, in every message, in the long runs and in the long still stretches, no two alike. */
 export function sheet(film, { theme } = {}) {
   const frames = chosen(film).map((f) => ({ t: f.t, bad: f.still?.over, note: noteOf(f) }));
   return tiled(film, frames, { theme, columns: 5, width: 384 });
