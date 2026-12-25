@@ -11,8 +11,9 @@ import { rowsOf } from './shape.js';
 
 const CHUNKS = path.join(CACHE, 'chunks');
 const MOST_ENCODERS = 12;
-// slower presets make smaller files, with more wrong pixels at the edges of text
-export const FULL = { fps: 60, preset: 'superfast', crf: 16 };
+// superfast is a little closer to the frames, and its files are about twice as large; the presets after veryfast
+// take longer and save nothing
+export const FULL = { fps: 60, preset: 'veryfast', crf: 16 };
 /** Folders whose files decide what a chunk looks like. */
 const PAINTERS = ['src/draw', 'src/render', 'assets/fonts'];
 const SAMPLES = [0.21, 0.5, 0.83]; // of the film: where the workers are compared
