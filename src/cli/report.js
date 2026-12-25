@@ -143,7 +143,7 @@ export function reportLeft(problems, file, { say = console.log, isEstimated = fa
   const n = problems.length;
   if (!n) {
     const until = isEstimated
-      ? ' with estimated times; make looks again with those of the voice'
+      ? ' with estimated times. Check again when the voice is there; make waits for it and judges again with its times'
       : '';
     say(`no problems left${until}: ${COMMAND} make ${file}`);
     return;

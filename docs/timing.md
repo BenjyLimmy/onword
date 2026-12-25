@@ -113,7 +113,7 @@ These limits are about time. `check` names the line, and a repair, for each.
 
 The seconds that you write as `{ d }` are to be watched: up to 6 s of them in a silence do not count, whether a value, a drawing or the camera moves. `pause()` comes on top of them.
 
-With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So most of what passes without a voice also passes with it. Not all does: words come later or sooner than estimated, and a change can then stand too close to another. `check` says when it judged with estimated times, and `make` looks again with the spoken ones before it draws.
+With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So most of what passes without a voice also passes with it. Not all does: words come later or sooner than estimated, and a change can then stand too close to another. `check` says when it judged with estimated times, and `make` looks again with the spoken ones before it draws. What goes as long as the words about it, and has more than 85 % of the highest speed, is a remark until then: with `{ d }` it no longer depends on the voice.
 
 Everything else that `check` says about the pace is a remark and does not refuse the film.
 

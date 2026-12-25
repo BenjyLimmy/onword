@@ -28,7 +28,9 @@ async function speakBeside(full, folder, speaker, voice) {
   const isLeft = voice.lines.includes(null) && !voice.refused?.length;
   if (!speaker.call || voice.notHere || !isLeft) return;
   await speakLater({ film: full, log: path.join(folder, 'voice.log'), voice: speaker.name });
-  console.log(`the voice is being spoken meanwhile; ${COMMAND} make waits for it`);
+  console.log(
+    'the voice has begun to speak it in the background, and goes on when this command is over (check --voice none begins none)',
+  );
 }
 
 export async function check([file], { all, story, theme, voice: asked }) {
@@ -45,6 +47,8 @@ export async function check([file], { all, story, theme, voice: asked }) {
     }
     const found = await view.call('check');
     found.problems.push(...unsaid(voice, film.lines, film.terms));
+    const isEstimated = !!speaker.call && voice.lines.includes(null);
+    if (!isEstimated) found.findings = found.findings.filter((finding) => !finding.untilSpoken);
     console.log(headline(film, times));
     if (voice.notHere) {
       console.log(`no voice yet: ${COMMAND} setup --voice fetches the built-in one, ${SIZE}`);
@@ -62,9 +66,7 @@ export async function check([file], { all, story, theme, voice: asked }) {
       reportStrip(found, file);
     }
     if (!found.broken) await speakBeside(full, folder, speaker, voice);
-    reportLeft(problems, file, {
-      isEstimated: !!speaker.call && voice.lines.includes(null),
-    });
+    reportLeft(problems, file, { isEstimated });
     return problems.length ? PROBLEMS_LEFT : 0;
   });
 }

@@ -117,7 +117,7 @@ test('report: the last line counts what is left and names the lines, or the comm
   same(
     printed((say) => reportLeft([], 'f.js', { say, isEstimated: true })),
     [
-      'no problems left with estimated times; make looks again with those of the voice: onword make f.js',
+      'no problems left with estimated times. Check again when the voice is there; make waits for it and judges again with its times: onword make f.js',
     ],
   );
 });

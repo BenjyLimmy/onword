@@ -62,6 +62,10 @@ export function slowerRepair({ piece, d, peak, words }, mover, limits) {
   return `${limit}: ${slowerChange(mover, peak / most, d)}${leave}`;
 }
 
+/** How a piece that is nearly too fast keeps its speed when the voice takes less time for the words. */
+export const steadyRepair = (mover) =>
+  `write the seconds that it has now, so that it does not depend on the voice: ${changeWith(mover, 1).call}`;
+
 /** Words of a drawing that are drawn too small: the size that would do. `least`: the px that they have. */
 export function largerRepair(film, node, t, least) {
   const k = film.at(t, () => film.place(node).k);

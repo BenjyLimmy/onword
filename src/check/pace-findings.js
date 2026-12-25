@@ -1,7 +1,7 @@
 // What is wrong with the pace of the whole film, each with its line and a repair.
 import { short } from '../problems.js';
 import { crowdedPictures, MOST_THINGS } from './crowded.js';
-import { fastFindings } from './fast-findings.js';
+import { fastFindings, nearlyFastFindings } from './fast-findings.js';
 import { newNames } from './new-names.js';
 import { oncePerFilm } from './once.js';
 import { returns } from './returns.js';
@@ -21,6 +21,7 @@ const HURTS = {
   steps: 70,
   late: 60,
   crowd: 50,
+  near: 48,
   back: 45,
   pictures: 35,
   end: 32,
@@ -146,6 +147,7 @@ const CHECKS = [
   stepFindings,
   silenceFindings,
   fastFindings,
+  nearlyFastFindings,
   crowdFindings,
   pictureFindings,
   returnFindings,
@@ -157,7 +159,7 @@ const CHECKS = [
 
 /**
  * The worst first, and what has one cause as one.
- * @returns {{ kind, line, t, text, fix, hurts, refuses, split?, at }[]} split: the word at which a second sentence can begin; at: when the steps begin that it is about
+ * @returns {{ kind, line, t, text, fix, hurts, refuses, split?, untilSpoken?, at }[]} untilSpoken: it says nothing about a film that nobody will speak; split: the word at which a second sentence can begin; at: when the steps begin that it is about
  */
 export const findings = oncePerFilm((film) => {
   const all = steps(film);

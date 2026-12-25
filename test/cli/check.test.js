@@ -18,7 +18,7 @@ async function checkAloud(file, cache) {
     cache,
     env: { ONWORD_VOICE: TEST_VOICE, TEST_VOICE_LOG: log },
   });
-  if (/spoken meanwhile/.test(run.out)) await until(() => existsSync(log), 'the voice speaks');
+  if (/the voice has begun/.test(run.out)) await until(() => existsSync(log), 'the voice speaks');
   await until(() => !filesUnder(path.join(cache, 'waiting')).length, 'no film waits');
   return { ...run, spoken: existsSync(log) ? readFileSync(log, 'utf8') : '' };
 }
@@ -26,9 +26,10 @@ async function checkAloud(file, cache) {
 test('check: a film without a problem ends with the command that makes it, and is spoken meanwhile', () =>
   withTempFolder(async (cache) => {
     const { code, lines, out, spoken } = await checkAloud(SMALL_FILM, cache);
-    const judged = 'with estimated times; make looks again with those of the voice';
+    const judged =
+      'with estimated times. Check again when the voice is there; make waits for it and judges again with its times';
     same([code, lines.at(-1)], [0, `no problems left ${judged}: onword make ${SMALL_FILM}`], out);
-    ok(/the voice is being spoken meanwhile/.test(out), out);
+    ok(/the voice has begun to speak it in the background, and goes on/.test(out), out);
     same(spoken, '()');
     const again = await onword(['check', SMALL_FILM, '--voice', TEST_VOICE], { cache });
     ok(/\(real voice\)/.test(again.out), `the times of the voice are not used: ${again.out}`);
@@ -39,7 +40,7 @@ test('check: with --voice none nothing is spoken, whatever ONWORD_VOICE says', (
   withTempFolder(async (cache) => {
     const env = { ONWORD_VOICE: TEST_VOICE };
     const { out } = await onword(['check', SMALL_FILM, '--voice', 'none'], { cache, env });
-    ok(/\(no speech, estimated times\)/.test(out) && !/meanwhile/.test(out), out);
+    ok(/\(no speech, estimated times\)/.test(out) && !/has begun/.test(out), out);
     same(filesUnder(path.join(cache, 'waiting')), []);
   }));
 

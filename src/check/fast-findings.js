@@ -1,7 +1,9 @@
-// What goes faster than an eye follows: which piece, what moves it, and how it is written slowly enough.
+// What goes faster than an eye follows, and what is near to it: which piece, what moves it, and how it is written slowly enough.
 import { lineOf } from '../problems.js';
-import { pieceCalled, slowerRepair } from './drawing-repairs.js';
+import { pieceCalled, slowerRepair, steadyRepair } from './drawing-repairs.js';
+import { isValueOfWords } from './given-seconds.js';
 import { moverOf } from './mover.js';
+import { heard } from './story.js';
 import { FASTEST, isTooFast, rush, singly, travels } from './travels.js';
 import { seatOf } from './where.js';
 import { inPixels, inSeconds, soDo, travellerOf } from './wording.js';
@@ -81,3 +83,29 @@ export const fastFindings = (pace) =>
         at: step ? [step] : [],
       };
     });
+
+const NEARLY = 0.85; // of the highest speed: with the times of the voice it may be over it
+
+/** Whether this change lasts as long as the words about it, which the voice has not said yet. */
+function isEstimated(film, { value, key }) {
+  const line = film.lines.findLast(({ start }) => start <= key.t) ?? film.lines[0];
+  if (!line || heard(film, line)) return false;
+  return value ? isValueOfWords(film, { value, ...key }) : !!key.isAsLongAsWords;
+}
+
+/** What passes with estimated times, and may not with those of the voice. */
+export function nearlyFastFindings(pace) {
+  const { film } = pace;
+  return fastTogether(pace, (way) => !way.flow && !isTooFast(way) && rush(way) > NEARLY)
+    .flatMap((group) => byMover(film, group))
+    .filter(({ mover }) => mover?.key.d && isEstimated(film, mover))
+    .map(({ step, mover, ways: [way] }) => ({
+      kind: 'near',
+      line: step?.line ?? lineOf(way.node.site),
+      t: way.t,
+      text: `${whoGoes(film, way)} goes ${inPixels(way.peak)} px a second with estimated times, and ${inPixels(FASTEST[way.words ? 'words' : 'plain'])} is the most: with those of the voice it may be too fast`,
+      fix: steadyRepair(mover),
+      untilSpoken: true,
+      at: step ? [step] : [],
+    }));
+}

@@ -106,3 +106,27 @@ test('too fast, past the edge: every piece is told at once, each with its own re
   );
   expectAmong(everyProblem(film), /past the edge at 0\.0 s; so does "l\w+" by \d+ px$/);
 });
+
+test('too fast: with estimated times what is near the limit is a remark, unless its seconds are written', () => {
+  const nearIn = (options) => {
+    const film = build(
+      () => {
+        const wall = custom({
+          ...SCREEN,
+          state: { u: 0 },
+          draw: (pen, s) => pen.text('one', 200 + 1000 * s.u, 300),
+        });
+        show(wall);
+        say`Now ${() => wall.to({ u: 1 }, options)}it goes over there. And it stays there for long.`;
+      },
+      { times: null },
+    );
+    same(refusalsOf(film), []);
+    return findings(film).filter(({ kind }) => kind === 'near');
+  };
+  const [found, ...more] = nearIn();
+  same([more, found.refuses, found.untilSpoken], [[], false, true]);
+  expectText(found.text, /^"one" in "the wall" goes 1,\d\d0 px a second with estimated times/);
+  expectText(found.fix, /\.to\(\{ u: 1 \}, \{ d: 1\.\d \}\)/);
+  same(nearIn({ d: 1.4 }), []);
+});
