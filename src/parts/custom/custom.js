@@ -9,7 +9,7 @@ import { namedPlace, tellEmptyPlaces } from './named-places.js';
 import { heardAt, knownSound } from './sounds.js';
 
 /** Names of `s` that get their values from here. */
-const OWN_NAMES =
+export const OWN_NAMES =
   't w h k px as hue tone ink out off state label size called kids enter outline of'.split(' ');
 
 const isFollowed = (v) => v?.isValue || typeof v === 'function';
@@ -51,7 +51,7 @@ function mended({ w, h, draw }) {
   return { w: w > 0 ? w : 300, h: h > 0 ? h : 200, draw() {} };
 }
 
-const TO_TAKES = ['d', 'even', 'sound'];
+export const TO_TAKES = ['d', 'even', 'sound'];
 
 /**
  * The states that .to() was given, and the options behind them. What is called like an option and is
@@ -170,11 +170,11 @@ function knownEnds(ends, states) {
 
 const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
 w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. What is drawn may run off the screen, its words may not.
-state: numbers, or lists of numbers; .to({ angle: 2 }) moves them, softly at both ends, .to({ apart: 1 }, { turn: 1 }) one after the other in the time there is; .to({ angle: 2 }, { d: 3, even: true, sound: 'arrive' }) in 3 s, at one pace, heard when it ends: a drawing is silent by itself. A value() or a function is followed. Not t, w, h, k, label, state and other names that ${NAME} fills in itself.
+state: numbers, or lists of numbers. .to({ angle: 2, high: 1 }) moves them together, softly at both ends; .to({ apart: 1 }, { turn: 1 }) one after the other. They take the time there is; { d: 3 } behind them is the seconds of all of them together. .to(a).to(b) begins both at once, each with its own time. A value() or a function is followed. Names that are taken: see below.
 ends: { on: 0 }: there it is over, as with .out(): what was just sent strikes it, traffic to it stops.
 s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.
 places: { radius: (s) => [x, y, w, h], tip: [x, y], wheel: { x, y, r } }: pic.at('radius') can be marked, braced, linked; the mark of a circle is a ring. pic.at('tip').put(web) stands a real part there; it goes where the place goes, in its usual size, or as small as [x, y, w, h].
-pen.write('pi r^2', x, y, { size, fill }) writes in the face of formula, its middle at x, y. Any style may have alpha: 0..1. ease(x, a, b): 0 before a, 1 after b, softly in between. mix(a, b, u).`;
+ease(x, a, b): 0 before a, 1 after b, softly in between. mix(a, b, u): u = 0 is a, 1 is b. pen: see below.`;
 
 export const custom = ({
   w,

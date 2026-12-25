@@ -6,7 +6,7 @@ import { quote } from '../../problems.js';
 export const SOUNDS = ['arrive', 'leave', 'send', 'ok', 'no', 'write', 'count', 'tick'];
 
 /** What sets out is heard as it does; all else when it is there. */
-const HEARD_FIRST = ['leave', 'send'];
+export const HEARD_FIRST = ['leave', 'send'];
 /** Between two strokes of a pen that writes. */
 const STROKE_EVERY_S = 0.2;
 

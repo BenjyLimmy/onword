@@ -13,7 +13,7 @@ const PAINT = ['fill', 'stroke', 'width', 'dash', 'upTo', 'cap', 'alpha'];
 const LINE = [...PAINT, 'closed', 'smooth', 'radius'];
 const WORDS = ['size', 'fill', 'align', 'halo', 'alpha'];
 /** The place of the style among the arguments, and what it may hold. */
-const STYLES = {
+export const STYLES = {
   rect: { at: 4, may: [...PAINT, 'radius'] },
   circle: { at: 3, may: [...PAINT, 'fade'] },
   line: { at: 4, may: PAINT },

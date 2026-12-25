@@ -6,7 +6,7 @@ import * as onword from 'onword';
 import { exampleFilm } from '../../src/cli/example-film.js';
 import { HELP, MORE } from '../../src/cli/parts-help.js';
 import { ok, same } from '../support/assert.js';
-import { load, problemsOf } from '../support/build.js';
+import { build, load, problemsOf } from '../support/build.js';
 import { expectNothingTooEarly } from '../support/problems.js';
 import { withTempFolder } from '../support/temp-folder.js';
 
@@ -44,3 +44,70 @@ test('parts icon: every name that is drawn stands there, the other words for it 
   ok(/^ {2}server \(.*backend.*\)$/m.test(names), names);
   ok(/\(.*container.*\)/.test(names), 'container');
 });
+
+test('parts custom: a colour, a style or a state that is refused elsewhere is not in it, and nothing is missing', () => {
+  const help = MORE.custom();
+  ok(!help.includes('undefined'), help);
+  const [, listed] = /^colours: (.*?), each/m.exec(help);
+  const [, tones] = /each also as (.*)$/m.exec(help);
+  const forms = [...tones.matchAll(/\.(\w+) /g)].map(([, form]) => form);
+  const names = listed.replace(', and', '').split(' ');
+  const [hue] = names.slice(-1);
+  const fills = [...names, ...forms.map((form) => `${hue}.${form}`)];
+  same(
+    drawingProblems((pen) => {
+      for (const fill of fills) pen.rect(0, 0, 90, 90, { fill });
+    }),
+    [],
+  );
+  const { problems } = build(() => {
+    onword.show(onword.custom({ w: 9, h: 9, state: { out: 1 }, draw() {} }));
+    onword.say`One.`;
+  });
+  const [, taken] = /itself uses (.*)$/.exec(problems[0].fix);
+  ok(help.includes(taken.replaceAll(', ', ' ')), taken);
+  const moved = [...onword.custom.def.doc.matchAll(/\.to\(\{ ([^}]*) \}/g)]
+    .flatMap(([, states]) => states.split(', '))
+    .map((state) => state.split(':')[0]);
+  ok(moved.length > 2, moved);
+  same(
+    moved.filter((name) => taken.split(', ').includes(name)),
+    [],
+  );
+});
+
+/** What is told of a film with this drawing in it. */
+function drawingProblems(draw) {
+  const film = build(() => {
+    onword.show(onword.custom({ w: 900, h: 900, draw }));
+    onword.say`One two three.`;
+  });
+  return problemsOf(film);
+}
+
+/** The options that a call takes, from the message about one that it does not have. */
+function optionsOf(call) {
+  const { problems } = build(() => {
+    const place = onword.box('a');
+    onword.show(place);
+    onword.say`One ${() => call({ nothing: 1 }, place)}two three four five.`;
+  });
+  const told = problems.find(({ what }) => what.includes('"nothing"'));
+  return /it takes (.*)$/.exec(told.fix)[1].split(', ');
+}
+
+const CALLS = {
+  'value .to': (options) => onword.value(1).to(2, options),
+  'value .run': (options) => onword.value(1).run(2, options),
+  'value .flow': (options) => onword.value(1).flow(2, options),
+  'zoom {': (options, place) => onword.zoom(place, options),
+};
+
+for (const [name, call] of Object.entries(CALLS))
+  test(`parts ${name}: every option that it takes is in the help`, () => {
+    const [part, verb] = name.split(' ');
+    const { doc } = HELP.find((help) => help.name === part);
+    const lines = doc.split('\n').filter((line) => line.startsWith(verb));
+    for (const option of optionsOf(call))
+      ok(new RegExp(`\\{ ${option}: `).test(lines.join('\n')), `${option} in\n${lines}`);
+  });

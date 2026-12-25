@@ -1,7 +1,10 @@
 // What `parts <name>` says beyond the documents of the parts themselves.
 import { SMALLEST_PX } from '../check/index.js';
-import { alias, HUES, icons, TEXT, WIDTH } from '../draw/index.js';
-import { SOUNDS } from '../parts/custom/sounds.js';
+import { alias, HUES, icons, RADIUS, STAGE, TEXT, themes, WIDTH } from '../draw/index.js';
+import { STYLES } from '../parts/custom/author-pen.js';
+import { OWN_NAMES, TO_TAKES } from '../parts/custom/custom.js';
+import { HEARD_FIRST, SOUNDS } from '../parts/custom/sounds.js';
+import { NAME } from '../project.js';
 
 const inPx = (sizes) =>
   Object.entries(sizes)
@@ -19,20 +22,55 @@ function iconNames() {
   return rows.join('\n');
 }
 
-const CUSTOM = `pen, in px of the part's own box, colours and widths as theme names:
-  rect(x, y, w, h, style)  circle(cx, cy, r, style)  line(x1, y1, x2, y2, style)  poly([[x, y], ...], { closed, smooth, ...style })
-  path('M0 0 L9 9', style)  arrow([[x, y], ...], style)  icon(name, x, y, size, style)
-  text(s, x, y, { size, weight, font: 'ui'|'mono'|'math', fill, align })  its middle at x, y, as of circle and icon; align: 'left' begins at x, 'right' ends there
-  group({ x, y, scale, rotate, alpha }, fn)  moves, sizes, turns and fades what fn draws; rotate in degrees, clockwise, about 0, 0 of the group or cx, cy
-  clip(x, y, w, h, fn)  measure(s, { size, weight, font }): how wide a text is
-  part(web, x, y, { scale, rotate, alpha, copy })  a real part, its middle at x, y, or without them where it stands; goes, turns and is cut with group and clip.
-    Meanwhile web is not seen in its own place; copy: true leaves it there
-size: ${inPx(TEXT)} px, or a number; words that are read need ${SMALLEST_PX} at least
-style: fill, stroke, width: ${inPx(WIDTH)} px, or a number, 0 for no line, dash, radius, upTo: 0..1 draws the first part of a stroke
-light: circle(cx, cy, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in the middle, nothing at the rim
-colours: ink muted faint line surface sunk ground, and ${HUES.join(' ')}, each also as .soft .edge .ink
-.to(state, { d, even, sound }): put no ease() on a state again, it is soft already; even: true for a fall, a clock, equal steps
-  sound: ${SOUNDS.join(' ')}; leave and send are heard when the movement begins, write all along, the others when it ends
+/** What each form of a colour is for; a test looks that none is missing. */
+const FORMS = {
+  on: 'words on it',
+  edge: 'its darker edge',
+  soft: 'a pale ground',
+  line: 'curves and outlines',
+  ink: 'words in that colour',
+};
+
+const colours = Object.keys(themes.paper.colours);
+const greys = colours.filter((name) => !HUES.includes(name.split('.')[0]));
+const forms = colours
+  .filter((name) => name.startsWith(`${HUES[0]}.`))
+  .map((name) => name.split('.')[1])
+  .map((form) => `.${form} ${FORMS[form]}`);
+
+/** The style that a function of the pen takes; `none` is what it takes and does not draw. */
+const style = (name, none) => {
+  const may = STYLES[name].may.filter((option) => option !== none);
+  return `{ ${may.join(', ')} }`;
+};
+
+const CUSTOM = `pen, in px of the drawing; each takes the style that stands there, all of it may be left out:
+  rect(x, y, w, h, ${style('rect')})
+  circle(x, y, r, ${style('circle')})
+  line(x1, y1, x2, y2, ${style('line', 'fill')})
+  poly([[x, y], ...], ${style('poly')})
+  path('M0 0 L9 9', ${style('path')})
+  arrow([[x, y], ...], ${style('arrow', 'fill')})
+  icon(name, x, y, size, ${style('icon')})  names: ${NAME} parts icon
+  text('words', x, y, ${style('text')})
+  write('pi r^2', x, y, ${style('write')})  in the face of formula
+  part(web, x, y, ${style('part')})  a real part, or without x, y where it stands; it is not seen in its own place meanwhile, unless copy: true
+  group(${style('group')}, fn)  moves, turns, sizes and fades what fn draws, about its 0, 0 or cx, cy
+  clip(x, y, w, h, fn, ${style('clip')})  measure('words', { size, weight, font }): how wide they are
+x, y is the middle of a circle, an icon, a part and words; align: 'left' begins words there, 'right' ends them there.
+colours: ${greys.join(' ')}, and ${HUES.join(' ')}, each also as ${forms.join(', ')}.
+  A mix of two is a colour too: ['red', 'yellow', 0.5] is orange. A name from the colours of the film is none: write the colour it has.
+  Another ground: the first thing drawn is rect(0, 0, ${STAGE.w}, ${STAGE.h}, { fill: ['blue.soft', 'ground', 0.5] }).
+width: ${inPx(WIDTH)} px, or a number, 0 for no line. Near the camera a width with a name stays as thin, a number grows with the drawing: 4 / s.zoom does not.
+size: ${inPx(TEXT)} px, or a number; words that are read need ${SMALLEST_PX} at least. font: 'ui', 'mono', 'math'. weight: 400 to 800, of 'ui'
+upTo: 0..1 draws the first part of a line or of words. cap: 'flat' ends a line where it ends, without a round end. dash: true, or [on, off] in widths of the line. radius: ${inPx(RADIUS)} px, or a number
+halo: 'ground' keeps a line behind words off them. digits: 'even' gives all the same room. base: 'line' puts their foot at y. head: 'both', 'none'. smooth: a curve through all points
+rotate: degrees, clockwise. alpha: 0..1. quiet: 0..1 lets a group sink into the ground, as focus() does. scope: 'terminal' gives it the colours of a terminal
+light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in the middle, nothing at the rim
+state: names that are taken: ${OWN_NAMES.join(' ')}
+.to(state, { ${TO_TAKES.join(', ')} }): d is the time of all that stands in this call, so a word that only appears gets a call of its own.
+  Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
+  sound: ${SOUNDS.join(' ')}; ${HEARD_FIRST.join(' and ')} are heard when the movement begins, write all along, the others when it ends. Without it a drawing is silent
 A drawing that draws nothing keeps a place free: lines go through it.
 add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r`;
 
@@ -50,10 +88,10 @@ export const HELP = [
 Give it for any number, place or fill: number(k), cells(9).fill(k), ax.dot(k), ruler.put(car, k), custom state; or a function of it: number(() => 3 * k.now).
 .to(v)   goes there, starting and ending softly. It lasts as long as the words up to the next change, 0.6 to 2.4 s, and is over in time for that one; .to(v, { d: 4 }) takes 4 s.
 .run(v)  goes there at an even pace and is there when the sentence ends: for time that passes, a dot along a line; .run(v, { d: 6 }) takes 6 s.
-.flow(rate)  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. .flow(rate / 2) makes it slower from that word on, softly; .flow(0) holds it, and .to() or .run() ends it; .set(0) before it, in one function, lets it go on from 0. No word waits for it.
+.flow(rate)  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. .flow(rate / 2) makes it slower from that word on, softly, in 0.8 s or { d: 2 }; .flow(0) holds it, .to() and .run() end it; .set(0) before it, in one function, lets it go on from 0. No word waits for it.
 .run(10, { lands: true })  what goes on by itself is at 10 at this word: until there it goes at the one pace that fits, whatever rate it was given. There it ends; .flow(2) after it, in the same function, goes on.
 .now     what it is at this moment: only inside a function that is given to a part. Outside one it is the value that was written last.
-Nothing waits for it: two changes in one function begin together, the second .to of one value needs its own word. Before the first line it is simply set.
+Two changes in one function begin together, the second .to of one value needs its own word. Before the first line it is simply set.
 Rounded for the viewer by the part that shows it: number(k, { digits: 0 }).`,
     colours: { load: 'blue' },
     example: `const k = value(2), n = number(() => 3 * k.now, { unit: 'request|requests', digits: 0 }), some = cells(30, { columns: 10, label: 'sent' });
@@ -64,11 +102,12 @@ say\`Two phones send six requests. \${() => k.to(5)}Five phones send fifteen, \$
   {
     name: 'zoom',
     doc: `zoom(x): the camera goes straight to x and follows it when it moves; zoom() goes straight back, and so does show() of a new picture
+zoom(land.at('town')) right after show(land), before the first line, opens the film near.
 x         a part, a piece of one, or a place that a drawing names: pic.at('town'). A part comes at most 2.2 times nearer. A place [x, y, w, h] is shown whole, with air round it, however small it is; one in the shape of the screen (16:9), in a drawing of the whole picture, is shown exactly, edge to edge.
 zoom(x, 8)  so many times nearer.
-{ d: 3 }  the seconds of the flight. Without it 1.2 s, and a hundredfold 2.4 s: everything grows by equal ratios in equal times.
-{ keep: [map, title] }  these stay where they are on the screen, as large as they are, until the camera is back.
-In a drawing lines stay thin, words and shapes grow. s.zoom is how many times nearer the camera is: size: 40 / s.zoom keeps a word as large as it was, alpha: ease(s.zoom, 20, 60) shows it only close by.
+{ d: 3 }  the seconds of the flight, zoom({ d: 3 }) those of the way back. Without it 1.2 s, and a hundredfold 2.4 s: everything grows by equal ratios in equal times.
+{ keep: [map, title] }  on the way in: these stay where they are on the screen, as large as they are, until the camera is back.
+In a drawing words and shapes grow, and lines whose width is a number; a line whose width has a name, or none, stays as thin. s.zoom is how many times nearer the camera is: { size: 40 / s.zoom } keeps a word as large as it was, { alpha: ease(s.zoom, 20, 60) } shows it only close by.
 Inside axes it narrows the window and moves no camera.`,
     colours: {},
     example: `const land = custom({ w: 1920, h: 1080, name: 'the island', places: { town: [1200, 600, 17, 9] }, draw(pen, s) {
