@@ -1,6 +1,20 @@
 // What check remarks on the pace of a film: silences, results without time, what is too fast, what goes and comes back.
 import { test } from 'node:test';
-import { add, box, col, custom, grid, link, list, pause, row, say, show, value } from 'onword';
+import {
+  add,
+  box,
+  col,
+  custom,
+  grid,
+  link,
+  list,
+  pause,
+  row,
+  say,
+  show,
+  value,
+  zoom,
+} from 'onword';
 import { findings } from '../../src/check/pace-findings.js';
 import { travels } from '../../src/check/travels.js';
 import { ok, same } from '../support/assert.js';
@@ -55,6 +69,38 @@ test('pace: a long silence between two lines is named, but not one with a pause(
 
   ok(kindsIn(silent).includes('silence'), 'the silence is not named');
   ok(!kindsIn(paused).includes('silence'), 'a pause is on purpose');
+});
+
+test('pace: a silence is on purpose while something goes on for the seconds that the author gave, up to 6 s', () => {
+  const silenceWith = (move) =>
+    findingIn(
+      build(() => {
+        const at = value(0);
+        const corner = [300, 100, 200, 100];
+        const dot = custom({
+          w: 1920,
+          h: 1080,
+          state: { u: 0, at },
+          places: { corner },
+          draw: (pen, s) => pen.circle(200 + 1000 * (s.u + s.at), 100, 20, { fill: 'ink' }),
+        });
+        show(dot);
+        say`Now it goes all the ${() => move(dot, at)}way.`;
+        say`There it is.`;
+      }),
+      'silence',
+    )?.text;
+
+  const wanted = {
+    'a state': (dot) => dot.to({ u: 1 }, { d: 5 }),
+    'a value': (_, at) => at.to(1, { d: 5 }),
+    'the camera': (dot) => zoom(dot.at('corner'), { d: 5 }),
+  };
+  for (const [name, move] of Object.entries(wanted)) same(silenceWith(move), undefined, name);
+  expectText(
+    silenceWith((dot) => dot.to({ u: 1 }, { d: 9 })),
+    /^nobody speaks for \d\.\d s before "There it is\."/,
+  );
 });
 
 test('pace: a long silence after the last sentence is named, but not the rest at the end or a pause()', () => {

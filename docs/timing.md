@@ -104,12 +104,14 @@ These limits are about time. `check` names the line, and a repair, for each.
 
 | Refused | Limit |
 |---|---|
-| nobody speaks, and `pause()` did not ask for it | more than 2 s, or 2.6 s when a new picture comes in that silence, when the picture makes room in it, or after the last sentence, where the 2 s for which the last picture stands are not counted |
+| nobody speaks, and neither `pause()` nor `{ d }` asked for it | more than 2 s, or 2.6 s when a new picture comes in that silence, when the picture makes room in it, or after the last sentence, where the 2 s for which the last picture stands are not counted |
 | the picture stands still while the narrator speaks | more than 8 s of speech |
 | something with words on it goes too fast | more than 1,500 px a second |
 | something without words goes too fast | more than 4,000 px a second |
 | a change comes after its word, because something else is still on its way | more than 1 s |
 | a long sentence | more than 22 words |
+
+The seconds that you write as `{ d }` are to be watched: up to 6 s of them in a silence do not count, whether a value, a drawing or the camera moves. `pause()` comes on top of them.
 
 With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So most of what passes without a voice also passes with it. Not all does: words come later or sooner than estimated, and a change can then stand too close to another. `check` says when it judged with estimated times, and `make` looks again with the spoken ones before it draws.
 

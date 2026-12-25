@@ -1,5 +1,6 @@
 // Stretches in which nobody speaks: which step takes so long, why, and what makes it shorter.
 import { SILENT } from '../time/index.js';
+import { isTimed } from './given-seconds.js';
 import { countSenders, sendingTimes } from './steps.js';
 import { heard, story } from './story.js';
 import { singly } from './travels.js';
@@ -29,6 +30,30 @@ function mostSilent(film, { t, d, before, after }, all) {
   );
 }
 
+/** So long a movement may go on without the voice when the author wrote its seconds. */
+const MOST_WATCHED_S = 6;
+
+/** How much of a silence is filled by movements whose seconds the author wrote. */
+function watchedIn(film, gap) {
+  const end = gap.t + gap.d;
+  let watched = 0;
+  let at = gap.t;
+  for (const e of film.events.filter((x) => isTimed(film, x)).sort((a, b) => a.t - b.t)) {
+    const until = Math.min(e.t + e.d, end);
+    watched += Math.max(0, until - Math.max(e.t, at));
+    at = Math.max(at, until);
+  }
+  return watched;
+}
+
+/** Whether a silence is on purpose: by pause(), or by the seconds of what is to be watched in it. */
+function isWanted(film, gap, all) {
+  const { before, after, d } = gap;
+  if (before.line !== after?.line && before.line.pause > 0) return true;
+  const watched = watchedIn(film, gap);
+  return watched <= MOST_WATCHED_S && d - watched <= mostSilent(film, gap, all);
+}
+
 /** The step that takes most of the time in a silence. */
 function mainStep(steps, from, to) {
   const share = (step) => Math.min(step.end, to) - Math.max(step.t, from);
@@ -46,10 +71,7 @@ export function longSilences(film, all) {
       const after = rows[i + 1];
       return { before, after, t: before.end, d: (after?.start ?? film.duration) - before.end };
     })
-    .filter((gap) => {
-      const isWanted = gap.before.line !== gap.after?.line && gap.before.line.pause > 0;
-      return !isWanted && gap.d > mostSilent(film, gap, all);
-    })
+    .filter((gap) => gap.d > mostSilent(film, gap, all) && !isWanted(film, gap, all))
     .map((gap) => {
       const end = gap.t + gap.d;
       const during = all.filter((step) => step.t < end - 0.05 && step.end > gap.t + 0.05);
@@ -63,6 +85,11 @@ function earlierWord(row, { d }, main, all) {
   const word = row?.words.findLast((w) => w.start <= main.t - d + 1.2 && w.start >= isOver + 1);
   return word?.text;
 }
+
+const shorterWay = (way, earlier) =>
+  way.piece
+    ? `with { d } it may go on for up to ${MOST_WATCHED_S} s without the voice: make it shorter, or say something while it goes`
+    : `put the two it goes between beside each other, or ${earlier}`;
 
 /** Why it is silent, and the repair. */
 function causeOf(film, gap, all) {
@@ -98,10 +125,8 @@ function causeOf(film, gap, all) {
     : 'no word is left for it';
   const [way] = main.ways.flatMap(singly).sort((a, b) => b.far - a.far);
   if (way && way.far > Math.max(300, left * 170)) {
-    return [
-      `${travellerOf(film, way)} goes ${inPixels(way.far)} px in ${inSeconds(way.d)}${cue ? ` at ${start}` : ''}, and ${rest}`,
-      `put the two it goes between beside each other, or ${earlier}`,
-    ];
+    const goes = `${travellerOf(film, way)} goes ${inPixels(way.far)} px in ${inSeconds(way.d)}`;
+    return [`${goes}${cue ? ` at ${start}` : ''}, and ${rest}`, shorterWay(way, earlier)];
   }
   const step = `the step at ${start} (line ${line}) lasts ${lasts}`;
   if (!left) return [`${step}, and ${rest}`, earlier];

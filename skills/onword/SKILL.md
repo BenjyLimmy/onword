@@ -113,7 +113,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **An answer with parts is named before it plays.** Write its parts on the stage, a few words each, keep them there, and colour each at the word where it happens. When each part stops another failure, name one, run the scene, show what still fails, then name the next: `again`.
 - **One new name a sentence**, in the voice's words, on the thing it belongs to. Eight named things in a picture are plenty; equal things without names (requests, cars) count as one.
 - **`ask` is the question that the viewer has now**, one to three in a film. The thing it is about changes or is ringed at its word.
-- **Let the movement run without the voice once**, for 3 to 5 s: `pause(3)`. The word for what was seen comes after it.
+- **Let the movement run without the voice once**, for 3 to 5 s: `{ d: 4 }` at the last word before it, or `pause(3)` where something flows. The word for what was seen comes after it.
 - **End in the picture of the question**, changed to the answer. Give the sentence that matters most a `pause(1)`.
 - Spoken language, 20 words a sentence at most. Every fact is checked.
 
@@ -136,7 +136,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **`.flow(rate)` goes on by itself**, so much a second, through every rest, and nothing waits for it; `.flow(0)` holds it. Use it when the running is the point: traffic, a wave, a wheel, time. Begin it before it matters and end it when the passage is over. Where it has to be somewhere at a word, write there `k.run(10, { lands: true }); k.flow(2);`: it goes evenly, is at 10 at this word, and goes on.
 - Changes in one function begin together. After something that travels (`send`, `reply`, `show`, `type`, `walk`) the next one waits until it has arrived. `{ lands: true }` lets it set out earlier and arrive on its word.
 - The rests come by themselves. `pause()` adds 1 s. `` say.quick`...` `` leaves out the second after a step, for a quick series.
-- `check` refuses more than 2 s in which nobody speaks and no `pause()` asked for it, a picture that stands still, or only flows, for more than 8 s of speech, and words that go faster than 1,500 px a second. Why, and all other times: `docs/timing.md`.
+- `check` refuses more than 2 s in which nobody speaks, unless `pause()` or a movement with `{ d }` of up to 6 s fills them, a picture that stands still, or only flows, for more than 8 s of speech, and words that go faster than 1,500 px a second. Why, and all other times: `docs/timing.md`.
 
 ## A drawing of your own
 
