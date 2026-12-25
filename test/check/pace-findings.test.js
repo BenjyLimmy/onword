@@ -94,6 +94,7 @@ test('pace: a silence is on purpose while something goes on for the seconds that
   const wanted = {
     'a state': (dot) => dot.to({ u: 1 }, { d: 5 }),
     'a value': (_, at) => at.to(1, { d: 5 }),
+    'a value at one pace': (_, at) => at.run(1, { d: 5 }),
     'the camera': (dot) => zoom(dot.at('corner'), { d: 5 }),
   };
   for (const [name, move] of Object.entries(wanted)) same(silenceWith(move), undefined, name);

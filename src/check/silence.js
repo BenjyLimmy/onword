@@ -144,6 +144,6 @@ export function silenceText(film, gap, all) {
   const where = next ? `before "${next.join(' ')}"` : 'after the last sentence';
   return {
     text: `nobody speaks for ${inSeconds(gap.d)} ${where}${why ? `: ${why}` : ''}`,
-    fix: `${fix}. A silence on purpose is pause()`,
+    fix: `${fix}. A silence on purpose is pause(), or { d: 4 } for what is to be watched in it`,
   };
 }

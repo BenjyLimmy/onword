@@ -118,7 +118,7 @@ A problem comes with its line and a repair:
 line 13, 1.4 s: nobody speaks for 3.1 s before "It has the": 2 messages one after
 the other at "asks." take 3.4 s, with 2 words left to say
   mend: give each message its own sentence, or send them together over different
-  links. A silence on purpose is pause()
+  links. A silence on purpose is pause(), or { d: 4 } for what is to be watched in it
 ```
 
 [Architecture](docs/architecture.md) follows a film through the code. [Timing](docs/timing.md) explains how words become seconds.
