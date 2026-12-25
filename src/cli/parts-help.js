@@ -71,6 +71,7 @@ state: names that are taken: ${OWN_NAMES.join(' ')}
 .to(state, { ${TO_TAKES.join(', ')} }): d is the time of all that stands in this call, so a word that only appears gets a call of its own.
   Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
   sound: ${SOUNDS.join(' ')}; ${HEARD_FIRST.join(' and ')} are heard when the movement begins, write all along, the others when it ends. Without it a drawing is silent
+  .to(a, b, { d: 4, sound: 'arrive' }) is heard at each step, a and b. Once, when all is over: .to(a, b, { d: 4 }).to({}, { d: 4, sound: 'arrive' })
 A drawing that draws nothing keeps a place free: lines go through it.
 add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r`;
 

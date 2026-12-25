@@ -281,12 +281,13 @@ test('custom: several states come one after the other, and share the time there 
   same(propAt(film, drawing, 'turn', turn.t), 0);
 });
 
-/** What is heard of a drawing that moves for a second with these options: [the sound, seconds after it began][]. */
+/** What is heard of a drawing that gets this .to(), or what a function does with it: [the sound, seconds after it began][]. */
 function heardOf(...given) {
   const film = build(() => {
     const drawing = wheel();
     show(drawing);
-    say`One two. ${() => drawing.to(...given)}Three four five six seven eight nine ten.`;
+    const move = typeof given[0] === 'function' ? given[0] : () => drawing.to(...given);
+    say`One two. ${() => move(drawing)}Three four five six seven eight nine ten.`;
   });
   same(film.problems, []);
   const [begin] = film.cues.map((cue) => cue.t);
@@ -307,6 +308,17 @@ test('custom: a movement is heard with the sound that it is given: at its end, a
     ['write', 0.2],
     ['write', 0.4],
   ]);
+});
+
+test('custom: each of several steps is heard, and one sound for all of them stands in a call of its own', () => {
+  const steps = [{ spoke: 1 }, { turn: 1 }];
+  same(heardOf(...steps, { d: 2, sound: 'arrive' }), [
+    ['arrive', 1],
+    ['arrive', 2],
+  ]);
+  const once = (sound) => (drawing) => drawing.to(...steps, { d: 2 }).to({}, { d: 2, sound });
+  same(heardOf(once('arrive')), [['arrive', 2]]);
+  same(heardOf(once('leave')), [['leave', 0]]);
 });
 
 test('custom: the sounds that a movement may have are those that there are, and another one is told with the list', () => {
