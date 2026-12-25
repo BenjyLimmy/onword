@@ -1,4 +1,4 @@
-// README.md and docs/reference.md: each code block is its file, and each picture is newer than its film.
+// README.md, docs/reference.md and the guide: each code block is its file, and each picture is newer than its film.
 import { deepEqual, ok } from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -12,6 +12,7 @@ const MOST_BYTES = 6_000_000;
 
 const readme = readFileSync(README, 'utf8');
 const reference = readFileSync(REFERENCE, 'utf8');
+const guide = readFileSync(path.join(ROOT, 'skills/onword/SKILL.md'), 'utf8');
 const stamps = JSON.parse(readFileSync(path.join(MEDIA, 'sources.json'), 'utf8'));
 const pictures = readdirSync(MEDIA, { recursive: true })
   .filter((file) => file.endsWith('.webp'))
@@ -92,7 +93,11 @@ test('pictures: none is older than its source, missing or left over', () => {
 });
 
 test('pictures: every one is shown', () => {
-  const shown = new Set([...picturesIn(readme, '.'), ...picturesIn(reference, 'docs')]);
+  const shown = new Set([
+    ...picturesIn(readme, '.'),
+    ...picturesIn(reference, 'docs'),
+    ...picturesIn(guide, 'skills/onword'),
+  ]);
   deepEqual([...shown].sort(), pictures);
 });
 

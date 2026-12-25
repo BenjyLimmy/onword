@@ -1,4 +1,4 @@
-// skills/onword/SKILL.md is what an author starts from: its films pass what it teaches, and what it names exists.
+// skills/onword/ is what an author starts from: its films pass what it teaches, and what it names exists.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -12,12 +12,20 @@ import { command } from '../support/in-process.js';
 import { expectNothingTooEarly } from '../support/problems.js';
 import { withTempFolder } from '../support/temp-folder.js';
 
-const text = readFileSync(new URL('../../skills/onword/SKILL.md', import.meta.url), 'utf8');
+const read = (name) =>
+  readFileSync(new URL(`../../skills/onword/${name}`, import.meta.url), 'utf8');
+const guide = read('SKILL.md');
+/** What only a film with parts needs. */
+const ofParts = read('parts.md');
+const text = `${guide}\n${ofParts}`;
 const films = [...text.matchAll(/```js\n([\s\S]*?)```/g)].map(([, code]) => code);
 
+/** So long is what is read before the first film is written. */
+const MOST_WORDS = 3000;
+
 /** The names in the first column of the table under a heading, or in its last. */
-function namesInTable(heading, column) {
-  const [, section] = text.split(`${heading}\n`);
+function namesInTable(page, heading, column) {
+  const [, section] = page.split(`${heading}\n`);
   const rows = section.split('\n## ')[0].match(/^\| .*\|$/gm);
   const cells = rows.map((row) =>
     row
@@ -30,7 +38,7 @@ function namesInTable(heading, column) {
 
 test('skill: its films have no problem and no remark, and nothing in them comes too early', () =>
   withTempFolder(async (folder) => {
-    ok(films.length >= 2, `there are ${films.length}`);
+    same(films.length, 2);
     for (const [i, code] of films.entries()) {
       const file = path.join(folder, `film-${i}.js`);
       writeFileSync(file, code);
@@ -48,13 +56,19 @@ test('skill: its films have no problem and no remark, and nothing in them comes 
     }
   }));
 
+test('skill: whoever draws the whole film needs one page, and it does not grow', () => {
+  const words = guide.split(/\s+/).filter(Boolean).length;
+  ok(words <= MOST_WORDS, `${words} words`);
+  ok(guide.includes('[parts.md](parts.md)'));
+});
+
 test('skill: it leads to every pattern, and to no other', () => {
-  same(namesInTable('## First the movement', -1).sort(), exampleNames('patterns').sort());
+  same(namesInTable(guide, '## First the movement', -1).sort(), exampleNames('patterns').sort());
 });
 
 test('skill: it names every part that onword has, and no other', () => {
   const layouts = ['row', 'col', 'grid', 'over'];
-  const named = namesInTable('## What there is', 0);
+  const named = namesInTable(ofParts, '## What there is', 0);
   same([...named, ...layouts].sort(), [...parts.keys()].sort());
   same(
     layouts.filter((name) => !text.includes(`\`${name}`)),

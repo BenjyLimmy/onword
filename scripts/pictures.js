@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Draws the pictures of README.md and docs/reference.md from the films they show, and writes the code beside them.
+// Draws the pictures of README.md, docs/reference.md and skills/onword/SKILL.md from the films they show, and writes the code beside them.
 //   node scripts/pictures.js         what is new or has changed
 //   node scripts/pictures.js --all   everything: after a change of how something looks
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

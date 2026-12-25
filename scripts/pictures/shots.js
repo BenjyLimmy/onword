@@ -21,7 +21,10 @@ export const PREVIEWS = {
 };
 
 /** Drawings that are a film of one frame. */
-export const DRAWINGS = { 'how-it-works': 'docs/how-it-works.js' };
+export const DRAWINGS = {
+  'how-it-works': 'docs/how-it-works.js',
+  'busy-and-simple': 'docs/busy-and-simple.js',
+};
 
 /** The parts in the order of docs/reference.md, each with the second of its example that is drawn. */
 export const PARTS = {

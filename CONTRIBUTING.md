@@ -46,7 +46,7 @@ node bin/onword.js setup
 
 Run those that your change touches: `test:make` when you changed drawing, sound, voices or the command itself. A change of behaviour comes with a test that fails without it.
 
-The pictures in the README and in `docs/reference.md` are drawn from the examples: run `node scripts/pictures.js` after you changed an example or a part, and with `--all` after a change of how everything looks. It needs `cwebp` and `img2webp`, which Homebrew and apt have in the package `webp`.
+The pictures in the README, in `docs/reference.md` and in the guide in `skills/onword/` are drawn from the examples: run `node scripts/pictures.js` after you changed an example or a part, and with `--all` after a change of how everything looks. It needs `cwebp` and `img2webp`, which Homebrew and apt have in the package `webp`.
 
 Keep one subject to a pull request. Commit titles look like `fix(layout): keep a list in its frame`.
 
