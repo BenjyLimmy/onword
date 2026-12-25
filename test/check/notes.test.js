@@ -1,6 +1,7 @@
 // What check notes for the author to judge: none of it refuses a film.
 import { test } from 'node:test';
 import { ask, box, col, custom, link, number, row, ruler, say, show, value } from 'onword';
+import { smallDrawings } from '../../src/check/filled.js';
 import {
   changesForNothing,
   lateNumbers,
@@ -214,4 +215,38 @@ test('check: a line through the words of a full-screen drawing gets a note, and 
       }),
   };
   for (const [name, draw] of Object.entries(allowed)) same(notesOn(draw), [], name);
+});
+
+test('check: a full-screen drawing that uses little of the screen for long gets a note, or in which nothing is to be seen', () => {
+  const notesOn = (draw) => smallDrawings(drawn(draw)).map((note) => note.text);
+  const large = (pen, s) => pen.rect(300, 300, 900, 600, { fill: 'red', alpha: s.on });
+
+  const [small, ...more] = notesOn((pen, s) => {
+    pen.rect(120, 800, 160, 160, { fill: 'blue' });
+    large(pen, s);
+  });
+  expectText(
+    small,
+    /^for \d s "the plan" uses \d % of the screen, at the lower left: draw it larger/,
+  );
+  same(more, []);
+  expectText(notesOn(large)[0], /^for \d s nothing is to be seen in "the plan"/);
+  same(
+    notesOn((pen) => pen.rect(300, 300, 900, 600, { fill: 'red' })),
+    [],
+  );
+});
+
+test('check: one small thing that goes a long way uses the screen on which it goes', () => {
+  const film = build(() => {
+    const plan = custom({
+      w: 1920,
+      h: 1080,
+      state: { u: 0 },
+      draw: (pen, s) => pen.circle(150 + 1600 * s.u, 200 + 600 * s.u, 60, { fill: 'red' }),
+    });
+    show(plan);
+    say`One ${() => plan.to({ u: 1 }, { d: 7 })}two three four five six seven eight nine ten eleven twelve thirteen.`;
+  });
+  same(smallDrawings(film), []);
 });
