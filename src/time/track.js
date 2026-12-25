@@ -9,6 +9,10 @@ const current = (v) => (isLive(v) ? v() : v);
 
 /** So short a time that a speed is even in it. */
 const INSTANT_S = 1e-3;
+/** So often a stretch is halved to find a second in it. */
+const HALVINGS = 30;
+/** So much of a way may be missing at its end by the rounding of numbers. */
+const ROUNDING = 1e-9;
 /** Whether a key sets a rate and has no end: the value goes on. */
 const flows = (key) => key.rate !== undefined;
 
@@ -43,6 +47,21 @@ export class Track {
     const begins = this.at(key.t, this.blend, i - 1);
     key.rate = (v - begins - (this.speedBefore(i) * key.d) / 2) / (lasts - key.d / 2);
     return key.rate;
+  }
+
+  /** The second at which it is at `v`, on a way from one second to another that does not turn back; undefined when it never is. */
+  when(v, from, until) {
+    const begins = this.at(from);
+    const way = this.at(until) - begins;
+    const share = (v - begins) / way;
+    if (!(share > -ROUNDING && share < 1 + ROUNDING)) return undefined;
+    let [before, after] = [from, until];
+    for (let i = 0; i < HALVINGS; i++) {
+      const middle = (before + after) / 2;
+      if ((this.at(middle) - begins) / way < share) before = middle;
+      else after = middle;
+    }
+    return after;
   }
 
   insert(key) {

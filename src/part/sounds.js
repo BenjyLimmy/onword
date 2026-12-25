@@ -1,6 +1,6 @@
-// The sounds that an author may give to a movement of a drawing.
-import { problem } from '../../part/index.js';
-import { quote } from '../../problems.js';
+// The sounds that an author may give to a movement of a drawing or of a value.
+import { quote } from '../problems.js';
+import { problem } from './rig.js';
 
 /** The effects that src/sound/ makes; it stands apart from the parts, and a test keeps the two lists the same. */
 export const SOUNDS = ['arrive', 'leave', 'send', 'ok', 'no', 'write', 'count', 'tick'];

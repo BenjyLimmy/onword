@@ -224,10 +224,13 @@ export class Film extends Stage {
 
   /**
    * The kinds are in src/sound/effects.js. src/sound/schedule.js thins them out, so a part asks for
-   * every sound it may have.
+   * every sound it may have. Gives the sound, if there is one at this moment.
    */
   sound(kind, t, gain = 1) {
-    if (!this.still && !this.mute) this.sounds.push({ kind, t, gain });
+    if (this.still || this.mute) return undefined;
+    const sound = { kind, t, gain };
+    this.sounds.push(sound);
+    return sound;
   }
 
   finish() {
@@ -235,6 +238,7 @@ export class Film extends Stage {
     this.events = this.events.filter(({ node }) => !node?.isOnlyPlace);
     const readBy = Math.min(this.readableAt, this.lineFrom + MOST_READING_S);
     this.duration = Math.max(this.lineFrom, this.settled, readBy) + LAST.hold;
+    for (const value of new Set(this.flows.map((flow) => flow.value))) value?.finish(this.duration);
     joinSuccessive(this.marks, this.lines.at(-1)?.end, (a, b) => a.owner === b.owner);
     joinSuccessive(this.focuses, this.lines.at(-1)?.end, () => true);
     for (const focus of this.focuses) focus.about = aboutDuring(this, focus);

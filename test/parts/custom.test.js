@@ -4,7 +4,7 @@ import { add, box, brace, custom, formula, icon, link, row, say, show, value } f
 import { isSolid } from '../../src/check/drawn-items.js';
 import { examine } from '../../src/check/index.js';
 import { inspect } from '../../src/draw/index.js';
-import { SOUNDS } from '../../src/parts/custom/sounds.js';
+import { SOUNDS } from '../../src/part/index.js';
 import { KINDS } from '../../src/sound/effects.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem, problemsOf } from '../support/build.js';

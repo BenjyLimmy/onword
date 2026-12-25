@@ -1,9 +1,9 @@
 // What `parts <name>` says beyond the documents of the parts themselves.
 import { SMALLEST_PX } from '../check/index.js';
 import { alias, HUES, icons, RADIUS, STAGE, TEXT, themes, WIDTH } from '../draw/index.js';
+import { HEARD_FIRST, SOUNDS } from '../part/index.js';
 import { STYLES } from '../parts/custom/author-pen.js';
 import { OWN_NAMES, TO_TAKES } from '../parts/custom/custom.js';
-import { HEARD_FIRST, SOUNDS } from '../parts/custom/sounds.js';
 import { NAME } from '../project.js';
 
 const inPx = (sizes) =>
@@ -84,15 +84,18 @@ export const MORE = {
 export const HELP = [
   {
     name: 'value',
-    doc: `value(first): one quantity that several things show, so that they can never be out of step
+    doc: `value(first): one quantity that several things show, so that they are never out of step
 Give it for any number, place or fill: number(k), cells(9).fill(k), ax.dot(k), ruler.put(car, k), custom state; or a function of it: number(() => 3 * k.now).
-.to(v)   goes there, starting and ending softly. It lasts as long as the words up to the next change, 0.6 to 2.4 s, and is over in time for that one; .to(v, { d: 4 }) takes 4 s.
+.to(v)   goes there softly, as long as the words up to the next change last, 0.6 to 2.4 s; .to(v, { d: 4 }) takes 4 s.
 .run(v)  goes there at an even pace and is there when the sentence ends: for time that passes, a dot along a line; .run(v, { d: 6 }) takes 6 s.
-.flow(rate)  goes on by itself, so much a second, through all rests: cars on a road, a wave, a wheel. .flow(rate / 2) makes it slower from that word on, softly, in 0.8 s or { d: 2 }; .flow(0) holds it, .to() and .run() end it; .set(0) before it, in one function, lets it go on from 0. No word waits for it.
-.run(10, { lands: true })  what goes on by itself is at 10 at this word: until there it goes at the one pace that fits, whatever rate it was given. There it ends; .flow(2) after it, in the same function, goes on.
-.now     what it is at this moment: only inside a function that is given to a part. Outside one it is the value that was written last.
-Two changes in one function begin together, the second .to of one value needs its own word. Before the first line it is simply set.
-Rounded for the viewer by the part that shows it: number(k, { digits: 0 }).`,
+.flow(rate)  goes on by itself, so much a second, through all rests: cars, a wave, a wheel. .flow(rate / 2) makes it slower from there on, in 0.8 s or { d: 2 }; .flow(0) holds it, .to() and .run() end it; .set(0) before it, in one function, begins at 0. No word waits for it.
+.run(10, { lands: true })  what flows is at 10 at this word: it gets the rate that fits. There it ends; .flow(2) in the same function goes on.
+.to(v, { sound: 'arrive' })  is heard; .run() too. The names: ${NAME} parts custom.
+.run(60, { sound: { no: [10, 30], ok: 60 } })  is heard at 10, 30 and 60; .to() too.
+.flow(5, { sound: { no: [10, 30] } })  is heard at 10 and 30, also at a new rate.
+.now     what it is at this moment: inside a function that is given to a part; outside one the value that was written last.
+Two changes in one function begin together, the second .to of one value needs its own word. Before the first line it is simply set, silently.
+number(k, { digits: 0 }) rounds it for the viewer.`,
     colours: { load: 'blue' },
     example: `const k = value(2), n = number(() => 3 * k.now, { unit: 'request|requests', digits: 0 }), some = cells(30, { columns: 10, label: 'sent' });
 show(row(some, n));

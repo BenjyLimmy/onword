@@ -1,12 +1,21 @@
 // The part `custom`: a drawing of the film's own, for the one picture no part can show.
 import { oneAfterTheOther, STAGE } from '../../draw/index.js';
 import { FRAME as FITS } from '../../layout/index.js';
-import { clamp, known, LAST, linear, part, problem, rig } from '../../part/index.js';
+import {
+  clamp,
+  heardAt,
+  known,
+  knownSound,
+  LAST,
+  linear,
+  part,
+  problem,
+  rig,
+} from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { NAME } from '../../project.js';
 import { drawPicture, givesWidth, INNER, TOOLS } from './author-pen.js';
 import { namedPlace, tellEmptyPlaces } from './named-places.js';
-import { heardAt, knownSound } from './sounds.js';
 
 /** Names of `s` that get their values from here. */
 export const OWN_NAMES =

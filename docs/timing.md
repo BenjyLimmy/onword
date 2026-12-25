@@ -68,7 +68,7 @@ One box with an icon is then a third of the frame wide and half of it high. Larg
 
 A `.to()` is over 1 s before the next cue when something travels in one of the two, so that no word waits for it. Near the end of a sentence it goes on into the silence, up to 1.4 s in all, when the next cue leaves the time. `{ d: 4 }` sets the seconds, also when the next cue comes sooner; the next line waits for its end. `.to()` starts and ends softly; a state in a drawing goes at one pace all the way with `{ even: true }`. A `.to()` that is too fast to follow is not made longer: `onword check` names the seconds that it needs.
 
-What `.flow()` moves is no step: nothing waits for it, and it makes no sound. `onword check` measures how fast it goes, and takes it as something to look at for 8 s after each word that starts or changes it; after that only a picture that becomes another one by it, such as a line that grows, still counts as change.
+What `.flow()` moves is no step: nothing waits for it, and it is heard only at the values that its `sound` names. `onword check` measures how fast it goes, and takes it as something to look at for 8 s after each word that starts or changes it; after that only a picture that becomes another one by it, such as a line that grows, still counts as change.
 
 A long way of a part takes longer, so that an eye can follow it: at its fastest, a thing goes 800 px in a second, a dot or a mark without words 1,200 px. The picture is 1,920 px wide. When a part would need more than 1.8 s for its way, it goes out where it stands and comes in at its new place. A message on a link always travels.
 
