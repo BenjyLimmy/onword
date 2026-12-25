@@ -198,6 +198,11 @@ test('check: words of an own drawing that are wider than their shape are named; 
     for (const x of [200, 330, 460]) pen.rect(x, 100, 125, 80, { fill: 'surface' });
     drawName(pen, 392);
   });
+  const beginsBetweenBars = (x) =>
+    tooWide((pen) => {
+      for (let i = 0; i < 30; i++) pen.rect(100 + 20 * i, 60, 17, 120, { fill: 'red' });
+      drawName(pen, x);
+    });
   const onWideShape = tooWide((pen) => {
     pen.rect(100, 100, 600, 80, { fill: 'red' });
     drawName(pen, 360);
@@ -206,6 +211,7 @@ test('check: words of an own drawing that are wider than their shape are named; 
   ok(onNarrowShape.length === 1, `named ${onNarrowShape.length} times`);
   expectText(onNarrowShape[0], /^"a long name" in custom "the bar" is \d+ px wider/);
   same(onThreeShapes, []);
+  for (let x = 350; x < 370; x += 2) same(beginsBetweenBars(x), [], `on bars, at ${x}:`);
   same(onWideShape, []);
 });
 

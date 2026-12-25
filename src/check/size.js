@@ -103,6 +103,8 @@ export const standStill = (film, node, t, words) =>
 
 const huesOf = (item) => String(item?.fill || item?.stroke || '').split('.')[0];
 
+const GAP = 0.2; // of the size of the letters: shapes no farther apart than this are one ground
+
 /**
  * How far a text sticks out of the ground it is written on, in px. Several shapes of one colour side by side are one ground.
  * Where its middle is on none, the text may begin or end on one: by half a letter's height, as less only touches what stands beside it.
@@ -113,7 +115,13 @@ function pastGround(text, below) {
   const rects = below.filter(({ kind, y0, y1 }) => kind === 'rect' && y0 <= middle && y1 >= middle);
   const filled = rects.filter(({ fill }) => fill);
   const outlines = rects.filter(({ fill, stroke }) => !fill && stroke);
-  const under = (shapes, x) => shapes.findLast(({ x0, x1 }) => x0 <= x && x1 >= x);
+  // the gap between two bars belongs to the bar before it
+  const gap = GAP * text.size;
+  const isBeside = (shape, x) => shape.x1 <= x && shape.x1 >= x - gap;
+  const isBetween = (shapes, x) => shapes.some(({ x0 }) => x0 >= x && x0 <= x + gap);
+  const under = (shapes, x) =>
+    shapes.findLast(({ x0, x1 }) => x0 <= x && x1 >= x) ??
+    shapes.findLast((shape) => isBeside(shape, x) && isBetween(shapes, x));
 
   const far = text.size / 2;
   for (const x of [(text.x0 + text.x1) / 2, text.x0 + far, text.x1 - far]) {
