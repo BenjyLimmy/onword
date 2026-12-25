@@ -49,12 +49,15 @@ export function messagesOnTheClock(film) {
   return list;
 }
 
-/** A question at which nothing changes and nothing is ringed, however short it is. */
+/** So long a question may be heard with nothing but the picture that it comes from. */
+const SHORT_QUESTION_S = 2.5;
+
+/** A question at which nothing changes and nothing is ringed, unless it is short. */
 export function questionsWithoutSign(film) {
   const rows = story(film);
   const list = [];
   for (const line of film.lines.slice(1)) {
-    if (line.who !== 'learner') continue;
+    if (line.who !== 'learner' || line.end - line.start <= SHORT_QUESTION_S) continue;
     const own = rows.filter((r) => r.line === line);
     const hasSign = own.some((r) => r.told || r.pointers.length || r.running);
     const isTold = rows.still.some((s) => s.over && s.rows.some((r) => own.includes(r)));

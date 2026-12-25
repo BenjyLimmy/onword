@@ -112,7 +112,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **The picture says what is true.** What is gone, full or refused looks so and stays so, until the word that ends it. `focus` and `mark` only point: give the sentence an event as well.
 - **An answer with parts is named before it plays.** Write its parts on the stage, a few words each, keep them there, and colour each at the word where it happens. When each part stops another failure, name one, run the scene, show what still fails, then name the next: `again`.
 - **One new name a sentence**, in the voice's words, on the thing it belongs to. Eight named things in a picture are plenty; equal things without names (requests, cars) count as one.
-- **`ask` is the question that the viewer has now**, one to three in a film. The thing it is about changes or is ringed at its word.
+- **`ask` is the question that the viewer has now**, one to three in a film. In a question longer than 2.5 s the thing it is about changes or is ringed at its word.
 - **Let the movement run without the voice once**, for 3 to 5 s: `{ d: 4 }` at the last word before it, or `pause(3)` where something flows. The word for what was seen comes after it.
 - **End in the picture of the question**, changed to the answer. Give the sentence that matters most a `pause(1)`.
 - Spoken language, 20 words a sentence at most. Every fact is checked.

@@ -29,7 +29,7 @@ function smallFilm() {
     pods = cells(3, { label: 'web', as: 'good' });
     show(pods);
     say`One of the three is ${() => pods.at(2).empty()}gone now. Soon it ${() => pods.at(2).fill()}is there again.`;
-    ask`Who put it back?`;
+    ask`Who put it back, and how did it know?`;
   });
 }
 
@@ -180,7 +180,7 @@ test('report: the storyboard has a row for each sentence, with its second and wh
   const rows = [
     /^ {2}1 {3}0\.\d {2}One of the three is gone now\. +cell empties$/,
     /^ {2}2 {3}\d\.\d {2}Soon it is there again\. +cell fills$/,
-    /^ {2}3 {3}\d\.\d {2}\? Who put it back\?$/,
+    /^ {2}3 {3}\d\.\d {2}\? Who put it back, and how did it know\?$/,
   ];
   rows.forEach((row, i) => {
     ok(row.test(lines[i + 1]), `row ${i + 1}: ${lines[i + 1]}`);

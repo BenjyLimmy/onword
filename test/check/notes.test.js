@@ -16,7 +16,7 @@ const EIGHTEEN_WORDS = 'and so on and on for quite a while with more and more an
 
 const problemsAbout = (film, what) => everyProblem(film).filter((problem) => what.test(problem));
 
-test('check: a question at which nothing changes and nothing is ringed gets a note, however short it is', () => {
+test('check: a question at which nothing changes and nothing is ringed gets a note, a short one does not', () => {
   const notesOn = (question) => {
     const film = build(() => {
       const kubelet = box('kubelet');
@@ -30,12 +30,20 @@ test('check: a question at which nothing changes and nothing is ringed gets a no
     return questionsWithoutSign(film).map((note) => note.text);
   };
 
-  const [found, ...more] = notesOn(() => ask`Why there?`);
-  expectText(found, /asks "Why there\?"/);
+  const [found, ...more] = notesOn(() => ask`Why is it there and not on the other one?`);
+  expectText(found, /asks "Why is it there and not on the other one\?"/);
   same(more, []);
+  same(
+    notesOn(() => ask`Why there?`),
+    [],
+  );
 
-  const ringed = notesOn((kubelet) => ask`Why ${() => kubelet.mark()}there?`);
-  const changed = notesOn((_kubelet, pod) => ask`Why ${() => pod.as('red')}there?`);
+  const ringed = notesOn(
+    (kubelet) => ask`Why ${() => kubelet.mark()}is it there and not on the other one?`,
+  );
+  const changed = notesOn(
+    (_kubelet, pod) => ask`Why ${() => pod.as('red')}is it there and not on the other one?`,
+  );
   same(ringed, []);
   same(changed, []);
 });
