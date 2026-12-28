@@ -41,13 +41,19 @@ class SilentSpeaker:
         return [(np.zeros(2400, np.float32), True) for _ in rows]
 
 
-def _find_nothing_wrong(takes, _sounds):
-    """Every word is right, and no question rises at its end."""
+def _hear(takes, wrong=()):
+    """The verdicts on some takes, in which these spellings are wrong. No question rises at its end.
+    """
     return [
         dict(
             audio=audio,
             words=[[word.shown, 0.0, 0.1] for word in piece["w"]],
-            faults=[],
+            faults=[
+                (place, word.shown, f"heard [{word.said}]")
+                for place, word in enumerate(piece["w"])
+                if word.said in wrong
+            ],
+            unheard=[],
             mids={},
             open=[],
             said={},
@@ -59,6 +65,10 @@ def _find_nothing_wrong(takes, _sounds):
         )
         for piece, audio, _ in takes
     ]
+
+
+def _find_nothing_wrong(takes, _sounds):
+    return _hear(takes)
 
 
 class LinesThatCannotBeSpoken(unittest.TestCase):
@@ -80,26 +90,74 @@ class LinesThatCannotBeSpoken(unittest.TestCase):
         self.assertIn("nothing to say", second["what"])
 
 
+def _without_models(test, judge=_find_nothing_wrong):
+    """The models are stood in for while a test runs. Returns the speaker."""
+    speaker = SilentSpeaker()
+    stand_ins = mock.patch.multiple(
+        voice,
+        Speaker=lambda: speaker,
+        Sounds=lambda: None,
+        judge=judge,
+        guard=lambda boss: None,
+        limit_memory=lambda: None,
+        free_memory=lambda: None,
+    )
+    stand_ins.start()
+    test.addCleanup(stand_ins.stop)
+    turn = mock.patch("turn.Turn", TurnAfterWaiting)
+    turn.start()
+    test.addCleanup(turn.stop)
+    return speaker
+
+
+class WordsThatAreRefused(unittest.TestCase):
+    """A word that no take has right is spelled as it was said right in other films."""
+
+    def make(self, text, wrong, terms=None):
+        """Speaks one line with these terms, whose words are wrong in these spellings. Returns the
+        exit code, the line of out.json, and what was printed."""
+        folder = temp_folder(self)
+        self.speaker = _without_models(self, lambda takes, _sounds: _hear(takes, wrong))
+        job = dict(lines=[dict(who="narrator", text=text, line=4)], terms=terms or {})
+        answers = []
+        for cached in (False, True):
+            with contextlib.redirect_stdout(io.StringIO()) as printed:
+                code = voice.make(job, folder / "out.json", folder / "store", cached)
+            answers.append((code, json.loads((folder / "out.json").read_text())["lines"][0]))
+            if not cached:
+                told = printed.getvalue()
+        self.assertEqual(*answers, "what is kept gives another answer:")
+        return *answers[0], told
+
+    def test_the_next_spelling_of_the_lexicon_is_tried_by_itself(self):
+        code, line, told = self.make("Look into PostgreSQL now.", ["Postgres"])
+        self.assertEqual([code, line["faults"]], [0, []])
+        self.assertEqual(line["spelled"], {"PostgreSQL": ["Postgres", "post gress"]})
+        self.assertIn("PostgreSQL: refused as 'Postgres', now as 'post gress'", told)
+
+    def test_the_spelling_of_the_film_goes_before_those_of_the_lexicon(self):
+        terms = {"PostgreSQL": "post-grease"}
+        _, line, _ = self.make("Look into PostgreSQL now.", ["post-grease", "Postgres"], terms)
+        self.assertEqual(line["spelled"]["PostgreSQL"], ["post-grease", "Postgres", "post gress"])
+
+    def test_when_none_helps_all_that_were_tried_are_told(self):
+        code, line, _ = self.make("Look into RBAC now.", ["RBAC", "are back"])
+        self.assertEqual(code, 2)
+        self.assertEqual([word for word, _, _ in line["faults"]], ["RBAC"])
+        self.assertEqual(line["spelled"], {"RBAC": ["RBAC", "are back"]})
+
+    def test_a_second_word_that_is_wrong_is_found_in_the_same_run(self):
+        text = "PostgreSQL keeps what Zorp has."
+        code, line, _ = self.make(text, ["Postgres", "Zorp"])
+        self.assertEqual([code, line["faults"][0][0]], [2, "Zorp"])
+
+
 class FilmsThatChange(unittest.TestCase):
     def setUp(self):
         self.folder = temp_folder(self)
         self.film = self.folder / "film.js"
         self.film.touch()
-        self.speaker = SilentSpeaker()
-        stand_ins = mock.patch.multiple(
-            voice,
-            Speaker=lambda: self.speaker,
-            Sounds=lambda: None,
-            judge=_find_nothing_wrong,
-            guard=lambda boss: None,
-            limit_memory=lambda: None,
-            free_memory=lambda: None,
-        )
-        stand_ins.start()
-        self.addCleanup(stand_ins.stop)
-        turn = mock.patch("turn.Turn", TurnAfterWaiting)
-        turn.start()
-        self.addCleanup(turn.stop)
+        self.speaker = _without_models(self)
 
     def again(self, *lines):
         """A command that writes these lines as the lines of the film now."""

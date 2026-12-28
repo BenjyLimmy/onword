@@ -1,7 +1,9 @@
 // What an author is told about words the voice does not know or cannot say.
 import { test } from 'node:test';
+import { verdict } from '../../src/check/index.js';
 import { plain, unsaid, unsure } from '../../src/voice/index.js';
 import { soundsLikeStatement } from '../../src/voice/report.js';
+import { spellingsOf } from '../../src/voice/spellings.js';
 import { ok, same } from '../support/assert.js';
 
 const lines = [
@@ -50,6 +52,51 @@ test('voice: a spelling that was tried is not proposed again', () => {
   const voice = { lines: [{ takes: 8, faults: [['Priya', "heard 'plea'", 7]] }, RIGHT] };
   const [problem] = unsaid(voice, lines, { priya: 'pree ya' });
   ok(problem.fix.startsWith('"pree ya" does not help; write another spelling'), problem.fix);
+});
+
+const narrated = (texts) => texts.map((text, i) => ({ who: 'narrator', line: 10 + i, text }));
+const refusedAt = (word, more = {}) => ({
+  takes: 8,
+  faults: [[word, `heard 'pose gress'`, 8]],
+  ...more,
+});
+
+test('voice: spellings to try are written out, one syllable after the other', () => {
+  same(spellingsOf('debug'), ['de bug', 'dee bug']);
+  same(spellingsOf('Postgres'), ['post gress']);
+  same(spellingsOf('idempotent'), ['i dem po tent', 'eye dem po tent']);
+  same(spellingsOf('read'), ['red', 'reed'], 'a word said in two ways:');
+  same(spellingsOf('TLS', ['T L S']), [], 'letters that were refused:');
+  same(spellingsOf('main.conf'), ['main dot conf']);
+  same(spellingsOf('task'), [], 'one syllable:');
+  const [{ fix }] = unsaid({ lines: [refusedAt('debug')] }, narrated(['Now debug it.']));
+  ok(
+    fix.includes("such as 'de bug' or 'dee bug': film(title, { terms: { debug: 'de bug' } }"),
+    fix,
+  );
+});
+
+test('voice: the spellings that the voice tried by itself are not proposed again', () => {
+  const spelled = { PostgreSQL: ['Postgres', 'post gress'] };
+  const voice = { lines: [refusedAt('PostgreSQL', { spelled })] };
+  const [{ fix }] = unsaid(voice, narrated(['Into PostgreSQL itself.']));
+  ok(fix.startsWith('"Postgres" and "post gress" do not help; write another spelling'), fix);
+});
+
+test('voice: every line on which a word is refused is told, and every other word that is', () => {
+  const lines = narrated(['PostgreSQL waits.', 'It is fine.', 'PostgreSQL ends.', 'It has Zorp.']);
+  const spoken = [refusedAt('PostgreSQL'), RIGHT, refusedAt('PostgreSQL'), refusedAt('Zorp')];
+  const { problems } = verdict({ problems: unsaid({ lines: spoken }, lines) });
+  same(problems.length, 2, JSON.stringify(problems));
+  ok(/"PostgreSQL".*; the same on line 12$/.test(problems[0].what), problems[0].what);
+  ok(/"Zorp"/.test(problems[1].what), problems[1].what);
+});
+
+test('voice: a word that is said right elsewhere is mended with the word beside it', () => {
+  const lines = narrated(['They can read it.', 'It has not been read, so it stays.']);
+  const voice = { lines: [RIGHT, refusedAt('read,')] };
+  const [{ fix }] = unsaid(voice, lines);
+  ok(fix.includes("terms: { 'been read': 'been red' }"), fix);
 });
 
 test('voice: for a short form, and for the words it stands for, the other form is the mend, not a spelling', () => {

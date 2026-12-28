@@ -152,6 +152,16 @@ def _nearest(tried):
     return min(good, key=lambda n: (len(_flat(tried[n])), tried[n].get("off", 0)), default=None)
 
 
+def not_right(takes):
+    """The takes of words that are refused: these were the last to be spoken, and none is right."""
+    right = {take.same_words() for take in takes if take.is_checked and not take.faults}
+    return [
+        take
+        for take in takes
+        if tuple(take.piece["group"]) == REST and take.same_words() not in right
+    ]
+
+
 def _harm(verdict):
     return sum(1 if "pause" in why or "stop" in why else 3 for _, _, why in verdict["faults"])
 
@@ -189,7 +199,11 @@ def _causes(tried, best):
         for word, shown, reason in verdict["faults"]:
             why[word, shown] = reason
     times = {place: sum(place in _places(verdict) for verdict in tried) for place in why}
-    causes = [place for place in why if times[place] * 2 > len(tried)] or _places(best)
+    heard = {
+        (word, shown): sum(word not in verdict.get("unheard", []) for verdict in tried)
+        for word, shown in why
+    }
+    causes = [place for place in why if times[place] * 2 > heard[place]] or _places(best)
     return [[shown, why[word, shown], times[word, shown]] for word, shown in causes]
 
 

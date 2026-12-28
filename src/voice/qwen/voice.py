@@ -29,17 +29,19 @@
 lines.json
   lines     [{ who: "narrator" | "learner", text, line?, say? }]   line: its number in the film
             file, for the progress; say: the text as an author spells it for the voice
-  terms?    { kubectl: "cube control" }
+  terms?    { kubectl: "cube control", "been read": "been red" }   a word, or words together
   film?, kind? ("voice", "make"), since? (seconds), again?
             a job that had to wait and whose film file is newer than `since` runs `again <a file>`
             when its turn comes, which writes there a lines.json of the film as it is now; a
             waiting "voice" ends when a newer job for the same film comes, and leaves it its place
 
 out.json
-  lines     [{ wav, duration, words: [[from, to], ...], faults, takes, flat } or null, ...]
+  lines     [{ wav, duration, words: [[from, to], ...], faults, takes, flat, spelled } or null, ...]
             times from the start of the wav; faults: [[word, what is wrong, in how many takes]],
             only when every take of a sentence was refused, then this is the best of them; flat:
-            questions that sound like a statement in every right take, which refuses nothing
+            questions that sound like a statement in every right take, which refuses nothing;
+            spelled: { word: [spelling, ...] } of words that were refused in one spelling and then
+            spoken in another, the last one is heard
   guessed   [{ word, say, why }]       words that no list knows
   ways      [{ word, lines, heard }]   names said in two ways
   spoken    seconds of sound; rounds; waited: seconds for other films
@@ -56,7 +58,8 @@ in the cache. 4: nothing was spoken, a newer job for this film has taken the pla
 A line is spoken in one breath, so a changed line changes no other. When its first take is wrong, or
 far from the usual pitch, two more are spoken and the right one nearest to the usual voice is used;
 only when all three are wrong is the line joined from sentences, and only what no take has right is
-spoken again. A question that expects yes or no, or has no question word, has to rise at its end:
+spoken again. A word that is wrong in all of these is spelled as it was said right in other films
+(`or` in lexicon.json), and the line is spoken anew. A question that expects yes or no, or has no question word, has to rise at its end:
 when it does not, eight more takes are spoken and the nearest one that rises is used. One model in memory at a time; the process ends itself before it grows too large."""
 
 import argparse
@@ -81,7 +84,7 @@ from result import line_result, two_ways
 from rounds import keep_takes, keep_verdicts, takes_to_judge, takes_to_speak
 from script import Script
 from settings import SAMPLE_RATE
-from spelling import LinesRefused, lines_of, unknown_words
+from spelling import LinesRefused, lines_of, spellings_tried, unknown_words
 from store import ROWS, Store, save_json
 
 FAILED = 2
@@ -215,7 +218,12 @@ class Session:
                 continue
             line = entry["line"]
             if parts is None:
-                reasons = wrong.get(id(line), {"": "not listened to yet"})
+                reasons = wrong.get(id(line))
+                if reasons is None:
+                    reasons = {
+                        word: f"refused as {said[-2]!r}, now as {said[-1]!r}"
+                        for word, said in spellings_tried(line).items()
+                    } or {"": "not listened to yet"}
                 told = [f"{word or 'the take'}: {why}" for word, why in reasons.items()]
                 tell(f"  {_label(line)}{'again':11}{'; '.join(told[:2])}")
                 continue
@@ -239,7 +247,10 @@ def make(job, out, folder, cached=False, boss=None):
     session = Session(script, boss)
     if script.need and not cached:
         session.run()
-    lines = [parts and line_result(store, parts) for parts in script.plans]
+    lines = [
+        parts and line_result(store, parts, spellings_tried(entry["line"]))
+        for entry, parts in zip(script.lines, script.plans)
+    ]
     waited = seconds_spent.pop("waited", 0.0)
     result = dict(
         lines=lines,

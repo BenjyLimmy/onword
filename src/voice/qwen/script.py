@@ -1,6 +1,6 @@
 """The lines of a film, and what of them the store holds."""
 
-from spelling import lines_of
+from spelling import lines_of, respelled
 from store import verdict_key
 from takes import solve
 
@@ -27,11 +27,25 @@ class Script:
         """Looks again at what the store holds."""
         self.plans = []
         need = []
-        for line in self.lines:
-            count = len(need)
-            parts = solve(line, 0, len(line["line"]["w"]), self._verdict, need)
-            self.plans.append(parts if len(need) == count else None)
+        for i in range(len(self.lines)):
+            self.plans.append(self._plan(i, need))
         self.need = list({verdict_key(piece): piece for piece in need}.values())
+
+    def _plan(self, i, need):
+        """The parts of line i, or None while something is missing. When a word of it is refused in
+        every take, it is spelled as it was said right in other films, one spelling after the other.
+        """
+        while True:
+            entry = self.lines[i]
+            count = len(need)
+            parts = solve(entry, 0, len(entry["line"]["w"]), self._verdict, need)
+            if len(need) > count:
+                return None
+            refused = {shown for part in parts for shown, _, _ in part.faults}
+            other = respelled(entry["line"], refused)
+            if other is None:
+                return parts
+            self.lines[i] = dict(entry, line=other)
 
     def missing(self):
         return self.plans.count(None)

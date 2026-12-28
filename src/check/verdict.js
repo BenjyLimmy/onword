@@ -125,9 +125,11 @@ function sameWith(first, more) {
   return `; so ${names.length > 1 ? 'are' : 'is'} ${names.slice(0, 5).join(', ')}${rest}`;
 }
 
-/** The other lines on which the pace is wrong in the same way. */
+/** The other lines on which the pace is wrong in the same way, or the voice gets the same word wrong. */
 function sameOnLines(first, more) {
-  const lines = more.filter((p) => p.isPace && p.line !== first.line).map((p) => p.line);
+  const lines = more
+    .filter((p) => (p.isPace || p.kind === 'voice') && p.line !== first.line)
+    .map((p) => p.line);
   if (!lines.length) return '';
   const list = [...new Set(lines)].sort((a, b) => a - b);
   return `; the same on line${list.length > 1 ? 's' : ''} ${list.map((line) => lineText(line)).join(', ')}`;

@@ -15,7 +15,7 @@ from models import LETTER_EAR, SOUND_EAR
 from questions import rising_ends
 from settings import SAMPLE_RATE, VOICES
 from sound_names import ACCEPTED, rough
-from takes import right_sentences, sentences
+from takes import not_right, right_sentences, sentences
 from tone import FAR, brightness, distance, half_tones, pitch, wrong_pace
 from tone import RATE as EAR_RATE
 from word_lists import SMALL
@@ -181,6 +181,7 @@ class Take:
             rises=self.rises,
             off=self.off,
             far=self.far,
+            unheard=[it.place - self.run for it in self.doubtful if not it.alone],
             pace=self.pace,
             pitch=self.pitch,
         )
@@ -290,17 +291,30 @@ def _check_words_alone(takes, sounds):
                 continue
             take.is_checked = True
             asked += [(take, reading) for reading in take.doubtful_and_kept()]
-        if not asked:
-            continue
-        ear = ear or WordEar()
-        _look(ear, asked, FIRST_LOOK, sounds)
-        left = [(take, reading) for take, reading in asked if not reading.good]
-        for around in MORE_LOOKS:
-            _look(ear, left, around, sounds)
-        for take, reading in left:
-            if reading.good < 2 or take.words[reading.place].strict:
-                heard = ", ".join(repr(" ".join(text.split()[:4])) for text in reading.alone)
-                take.fault(reading.place, f"cut out alone it is heard as {heard}")
+        if asked:
+            ear = ear or WordEar()
+            _hear_alone(ear, asked, sounds)
+    # beside a word that is wrong the others were not heard yet: an author wants to know of all
+    asked = [
+        (take, reading)
+        for take in not_right(takes)
+        for reading in take.doubtful
+        if not reading.alone
+    ]
+    if asked:
+        _hear_alone(ear or WordEar(), asked, sounds)
+
+
+def _hear_alone(ear, asked, sounds):
+    """asked: [(take, reading)] of doubtful words. One that is not right alone is a fault."""
+    _look(ear, asked, FIRST_LOOK, sounds)
+    left = [(take, reading) for take, reading in asked if not reading.good]
+    for around in MORE_LOOKS:
+        _look(ear, left, around, sounds)
+    for take, reading in left:
+        if reading.good < 2 or take.words[reading.place].strict:
+            heard = ", ".join(repr(" ".join(text.split()[:4])) for text in reading.alone)
+            take.fault(reading.place, f"cut out alone it is heard as {heard}")
 
 
 def _look(ear, asked, around, sounds):

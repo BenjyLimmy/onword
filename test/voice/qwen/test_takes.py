@@ -1,9 +1,10 @@
 """What is spoken for a line, and which takes it is made of."""
 
+import types
 import unittest
 
 from support import words_in
-from takes import ASKING, solve
+from takes import ASKING, REST, not_right, solve
 
 LINE = "Look here. You find Lou. That is before Nora."
 WORDS = len(LINE.split())
@@ -175,3 +176,28 @@ class SentencesThatNoTakeHasRight(unittest.TestCase):
         [parts], asked = _speak(_script(text), {(text, seed): wrong for seed in range(1, 9)})
         self.assertEqual(asked, [text] * 8)
         self.assertEqual(parts[0].faults, [["Zorp", "heard [z ɔː]", 8]])
+
+    def test_a_word_that_was_not_listened_to_beside_it_counts_only_where_it_was(self):
+        text = "Then Zorp comes back."
+        zorp = (1, "Zorp", "heard [z ɔː]")
+        back = (3, "back.", "cut out alone it is heard as 'bag'")
+        early = dict(faults=[zorp], unheard=[3])
+        verdicts = {(text, seed): early for seed in (1, 2, 3)}
+        verdicts |= {(text, seed): dict(faults=[zorp, back]) for seed in (4, 5, 6)}
+        verdicts |= {(text, seed): dict(faults=[zorp]) for seed in (7, 8)}
+        [parts], _ = _speak(_script(text), verdicts)
+        self.assertEqual([fault[0] for fault in parts[0].faults], ["Zorp", "back."])
+        self.assertEqual(parts[0].faults[1][2], 3)
+
+    def test_the_other_words_are_listened_to_when_the_last_takes_are_wrong_too(self):
+        def take(words, group, faults):
+            piece = dict(group=group)
+            same_words = lambda: words  # noqa: E731
+            return types.SimpleNamespace(
+                piece=piece, faults=faults, same_words=same_words, is_checked=True
+            )
+
+        lost = [take("a", REST, ["wrong"]), take("a", REST, ["wrong"])]
+        first = take("b", (2, 3), ["wrong"])
+        saved = [take("c", REST, ["wrong"]), take("c", REST, [])]
+        self.assertEqual(not_right([*lost, first, *saved]), lost)

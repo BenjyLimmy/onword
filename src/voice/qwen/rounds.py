@@ -6,7 +6,7 @@ from melody import flat
 from store import ROWS, read_sound, save_json, save_sound, take_key, verdict_key
 from takes import AGAIN, ASKING, REST, piece, sentences
 
-KEPT = ("faults", "words", "mids", "open", "said", "rises", "off", "far")
+KEPT = ("faults", "words", "mids", "open", "said", "rises", "off", "far", "unheard")
 OVER = {"over": True, "faults": [[None, None, "another take is nearer"]]}
 
 

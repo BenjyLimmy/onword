@@ -30,7 +30,7 @@ def _join_parts(store, parts):
     return wav, json.loads(file.read_text())
 
 
-def line_result(store, parts):
+def line_result(store, parts, spelled):
     for part in parts:
         verdict = store.verdict(part.verdict["key"])
         take = store.take(part.verdict["take"])
@@ -54,6 +54,7 @@ def line_result(store, parts):
         faults=[fault for part in parts for fault in part.faults],
         takes=max(part.takes for part in parts),
         flat=flat,
+        spelled=spelled,
     )
 
 

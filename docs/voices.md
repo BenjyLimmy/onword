@@ -27,7 +27,7 @@ Nothing is fetched at any other time. If the models are not there, `make` stops 
 
 The speech comes from Qwen3-TTS. Both voices are synthetic: they were made from a written description, and no person was recorded. The descriptions are in `src/voice/qwen/voices.json`.
 
-Every line is listened to by speech recognition before it is used. A line with a wrong word, a wrong pace or a pitch far from the usual one is spoken again. A line may have 450 characters; `check` and `make` refuse a longer one before anything is spoken. When no attempt is right, `check` and `make` name the word and what was heard. Then write how the word sounds into the film:
+Every line is listened to by speech recognition before it is used. A line with a wrong word, a wrong pace or a pitch far from the usual one is spoken again. A line may have 450 characters; `check` and `make` refuse a longer one before anything is spoken. When no attempt is right, the voice spells the word as it was said right in other films (`or` in `src/voice/qwen/lexicon.json`), one spelling after the other, and speaks the line anew. What is still wrong then, `check` and `make` name in one run: every such word, with what was heard, all its lines, and spellings to try. Then write how the word sounds into the film:
 
 ```js
 film('Two copies', { terms: { kubectl: 'cube control' } }, () => { ... });
@@ -88,6 +88,7 @@ With `--cached` it must speak nothing: it gives what it already has, and `null` 
 | `words`, needed | start and end of each word, in seconds from the start of the file. One pair for each piece of `text` between spaces, also when it is said as several words |
 | `faults` | words that came out wrong, each as `[word, what was heard, in how many takes]`; a fault refuses the film. Left out: all is right |
 | `takes` | how often the line was spoken. Left out: once |
+| `spelled` | the words that were refused in one spelling and then spoken in another: `{ "PostgreSQL": ["Postgres", "post gress"] }`, the last one is heard; `make` does not propose these again. Left out: none |
 | `flat` | the questions of the line, as text, that sound like a statement; `make` tells of them and refuses nothing. Left out: none |
 
 **How it ends**, its exit code:

@@ -49,6 +49,21 @@ class ListedWords(WordTest):
         self.assert_words("kubectl and kube-proxy", listed=["kubectl", "kube-proxy"], strict=[])
 
 
+class OtherSpellings(unittest.TestCase):
+    def others(self, text, terms=LEXICON):
+        return {word.core: word.others for word in words_in(text, terms) if word.others}
+
+    def test_letters_may_be_written_with_spaces_between_them(self):
+        self.assertEqual(self.others("TLS and DNSs."), {"TLS": ["T L S"], "DNSs": ["D N Ss"]})
+
+    def test_a_word_that_is_made_of_others_has_theirs(self):
+        self.assertEqual(self.others("A values.yaml here."), {"values.yaml": ["values dot yammel"]})
+
+    def test_a_word_that_has_only_these_is_heard_like_any_other(self):
+        [word] = words_in("degraded")
+        self.assertEqual([word.said, word.kind, word.listed], ["degraded", "common", False])
+
+
 class UnknownWords(WordTest):
     def test_names_capitals_and_ids_that_no_list_knows_are_unknown(self):
         text = "Thirteen alphabetical names, Priya and TTL on 4e2, in a pod of OOMKilled."
