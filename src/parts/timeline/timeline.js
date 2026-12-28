@@ -40,8 +40,6 @@ say\`and the buns \${() => kitchen.to({ buns: { end: { lost: '5 min' } } })}one 
   size: () => SCREEN,
   arrange: () => [],
   make({ things = {}, ...options }) {
-    // what happens in one row is no change of the others: a focus on it leaves them pale meanwhile
-    Object.defineProperty(this, 'changes', { get: () => [], set() {} });
     this.axis = Object.fromEntries(AXIS.map((name) => [name, options[name]]));
     this.begins = placeOf(options.now);
     this.scenes = [];

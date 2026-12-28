@@ -60,7 +60,7 @@ function enter(timeline, scene, { isAnew = false, d, isQuiet = false }) {
   timeline.scenes.push(scene);
   const isSeen = !!film?.onStage(timeline) && !film.still && timeline.scenes.length > 1;
   const step = { timeline, before, scene, isAnew, isSeen, d, isQuiet };
-  const runs = Object.keys(scene.values).find((key) => isLater(before[key], scene.values[key]));
+  const runs = Object.keys(scene.values).some((key) => isLater(before[key], scene.values[key]));
   const waits = isSeen && !isAnew && runs && comesAfter(before, scene.values);
   if (!waits) {
     const t = film ? Math.max(film.t, timeline.readyAt) : 0;
@@ -69,10 +69,7 @@ function enter(timeline, scene, { isAnew = false, d, isQuiet = false }) {
     return t + (d ?? (isAnew || !isSeen ? JUMP_S : film.untilNext(t)));
   }
   const seconds = d ?? Math.max(RUN_S, film.untilNext(film.t) - AFTER_S);
-  // the row in which the time runs: the sentence is about that one, and not about all of them
-  timeline.things
-    .get(runs)
-    .journey(seconds, (_t, long) => changeRows({ ...step, d: long }), 'the time');
+  timeline.journey(seconds, (_t, long) => changeRows({ ...step, d: long }), 'the time');
   const { t } = film;
   changeWords({ ...step, d: undefined });
   return t;

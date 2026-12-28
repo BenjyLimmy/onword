@@ -30,17 +30,19 @@ export function quiet(film, node) {
   const whole = wholeOf(node);
   let loss = 0;
   let own = false; // the focus is on pieces of this very part
+  const inFocus = [];
   for (const focus of film.focuses) {
     const e = envelope(clock.t, focus.from, focus.until);
     if (e <= 0 || isBright(node, focus.things) || isAbout(node, focus)) continue;
     loss += e;
+    inFocus.push(...focus.things);
     own ||= focus.things.some((x) => x !== whole && x.within(whole));
   }
   if (!loss) return 0;
   const pointed = own
     ? markOn(film, node)
     : strongest(film.marks.filter((mark) => mark.owner === whole));
-  return Math.min(loss, 1) * (1 - Math.max(changing(node), pointed));
+  return Math.min(loss, 1) * (1 - Math.max(changing(node, inFocus), pointed));
 }
 
 function wholeOf(node) {
@@ -68,12 +70,26 @@ const isSame = (thing, node) =>
   thing.copies?.includes(node);
 
 /**
+ * What tells a thing from those in focus: itself, and what it stands in without them. What happens
+ * to a whole board happens to the plate in focus as much as to the one beside it.
+ */
+function apartFrom(things, node) {
+  const list = [node];
+  for (let n = holderAt(node); n && !isRound(n, things); n = holderAt(n)) list.push(n);
+  return list;
+}
+
+const isRound = (node, things) => things.some((x) => x !== node && x.within(node));
+
+/**
  * The sentence is about it: it changes in it, or is named. A layout is only its own frame and
  * label.
  */
 function isAbout(node, focus) {
-  for (let n = node; n; n = holderAt(n))
-    if (focus.about.has(n) && (n === node || !n.def.layout)) return true;
+  if (
+    apartFrom(focus.things, node).some((n) => focus.about.has(n) && (n === node || !n.def.layout))
+  )
+    return true;
   return (
     !!node.ends?.length && node.ends.every((e) => isBright(e, focus.things) || isAbout(e, focus))
   );
@@ -82,15 +98,19 @@ function isAbout(node, focus) {
 /** Where the rule of a curve is read once, to see which values it reads. */
 const PROBE_X = 1;
 
-/** How far a thing is changing with a value now, or what it stands in. */
-function changing(node) {
+/** How far a thing is changing now, by itself or with a value, or what it stands in; `things`: those in focus. */
+function changing(node, things) {
   let most = 0;
-  for (let n = node; n && !n.def.layout; n = holderAt(n))
-    for (const [from, until] of n.changes ?? []) {
+  for (const n of apartFrom(things, node)) {
+    if (n.def.layout) break;
+    const hasThem = isRound(n, things);
+    for (const [from, until, piece] of n.changes ?? []) {
+      if (hasThem && piece) continue;
       if (clock.t <= from - 0.2 || clock.t >= until + 0.35) continue;
       const come = clamp((clock.t - from + 0.2) / 0.2);
       most = Math.max(most, come * (1 - clamp((clock.t - until) / 0.35)));
     }
+  }
   return smooth(most);
 }
 

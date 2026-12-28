@@ -133,6 +133,24 @@ test('board: names of things, lines, rows and ways are taken by mark, focus and 
   same(film.marks.length, 2);
 });
 
+test('board: a focus on one plate leaves the others pale, also while a card moves; what changes is bright', () => {
+  const { film, map } = filmOf(
+    { a: { at: [1, 1] }, b: { at: [2, 1] }, c: { at: [1, 2] }, x: { card: 'job', in: 'a' } },
+    (m) => {
+      focus(m.at('c'), { hold: true });
+      m.to({ x: { in: 'b' } }, { d: 1.2 });
+    },
+    (m) => m.to({ b: { sub: 'has it' } }),
+  );
+  const quietAt = (t) => {
+    film.frame(t);
+    return Object.fromEntries(['a', 'b', 'c', 'x'].map((name) => [name, map.at(name).s.quiet]));
+  };
+  const way = film.events.find(({ node, kind }) => node === map.at('x') && kind === 'change');
+  same(quietAt(way.t + 0.6), { a: 1, b: 0, c: 0, x: 0 });
+  same(quietAt(endOf(film, 0)), { a: 1, b: 0, c: 0, x: 0 });
+});
+
 test('board: cards go along with the plate in which they are', () => {
   const { film, map } = filmOf(
     { a: { at: [1, 1] }, x: { card: 'job', in: 'a' }, b: { at: [2, 1] } },

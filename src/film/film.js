@@ -222,7 +222,7 @@ export class Film extends Stage {
     });
     for (let n = node; n && !n.def.layout; n = n.home?.parent ?? n.maker) {
       n.changes ??= [];
-      n.changes.push([t, t + d]);
+      n.changes.push([t, t + d, n === node ? null : node]);
     }
   }
 
