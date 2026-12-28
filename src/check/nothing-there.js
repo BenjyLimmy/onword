@@ -51,7 +51,7 @@ export function emptyScreens(film) {
     const line = lineOf(picture?.site) || next?.source || film.lines[0]?.line || 0;
     const when = `from ${from.toFixed(1)} to ${to.toFixed(1)} s nothing at all is on the screen`;
     const mend =
-      'in the same cue write what brings the first thing before show(...), without { d }, then both come together; or show the picture later';
+      'in the same cue write what brings the first thing before show(...), with .set(), then both come together; or show the picture later';
     return { line, t: from, text: `${when}: ${mend}` };
   });
 }

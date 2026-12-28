@@ -12,7 +12,7 @@ import {
 import { emptyScreens } from '../../src/check/nothing-there.js';
 import { oldStates } from '../../src/check/old-state.js';
 import { wordsStruckThrough } from '../../src/check/struck.js';
-import { same } from '../support/assert.js';
+import { ok, same } from '../support/assert.js';
 import { build, everyProblem } from '../support/build.js';
 import { expectText } from '../support/problems.js';
 
@@ -313,11 +313,46 @@ test('check: what comes back as it was and changes only then gets one note with 
   same(late.length, 1);
   expectText(
     late[0],
-    /the dot.* comes back as it was .*, at "we" \(line \d+\), "we" \(line \d+\): /,
+    /the dot.* comes back as it was .*, at "we" \(line \d+\), "we" \(line \d+\): .*, write the change before show\(\.\.\.\), in the same cue and with \.set\(\{ \.\.\. \}\): it is so/,
   );
   const before = notesOf((change, comesBack) => {
     change();
     comesBack();
   });
   same(before, []);
+});
+
+test('check: what is written before show() is so from the first frame on, with .set() as with .to(), but a value() glides with .to()', () => {
+  /** Where the state is while the picture comes back, from the first frame in which it is seen. */
+  const wayOf = (change, make = () => 0) => {
+    let pic;
+    const film = build(() => {
+      const x = make();
+      pic = dot({ x });
+      show(pic);
+      say`One two three four.`;
+      show(box('other'));
+      say`Here is something else for a while.`;
+      say`Now ${() => {
+        change(pic, x);
+        show(pic);
+      }}we are back at it again.`;
+    });
+    const { t } = film.pictures.at(-1);
+    return [0.26, 0.3, 0.4, 0.6].map((after) => film.at(t + after, () => pic.read().x));
+  };
+  same(
+    wayOf((it) => it.set({ x: 1 })),
+    [1, 1, 1, 1],
+  );
+  same(
+    wayOf((it) => it.to({ x: 1 })),
+    [1, 1, 1, 1],
+  );
+  const zero = () => value(0);
+  same(
+    wayOf((_, x) => x.set(1), zero),
+    [1, 1, 1, 1],
+  );
+  ok(wayOf((_, x) => x.to(1), zero)[0] < 1, 'it is on its way while the picture comes');
 });

@@ -44,7 +44,7 @@ export function oldStates(film) {
   return [...Map.groupBy(places(film), ({ node }) => node).values()].map((all) => {
     const [{ name, line, t }] = all;
     const where = all.map((one) => `"${one.word}" (line ${lineText(one.line)})`).join(', ');
-    const text = `${name} comes back as it was when it left, and changes only then, at ${where}: if it has changed meanwhile, write the change before show(...), in the same cue and without { d }`;
+    const text = `${name} comes back as it was when it left, and changes only then, at ${where}: if it has changed meanwhile, write the change before show(...), in the same cue and with .set({ ... }): it is so from the start then`;
     return { line, t, text };
   });
 }
