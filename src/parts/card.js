@@ -29,6 +29,9 @@ const LINES_PX = { title: 66, found: 44 };
 /** The number of a row and the circle round it: a share of its height, at least what can be read on a phone. */
 const DIGIT = { share: 0.42, least: 40, most: 56 };
 const CIRCLE = { share: 0.36, least: 26, most: 48 };
+/** So far has the circle turned when a pale number can be read on it better than a dark one: the number changes there at once, for on its way it would pass the grey of the circle. */
+const TURNS_AT = 0.4;
+const digitFill = (seen) => (seen < TURNS_AT ? ['muted', 'ink', seen / TURNS_AT] : 'ground');
 const inRow = (high, { share, least, most }) => clamp(high * share, least, most);
 
 /** Of a title that stands alone: the first size in which it fits, and its number before it. */
@@ -143,7 +146,7 @@ function drawRow(pen, one, { n, y, high, here, seen, told, open, sizes }) {
     const x = LEFT_PX + NUMBER_PX;
     pen.circle(x, line, inRow(high, CIRCLE), { fill: ['line', 'ink', seen] });
     const digit = { size: inRow(high, DIGIT), weight: 800, align: 'center' };
-    pen.text(n, x, line, { ...digit, fill: ['muted', 'ground', seen] });
+    pen.text(n, x, line, { ...digit, fill: digitFill(seen) });
   }
   const ink = ['muted', 'ink', seen];
   const left = LEFT_PX + titleAt(one);

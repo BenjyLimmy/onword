@@ -1,7 +1,8 @@
 // The card of a part: what the part before found stands large on a line of its own, and then goes to its place in the list.
 import { test } from 'node:test';
 import { box, part, say, show } from 'onword';
-import { inspect } from '../../src/draw/index.js';
+import { resolve } from '../../src/draw/colour.js';
+import { inspect, themes } from '../../src/draw/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { momentsBetween, sameBackwards } from '../support/probe.js';
@@ -127,4 +128,33 @@ test('card: nothing moves when the finding comes, only when the frame goes on', 
     'then the rows close up',
   );
   sameBackwards(film);
+});
+
+/** The light of a colour, from 0 to 1. */
+const lightOf = (name, theme) => {
+  const parts = resolve(name, themes[theme].colours, 0).match(/\d+/g).slice(0, 3);
+  const [r, g, b] = parts.map((x) => (Number(x) / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (...names) => {
+  const [dark, light] = names.sort((a, b) => a - b);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+test('card: the number of a part can be read in every frame while its circle turns dark', () => {
+  const film = filmOf(SIX);
+  let turning = 0;
+  for (let t = toldAt(film, 4) - 0.5; t < restAt(film, 4); t += 1 / 60) {
+    const items = inspect(film.frame(t));
+    const digit = items.find(({ text }) => text === '4');
+    const circle = items.find(
+      ({ kind, y0, y1 }) => kind === 'circle' && y0 < digit.y0 && y1 > digit.y1,
+    );
+    if (circle.fill.includes('~')) turning += 1;
+    for (const theme of ['paper', 'night']) {
+      const share = contrast(lightOf(digit.fill, theme), lightOf(circle.fill, theme));
+      ok(share >= 3, `${theme}, ${t.toFixed(2)} s: ${share.toFixed(1)}`);
+    }
+  }
+  ok(turning > 10, `the circle was seen turning in ${turning} frames`);
 });
