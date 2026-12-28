@@ -59,12 +59,24 @@ function otherForm(name, text) {
   return `write "${before} ${name}" in its short form`;
 }
 
+/** S3, F5: at the beginning of a sentence the voice leaves the letter out and says "three"; inside one it says it. */
+const LETTER_AND_FIGURE = /^[A-Z]\d+$/;
+
+const beginsSentence = (name, text) =>
+  text
+    .split(/(?<=[.?!])\s+/)
+    .some((sentence) => bare(sentence.trim().split(/\s+/)[0]).replace(/['’]s$/, '') === name);
+
 function wordProblem(name, why, often, terms, text) {
   const heard = why.match(/'([^']+)'/)?.[1] ?? why;
   const tried = Object.entries(terms).find(
     ([key]) => key.toLowerCase() === name.toLowerCase(),
   )?.[1];
   const what = `the voice cannot say "${name}": it is heard as "${heard}", ${often}`;
+  if (LETTER_AND_FIGURE.test(name) && beginsSentence(name, text)) {
+    const fix = `do not begin the sentence with it, there the voice loses its letter. Put words before it: "The event from ${name} ..."`;
+    return { what, fix };
+  }
   const other = otherForm(name, text);
   if (other) return { what, fix: `${other}, or word the sentence differently` };
   const write = tried

@@ -21,6 +21,20 @@ test('voice: words it does not know are named before anything is spoken, with th
   same(unsure({ lines: [RIGHT, RIGHT], guessed }, lines), [], 'of lines that are right:');
 });
 
+test('voice: a letter with a figure that the voice loses at the beginning of a sentence gets words before it', () => {
+  const lost = (text, name = 'S3') => {
+    const faults = [[name, `heard [θ ɹ iː] and 'three'`, 8]];
+    const voice = { lines: [{ faults, takes: 8 }] };
+    return unsaid(voice, [{ who: 'learner', line: 4, text }])[0];
+  };
+  const { what, fix } = lost('S3 reports every file.');
+  same(what, 'the voice cannot say "S3": it is heard as "three", in 8 of 8 takes');
+  ok(/^do not begin the sentence with it.*Put words before it: "The event from S3/.test(fix), fix);
+  same(lost('It is there. S3 reports it.').fix, fix);
+  ok(/write how it sounds/.test(lost('It is in S3.').fix));
+  ok(/write how it sounds/.test(lost('TLS ends there.', 'TLS').fix));
+});
+
 test('voice: a word that cannot be said is a problem with its line, what was heard and a repair', () => {
   const voice = {
     lines: [{ takes: 8, faults: [['Priya', "heard [p l iː] and 'plea'", 7]] }, RIGHT],
