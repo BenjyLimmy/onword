@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as onword from 'onword';
 import { Node } from '../../src/part/index.js';
-import { OWN_NAMES } from '../../src/parts/custom/custom.js';
+import { TAKEN_NAMES } from '../../src/parts/custom/custom.js';
 import { same } from '../support/assert.js';
 import { build } from '../support/build.js';
 import { exampleNames, loadExample } from '../support/examples.js';
@@ -73,5 +73,5 @@ test('reference: every name that it imports can be imported', () => {
 
 test('reference: the names that a state of a drawing may not have are those of the code', () => {
   const [, names] = /^state: names that are taken: (.*)$/m.exec(reference);
-  same(names, OWN_NAMES.join(' '));
+  same(names, TAKEN_NAMES.join(' '));
 });

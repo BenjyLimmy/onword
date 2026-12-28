@@ -172,17 +172,19 @@ test('how long: an option that a value does not know is told, and never dropped'
   );
 });
 
-test('how long: a state that is itself called d is a state', () => {
-  let drawing;
-  const film = build(() => {
-    drawing = custom({ w: 90, h: 90, state: { a: 0, d: 0 }, draw: () => {} });
-    show(drawing);
-    say`One ${() => drawing.to({ a: 1 }, { d: 1 })}two three four five six seven eight.`;
-  });
-  same(
-    film.at(film.duration, () => [drawing.now.a, drawing.now.d]),
-    [1, 1],
-  );
+test('how long: a state that is called like an option of .to() is told when the drawing is made, with the names that are taken', () => {
+  for (const name of ['d', 'even', 'sound']) {
+    const { problems } = build(() => {
+      const drawing = custom({ w: 90, h: 90, state: { a: 0, [name]: 0 }, draw: () => {} });
+      show(drawing);
+      say`One ${() => drawing.to({ [name]: 1 })}two three four five six seven eight.`;
+    });
+    same(
+      problems.map(({ what }) => what),
+      [`the state "${name}" of a custom() has a name that .to() takes as an option`],
+    );
+    ok(/taken are t, w, h, .*, d, even, sound$/.test(problems[0].fix), problems[0].fix);
+  }
 });
 
 test('how long: a change is over in time for the next picture, so that no word waits', () => {

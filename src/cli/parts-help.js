@@ -3,7 +3,7 @@ import { SMALLEST_PX } from '../check/index.js';
 import { alias, HUES, icons, RADIUS, STAGE, TEXT, themes, WIDTH } from '../draw/index.js';
 import { HEARD_FIRST, SOUNDS } from '../part/index.js';
 import { STYLES } from '../parts/custom/author-pen.js';
-import { OWN_NAMES, TO_TAKES } from '../parts/custom/custom.js';
+import { TAKEN_NAMES, TO_TAKES } from '../parts/custom/custom.js';
 import { NAME } from '../project.js';
 import { LAST } from '../time/index.js';
 
@@ -70,7 +70,7 @@ text(['there', 'left', s.gone], x, y): two texts in one place, the first gone at
 halo: 'ground' keeps a line behind words off them. digits: 'even' gives all the same room. base: 'line' puts their foot at y. head: 'both', 'none'. smooth: a curve through all points
 rotate: degrees, clockwise. alpha: 0..1. quiet: 0..1 lets a group sink into the ground, as focus() does. scope: 'terminal' gives it the colours of a terminal
 light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in the middle, nothing at the rim
-state: names that are taken: ${OWN_NAMES.join(' ')}
+state: names that are taken: ${TAKEN_NAMES.join(' ')}
 .to(state, { ${TO_TAKES.join(', ')} }): d is the time of all that stands in this call, so a word that only appears gets a call of its own.
   Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
   A state that is a word turns over at once, in ${LAST.turn} s; in one step with numbers that glide, at the half of their time. So does a number named in steps: ['tries'].

@@ -84,7 +84,7 @@ test('parts custom: a colour, a style or a state that is refused elsewhere is no
     onword.show(onword.custom({ w: 9, h: 9, state: { out: 1 }, draw() {} }));
     onword.say`One.`;
   });
-  const [, taken] = /itself uses (.*)$/.exec(problems[0].fix);
+  const [, taken] = /taken are (.*)$/.exec(problems[0].fix);
   ok(help.includes(taken.replaceAll(', ', ' ')), taken);
   const moved = [...onword.custom.def.doc.matchAll(/\.to\(\{ ([^}]*) \}/g)]
     .flatMap(([, states]) => states.split(', '))

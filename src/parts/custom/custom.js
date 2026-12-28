@@ -40,6 +40,10 @@ export const OWN_NAMES =
     ' ',
   );
 
+export const TO_TAKES = ['d', 'even', 'sound'];
+/** What a state cannot be called: behind a change, .to() would read it as an option. */
+export const TAKEN_NAMES = [...OWN_NAMES, ...TO_TAKES];
+
 /**
  * Whether a drawing shows nothing at this moment, so that it only
  * keeps a place free: its pen writes down whether it is used.
@@ -77,17 +81,9 @@ function mended({ w, h, draw }) {
   return { w: w > 0 ? w : 300, h: h > 0 ? h : 200, draw() {} };
 }
 
-export const TO_TAKES = ['d', 'even', 'sound'];
-
-/**
- * The states that .to() was given, and the options behind them. What is called like an option and is
- * a state is the state.
- */
+/** The states that .to() was given, and the options behind them. */
 function statesAndHow(pic, given) {
-  const isState = (last) => {
-    const names = Object.keys(last);
-    return !names.some((name) => TO_TAKES.includes(name)) || names.some((name) => pic.tracks[name]);
-  };
+  const isState = (last) => !Object.keys(last).some((name) => TO_TAKES.includes(name));
   const { steps, options } = stepsAndOptions(given, isState);
   if (!options) return { steps };
   const { d, even, sound } = known(options, TO_TAKES, `${pic.title}.to()`);
@@ -281,11 +277,12 @@ export const custom = ({
   ...options
 } = {}) => {
   const picture = mended({ w, h, draw });
-  const taken = Object.keys(state).find((key) => OWN_NAMES.includes(key));
+  const taken = Object.keys(state).find((key) => TAKEN_NAMES.includes(key));
   if (taken) {
+    const isOption = TO_TAKES.includes(taken);
     problem(
-      `the state "${taken}" of a custom() has a name that ${NAME} fills in itself`,
-      `call it something else; ${NAME} itself uses ${OWN_NAMES.join(', ')}`,
+      `the state "${taken}" of a custom() has a name that ${isOption ? '.to() takes as an option' : `${NAME} fills in itself`}`,
+      `call it something else; taken are ${TAKEN_NAMES.join(', ')}`,
     );
   }
   const entries = Object.entries(state);
