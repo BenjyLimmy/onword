@@ -14,10 +14,10 @@ import {
   table,
   text,
   think,
+  zoom,
 } from 'onword';
 
 const colours = { order: 'blue', lost: 'red', late: 'yellow', good: 'green' };
-
 export default film('Three ways to tell the baker', { colours }, () => {
   const [shop1, shop2, shop3] = [1, 2, 3].map(() => box('shop'));
   const bakers = [1, 2, 3].map(() => box('baker'));
@@ -52,11 +52,12 @@ export default film('Three ways to tell the baker', { colours }, () => {
     ],
   );
   show(ways, call);
-  say`A shop can call its baker. ${bring(byTray, note)}It can leave a note in a tray. ${bring(byTwo, both)}Or pay two bakers.`;
+  zoom(byCall);
+  say`A shop can call its baker. ${bring(byTray, note)}${() => zoom()}It can leave a note in a tray. ${bring(byTwo, both)}Or pay two bakers.`;
   say`Now the baker ${() => all(...bakers).out()}is out for an hour.`;
   say`Nobody ${() => call.send('order', { as: 'order', lost: true })}takes the call, and the order ${tell(byCall, 'lost', 'lost')}is lost.`;
   say`The note ${leave}waits in the tray, and the bread ${tell(byTray, 'late', 'late')}is late.`;
-  say`The second baker ${bake}starts at once, but he ${tell(byTwo, 'a second wage', 'late')}costs a second wage.`;
+  say`The second baker ${bake}starts at once, ${tell(byTwo, 'a second wage', 'late')}for a second wage.`;
   show(costs);
   ask`So which one do I take?`;
   think(5);
