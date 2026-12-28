@@ -2,15 +2,16 @@
 import { test } from 'node:test';
 import { box, custom, say, show, value } from 'onword';
 import { passedThrough } from '../../src/check/passed-through.js';
-import { same } from '../support/assert.js';
+import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
 import { expectText } from '../support/problems.js';
 
 const WORDS = ['UPLOADED', 'PROCESSING', 'FAILED', 'READY'];
 
 /** A row that has its state as a place in a list of words, and how often it was tried. */
-const rowOf = (is, tries = 0) =>
+const rowOf = (is, tries = 0, steps = []) =>
   custom({
+    steps,
     w: 900,
     h: 200,
     name: 'the row',
@@ -22,10 +23,10 @@ const rowOf = (is, tries = 0) =>
     },
   });
 
-const notesOn = (is, tries, change) =>
+const notesOn = (is, tries, change, steps) =>
   passedThrough(
     build(() => {
-      const row = rowOf(is, tries);
+      const row = rowOf(is, tries, steps);
       show(row);
       say`At first it is like this. ${() => change(row)}And then somebody makes it begin again.`;
     }),
@@ -39,6 +40,7 @@ test('passed: the word between two others is told, with where it came from, the 
   );
   expectText(found, /, and so do 4, 3, 2, 1: it is never so there/);
   expectText(found, /\.jump\(\{ is: 0, tries: 0 \}\)/);
+  expectText(found, /steps: \['is', 'tries'\]/);
   same(more, []);
 });
 
@@ -51,6 +53,15 @@ test('passed: with .jump() no word is passed, nor from one word to the next', ()
     notesOn(1, 0, (row) => row.to({ is: 2 })),
     [],
   );
+});
+
+test('passed: a number that is named in steps passes no word and no count', () => {
+  const again = (row) => row.to({ is: 0, tries: 0 });
+  same(notesOn(2, 5, again, ['is', 'tries']), []);
+  const [found, ...more] = notesOn(2, 5, again, ['tries']);
+  expectText(found, /^"PROCESSING" stands/);
+  expectText(found, /steps: \['is'\]/);
+  same(more, []);
 });
 
 test('passed: a count that runs, a drawing that goes through its phases, and words that stand long enough are no fault', () => {
@@ -84,5 +95,6 @@ test('passed: a value() that chooses the word is seen too', () => {
   });
   const [found, ...more] = passedThrough(film);
   expectText(found.text, /^"FAILED" stands in "the sign" .* from "READY" to "PROCESSING"/);
+  ok(!/steps/.test(found.text), 'a value is no state that could be named there');
   same(more, []);
 });

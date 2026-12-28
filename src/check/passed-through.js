@@ -74,14 +74,19 @@ function noteOn(film, node, changes) {
   const stand = names.length > 1 ? 'stand' : 'stands';
   const states = changes.flatMap(({ track }) => {
     const name = node.names.find((one) => node.tracks[one] === track);
-    return name ? [`${name}: ${track.at(t + d)}`] : [];
+    return name ? [{ name, value: track.at(t + d) }] : [];
   });
-  const jump = `.jump({ ${states.join(', ') || '...'} })`;
+  const patch = states.map(({ name, value }) => `${name}: ${value}`).join(', ') || '...';
+  const named = states.map(({ name }) => `'${name}'`).join(', ');
+  const steps =
+    named && node.def.name === 'custom'
+      ? `; or write steps: [${named}] beside its state, and every .to() does that`
+      : '';
   return [
     {
       line: cue?.source ?? film.lines.find((line) => line.start > t)?.line ?? 0,
       t,
-      text: `${names.join(', ')} ${stand} in ${bare(node, film, t)} for ${longest.toFixed(1)} s${way}${beside}: it is never so there. A number that chooses a word, or a count that begins again, is no amount that goes there: ${jump} lets the old fade out and the new fade in`,
+      text: `${names.join(', ')} ${stand} in ${bare(node, film, t)} for ${longest.toFixed(1)} s${way}${beside}: it is never so there. A number that chooses a word, or a count that begins again, is no amount that goes there: .jump({ ${patch} }) lets the old fade out and the new fade in${steps}`,
     },
   ];
 }
