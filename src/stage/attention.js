@@ -1,11 +1,28 @@
 // What the viewer is pointed to: the mark, the focus, the camera.
 
-import { quote, site } from '../problems.js';
+import { flat, Node, Span } from '../part/index.js';
+import { nothing, quote, site } from '../problems.js';
 import { LAST } from '../time/index.js';
 import { beginNear, closeTo, dock, fly, HOME, justShown, tellIfStill } from './camera.js';
 
 /** A link that was swapped is spoken of by the one that stands in its place. */
 const newest = (thing) => (thing.heir ? newest(thing.heir) : thing);
+
+/** What the camera goes to: a part, or all parts of a list together. */
+function oneOf(film, given) {
+  if (!Array.isArray(given) && !given?.isMany) return given;
+  const parts = flat([given]).filter((x) => x !== nothing && !x?.isNothing);
+  const wrong = parts.find((x) => !(x instanceof Node));
+  if (wrong !== undefined || !parts.length) {
+    film.problem(
+      `zoom() takes parts, and got ${wrong === undefined ? 'an empty list' : quote(wrong)}`,
+      "write zoom([a, map.at('b')]), or zoom() for the whole picture",
+    );
+    return null;
+  }
+  const nodes = parts.flatMap((x) => x.nodes ?? x);
+  return nodes.length > 1 ? new Span(parts[0].owner ?? parts[0], nodes) : nodes[0];
+}
 
 export const attention = {
   aim(list, x) {
@@ -56,7 +73,9 @@ export const attention = {
    * `d`: the seconds of the flight. `keep`: what stays where it is on the screen meanwhile. Right
    * after show() the picture begins there, unless the flight has seconds of its own.
    */
-  zoom(x, times, { d, keep = [] } = {}) {
+  zoom(given, times, { d, keep = [] } = {}) {
+    const x = oneOf(this, given);
+    if (x === null) return;
     // without a thing, a window that was narrowed opens again
     const windows = x ? [] : this.nodes.filter((n) => n.def.zoom && this.onStage(n));
     for (const n of windows) n.def.zoom.call(n);

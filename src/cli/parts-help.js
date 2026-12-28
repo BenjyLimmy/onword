@@ -108,6 +108,7 @@ say\`Two phones send six requests. \${() => k.to(5)}Five phones send fifteen, \$
     doc: `zoom(x): the camera goes straight to x and follows it when it moves; zoom() goes straight back
 A new picture begins whole, or near with zoom(land.at('town')) right after show(land), in the same function or between the same two lines: the last one goes as it was seen, and no flight is seen, unless something of it stays or zoom has { d }.
 x         a part, a piece of one, or a place that a drawing names: pic.at('town'). A part comes at most 2.2 times nearer. A place [x, y, w, h] is shown whole, with air round it, however small it is; one in the shape of the screen (16:9), in a drawing of the whole picture, is shown exactly, edge to edge.
+zoom([a, b])  so near that all of them are seen whole, with air round them.
 zoom(x, 8)  so many times nearer.
 { d: 3 }  the seconds of the flight, zoom({ d: 3 }) those of the way back. Without it 1.2 s, and a hundredfold 2.4 s: everything grows by equal ratios in equal times.
 { keep: [map, title] }  on the way in: these stay where they are on the screen, as large as they are, until the camera is back.
