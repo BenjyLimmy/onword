@@ -15,8 +15,8 @@ const snippets = [...reference.matchAll(/```js\n([\s\S]*?)```|`` (.+?) ``|`([^`]
 /** Films in which there is every kind of piece. */
 const FILMS = ['circle', ...exampleNames('parts').map((name) => `parts/${name}`)];
 
-/** What a drawing of the film's own is given: the pen, and what goes with its state. */
-function givenToDrawings() {
+/** What a drawing of the film's own has: its verbs, the pen, and what goes with its state. */
+function namesOfDrawings() {
   const names = new Set();
   const film = build(() => {
     onword.show(
@@ -33,6 +33,7 @@ function givenToDrawings() {
     onword.say`One.`;
   });
   film.frame(0);
+  for (const { def } of film.nodes) for (const verb in def.verbs) names.add(verb);
   return names;
 }
 
@@ -47,7 +48,7 @@ async function allVerbs() {
     ofValue = Object.getPrototypeOf(onword.value(0));
   });
   const others = [Node.prototype, ofValue, Array.prototype].flatMap(Object.getOwnPropertyNames);
-  return new Set([...verbs, ...others, ...givenToDrawings()]);
+  return new Set([...verbs, ...others, ...namesOfDrawings()]);
 }
 
 test('reference: every verb that it names exists', async () => {

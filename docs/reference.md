@@ -787,6 +787,8 @@ w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(
 
 state: numbers, or lists of numbers. `.to({ angle: 2, high: 1 })` moves them together, softly at both ends; `.to({ apart: 1 }, { turn: 1 })` one after the other. They take the time there is; `{ d: 3 }` behind them is the seconds of all of them together. `.to(a).to(b)` begins both at once, each with its own time. A `value()` or a function is followed. Names that are taken: see below.
 
+`.jump({ sent: 0, crash: 0 })`: the same case again, or another one: what is different then fades over in 0.9 s, or in `{ d }`, and nothing flies back. A `.to()` behind it begins when all is there.
+
 `ends: { on: 0 }`: there it is over, as with `.out()`: what was just sent strikes it, traffic to it stops.
 
 s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h }` of a real part of the picture in px of the drawing, also while it moves. `pen.part(web)` draws that part in the drawing.

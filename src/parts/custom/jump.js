@@ -1,0 +1,127 @@
+// A drawing that goes over into another state without moving there: what changes fades away, and comes in as it is then.
+import { inspect } from '../../draw/index.js';
+import { problem } from '../../part/index.js';
+import { quote } from '../../problems.js';
+import { clamp, clock, smooth } from '../../time/index.js';
+
+export const JUMP_S = 0.9;
+/** The old fades in the first part of the time, the new comes in the last; between them the values change, and nobody sees it. */
+const FADE_SHARE = 0.44;
+
+/** The way of a value in a jump: it is there in the middle. */
+export const atHalf = (u) => (u < 0.5 ? 0 : 1);
+
+/** How much is seen of what changes, `u` of the time after the beginning. */
+const seenAt = (u) => smooth(clamp((u < 0.5 ? FADE_SHARE - u : u - 1 + FADE_SHARE) / FADE_SHARE));
+
+/** The jump in which a drawing is now: { t, d, names }, or nothing. */
+export const jumpNow = ({ jumps }) =>
+  jumps?.findLast(({ t, d }) => clock.t >= t && clock.t < t + d);
+
+/** A real part that stands at a named place does not fade with the drawing: where the place would be another one at once, the author is told. */
+export function tellMovedParts(node, next) {
+  const { now } = node;
+  for (const { def, place, kids } of node.kids) {
+    const at = def.isSeat && kids.length ? place.now.where.at : null;
+    if (typeof at !== 'function') continue;
+    const [here, there] = [now, { ...now, ...next }].map((s) => JSON.stringify(at(s)));
+    if (here === there) continue;
+    problem(
+      `what stands at ${quote(place.now.label)} of ${node.title} would be somewhere else at once`,
+      'draw it with pen.part() in the drawing, then it fades with the rest; or let it go there with .to()',
+    );
+  }
+}
+
+/** What a drawing draws, and what it draws on the other side of the jump, at this very moment. */
+export function bothSides(node, { t, d, names }, s) {
+  const isBefore = clock.t < t + d / 2;
+  const there = isBefore ? t + d : t;
+  const other = Object.fromEntries(names.map((name) => [name, node.tracks[name].at(there)]));
+  return { other: { ...s, ...other }, share: seenAt((clock.t - t) / d) };
+}
+
+const HEAD_LENGTH = { g: 10, k: 6 }; // of a group and a window: all but what follows from the content
+const CONTENT = { g: 11, k: 6 };
+const contentOf = (op) => op[CONTENT[op[0]]];
+const headOf = (op) => HEAD_LENGTH[op[0]] && JSON.stringify(op.slice(0, HEAD_LENGTH[op[0]]));
+
+const EDGE_PX = 40; // a line is wider than its path
+function boxOf(ops) {
+  const items = inspect(ops);
+  return [
+    Math.min(...items.map(({ x0 }) => x0)) - EDGE_PX,
+    Math.min(...items.map(({ y0 }) => y0)) - EDGE_PX,
+    Math.max(...items.map(({ x1 }) => x1)) + EDGE_PX,
+    Math.max(...items.map(({ y1 }) => y1)) + EDGE_PX,
+  ].map(Math.round);
+}
+
+/** Several shapes that fade as one, so that nothing shines through that one of them covers. */
+const faded = (ops, share) => ['g', 0, 0, 1, 0, 0, 0, share, -1, 0, boxOf(ops), ops];
+
+/** What stands in the first list and not in the second one. */
+function onlyIn(list, other) {
+  const left = Map.groupBy(other, (op) => JSON.stringify(op));
+  return new Set(list.filter((op) => !left.get(JSON.stringify(op))?.pop()));
+}
+
+/** For each group that differs in a part of it only: the one that stands in the same place in the other list. */
+function pairsOf(gone, come) {
+  const others = Map.groupBy([...come].filter(headOf), headOf);
+  const pairs = new Map();
+  for (const op of gone) {
+    const other = headOf(op) && others.get(headOf(op))?.shift();
+    if (other && haveInCommon(contentOf(op), contentOf(other))) pairs.set(op, other);
+  }
+  return pairs;
+}
+
+function haveInCommon(list, other) {
+  const gone = onlyIn(list, other);
+  return gone.size < list.length || pairsOf(gone, onlyIn(other, list)).size > 0;
+}
+
+const isShape = ({ kind, fill }) => fill && kind !== 'text' && kind !== 'icon';
+const isIn = (item, { x0, y0, x1, y1 }) => {
+  const [x, y] = [(item.x0 + item.x1) / 2, (item.y0 + item.y1) / 2];
+  return x > x0 && x < x1 && y > y0 && y < y1;
+};
+
+/** Whether these are words on one of the shapes: they would stand on nothing without it. */
+function areWordsOn(shapes, op) {
+  if (!shapes.length) return false;
+  const items = inspect([op]);
+  return items.every((item) => item.kind === 'text' && shapes.some((shape) => isIn(item, shape)));
+}
+
+/**
+ * A display list in which everything fades that is not in the other one too, with the words that
+ * stand on it. What both have stays as it is, also within a group that stands in the same place.
+ */
+export function fadeWhatDiffers(list, other, share) {
+  const gone = onlyIn(list, other);
+  const come = onlyIn(other, list);
+  const pairs = pairsOf(gone, come);
+  const paired = new Set([...pairs.keys(), ...pairs.values()]);
+  const alone = [...gone, ...come].filter((op) => !paired.has(op));
+  const shapes = inspect(alone).filter(isShape);
+  const out = [];
+  let differ = [];
+  const flush = () => {
+    if (differ.length && share > 0 && inspect(differ).length) out.push(faded(differ, share));
+    differ = [];
+  };
+  for (const op of list) {
+    const pair = pairs.get(op);
+    if (!pair && (gone.has(op) || areWordsOn(shapes, op))) {
+      differ.push(op);
+      continue;
+    }
+    flush();
+    const inner = pair && fadeWhatDiffers(contentOf(op), contentOf(pair), share);
+    out.push(pair ? op.with(CONTENT[op[0]], inner) : op);
+  }
+  flush();
+  return out;
+}

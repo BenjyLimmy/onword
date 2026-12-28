@@ -130,7 +130,7 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 
 - `` say`...` `` is the narrator, `` ask`...` `` the learner. A function inside runs at the word after it, one at the end when the line ends, and code between two lines in the gap. Make all parts inside the function given to `film()`.
 - **Leave words after a change**: `.to()` lasts as long as the words up to the next one, 0.6 to 2.4 s. `{ d: 3 }` sets the seconds. `.run(x)` of a value goes at an even pace and is there when the sentence ends, or after `{ d: 6 }`.
-- **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once, each with a `{ d }` of its own. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both. What only appears gets a call of its own, or it fades in for 4 s.
+- **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once, each with a `{ d }` of its own. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both. `pic.jump({ a: 0 })` starts the case again: what differs fades, nothing flies back. What only appears gets a call of its own, or it fades in for 4 s.
 - **`.flow(rate)` goes on by itself**, so much a second, through every rest, and nothing waits for it; `.flow(0)` holds it.
 - The rests come by themselves. `pause()` adds 1 s, `` say.quick`...` `` leaves out the second after each step of a series.
 - `check` refuses 2 s in which nobody speaks, unless `pause()`, `think()` or a movement with `{ d }`, up to 6 s, fills them, and a picture that for 8 s of speech stands still, or only flows, with no ring or focus. Rings alone for over 25 s get a remark. Why, and all other times: `docs/timing.md`.
