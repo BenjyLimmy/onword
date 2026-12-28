@@ -191,10 +191,16 @@ function drawSub(pen, { sub }, { x, y, growth, isBeside, alpha = 1 }) {
     });
 }
 
+/** Which of its ways a card is on, from 1, or 0 while it stands; after its last one it stands. */
+function wayOn({ trips = [] }, trip) {
+  const n = Math.min(Math.ceil(trip), trips.length);
+  return n > trip ? n : 0;
+}
+
 /** How much is seen of a card on its way. */
 function seenOnWay({ trips, isMessage }, trip) {
-  const n = Math.ceil(trip);
-  if (n === trip) return isMessage ? 0 : 1;
+  const n = wayOn({ trips }, trip);
+  if (!n) return isMessage ? 0 : 1;
   return shareSeen(trips[n - 1].passing, trip - n + 1);
 }
 
@@ -244,8 +250,8 @@ const cardLook = {
   verbs: {
     /** Where its middle is on its way, or nothing while it stands. */
     stand({ trip }) {
-      const n = Math.ceil(trip);
-      if (n === trip) return null;
+      const n = wayOn(this, trip);
+      if (!n) return null;
       const points = this.board.pathOf(this, n - 1);
       const { passing } = this.trips[n - 1];
       return points && pointAt(points, placeOnWay(passing, trip - n + 1));
