@@ -10,6 +10,13 @@ export function setBound(cells, name, n, { as } = {}) {
     cells.change(`${name}On`, 0, { d: LAST.state });
     return cells;
   }
+  if (cells.now.rows !== undefined || cells.tracks.parted.target()) {
+    problem(
+      `${cells.title}.${name}(${quote(n)}): a bound goes along rows, and these stand in columns or in two groups`,
+      'give columns in place of rows; or a wall between two groups: .part(4, { wall: true })',
+    );
+    return cells;
+  }
   if (!(n >= 1 && n <= cells.kids.length && Number.isInteger(n))) {
     problem(
       `${cells.title}.${name}(${quote(n)}): there is no place ${quote(n)}, it has ${cells.kids.length}`,

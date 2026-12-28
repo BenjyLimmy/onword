@@ -128,6 +128,7 @@ export const VERBS = {
       fill: [(c, p) => c.x.fill(9, p), { as: 'good', order: 'scatter', except: [7] }],
       empty: [(c, p) => c.x.empty(p), { order: 'scatter' }],
       to: [(c) => c.x.to(4)],
+      part: [(c, p) => c.x.part(3, p), { wall: true }],
     },
   ],
   graph: [

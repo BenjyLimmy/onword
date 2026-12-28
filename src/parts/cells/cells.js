@@ -10,6 +10,7 @@ import { drawBound, setBound } from './bounds.js';
 import { BARE_BELOW_PX, cell } from './cell.js';
 import { evenOut } from './even-out.js';
 import { fillWith } from './fill-with.js';
+import { areGroups, drawGroups, layoutOf, partAfter } from './groups.js';
 import { edgeOf, NAMED_PX } from './size.js';
 import { spotsOf } from './spots.js';
 
@@ -20,10 +21,10 @@ import { spotsOf } from './spots.js';
 const LEAST_CELL_PX = 22;
 
 export const cells = part('cells', {
-  doc: `cells(n, { columns, icon, label, as }): n equal things (servers, requests, bytes) that count as one.
+  doc: `cells(n, { columns, icon, label, as }): n equal things (servers, requests, bytes) that count as one. { rows: 4 } in place of columns: counted down the columns, so that they fill from the left end; { count: 'workers' }: how many they are stands beside them.
 .fill(k, { as, order: 'scatter', except: 47 }) fills the first k, one after the other while the words are said; k may be a value(): as it goes, places fill and empty again, but what was filled in another colour before keeps it until its turn comes, so .fill(30, { as: 'yours' }).fill(k, { as: 'rent' }) shows one amount in two parts. .empty() leaves empty places. .as() colours all of them, .at(7).as() one.
-.at(7) or .at([2, 5]) from 2 to 5: .as() .fill() .empty() .out() .mark(). .to(5): there are five now; a crowd gathers round those that were there, as fast as a number() counts that is told the same. .keep([2, 5]): only these stay, and close up in the middle. .most(4, { as }): a wall after place 4, no more may be filled; .least(3, { as }): a line under the first three, so many must stay filled; .most(5) moves it, .most(null) takes it away. .reset(): as at first.
-Always square; cells that are seen together are equally large, and shrink and grow together. An icon that would be under 24 px is a problem that says so. size: 's'|'m'|'l'|'xl' asks for one; check says when there is no room for it, and what takes it.`,
+.at(7) or .at([2, 5]) from 2 to 5: .as() .fill() .empty() .out() .mark(). .to(5): there are five now; a crowd gathers round those that were there, as fast as a number() counts that is told the same. .keep([2, 5]): only these stay, and close up in the middle. .most(4, { as }): a wall after place 4, no more may be filled; .least(3, { as }): a line under the first three, so many must stay filled; .most(5) moves it, .most(null) takes it away. .part(12): the first 12 go apart from the others, each group with its number; { wall: true }: a wall comes between; .part(null): together again. .reset(): as at first.
+Always square; cells that are seen together are equally large, and shrink and grow together. size: 's'|'m'|'l'|'xl' asks for one; check says when there is no room for it, and what takes it.`,
   example: `const page = cells(100, { columns: 10, label: 'one page, a hundred servers' });
 show(page);
 say\`Ninety-nine \${() => page.fill(100, { as: 'quick', order: 'scatter', except: 47 })}answers come back, one by one.\`;
@@ -33,11 +34,16 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
   args: ['n'],
   ring: [4, 4],
   named: NAMED_PX,
-  hidden: ['mostAt', 'mostOn', 'leastAt', 'leastOn'],
+  hidden: ['mostAt', 'mostOn', 'leastAt', 'leastOn', 'parted', 'apart', 'wall'],
   atStart: ['icon'],
   props: {
     n: ['fixed', 1],
     columns: 'fixed',
+    rows: 'fixed',
+    count: 'fixed',
+    parted: 'fixed',
+    apart: ['amount', 0],
+    wall: ['amount', 0],
     icon: 'icon',
     size: ['fixed', 'auto'],
     mostAt: ['number', 0],
@@ -45,13 +51,20 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
     leastAt: ['number', 0],
     leastOn: ['amount', 0],
   },
-  options: { fill: ['as', 'order', 'except'], empty: ['order'], most: ['as'], least: ['as'] },
+  options: {
+    fill: ['as', 'order', 'except'],
+    empty: ['order'],
+    most: ['as'],
+    least: ['as'],
+    part: ['wall'],
+  },
   make() {
     this.setKids(Array.from({ length: this.now.n }, () => cell({ icon: this.now.icon })));
   },
   size(_pen, s) {
-    const columns = columnsOf(s);
-    const rows = Math.ceil(Math.max(1, s.kids.length) / columns);
+    const groups = areGroups(this, s) ? layoutOf(this, s, s.kids.length) : null;
+    const columns = groups?.room ?? columnsOf(s);
+    const rows = groups?.high ?? Math.ceil(Math.max(1, s.kids.length) / columns);
     const one = NAMED_PX[s.size] ?? edgeOf(this);
     const least = Math.min(LEAST_CELL_PX, one);
     return {
@@ -73,6 +86,7 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
   draw(pen, s) {
     drawBound(pen, this, s, 'most');
     drawBound(pen, this, s, 'least');
+    if (areGroups(this, s)) drawGroups(pen, this, s, blockOf(this, s, s.kids));
   },
   /**
    * What there is of it now: its label comes along when some
@@ -122,6 +136,10 @@ say\`Load it again: \${() => page.reset()}everything starts over.\`;`,
     /** So many places must stay filled: a line lies under them. */
     least(n, options) {
       return setBound(this, 'least', n, options);
+    },
+    /** The first n go apart from the others, and a wall comes between; null brings all together. */
+    part(n, options) {
+      return partAfter(this, n, options);
     },
     fill(count = this.kids.length, { as, order, except = [] } = {}) {
       if (count?.isValue || isLive(count)) {

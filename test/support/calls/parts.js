@@ -36,7 +36,16 @@ export const PARTS = {
   number: [(p) => on(o.number(5.25, p)), { unit: 'm', digits: 0, typed: 0.5 }],
   cells: [
     (p) => on(o.cells(6, p)),
-    { columns: 2, icon: 'server', mostAt: 3, mostOn: 1, leastAt: 3, leastOn: 1 },
+    {
+      columns: 2,
+      rows: 2,
+      count: 'servers',
+      icon: 'server',
+      mostAt: 3,
+      mostOn: 1,
+      leastAt: 3,
+      leastOn: 1,
+    },
   ],
   list: [
     (p) => on(o.list(['a', 'b', 'c'], p)),

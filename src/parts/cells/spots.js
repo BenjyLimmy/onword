@@ -1,6 +1,7 @@
 // The column and the row of each cell.
 import { clock } from '../../time/index.js';
 import { columnsOf } from './block.js';
+import { areGroups, layoutOf } from './groups.js';
 import { columnsFor } from './size.js';
 
 /** When there are so many times as many, they gather round the few that were there. */
@@ -33,11 +34,24 @@ function fillUp(kids, kept, columns) {
   return spots;
 }
 
+/** In their groups, each counted from its left end. */
+function inGroups(node, s) {
+  const { groups, left } = layoutOf(node, s, s.kids.length);
+  return new Map(
+    s.kids.map(({ node: kid }, i) => {
+      const { from, x, lie } = groups.findLast((group) => group.from <= i);
+      const [column, row] = lie.spot(i - from);
+      return [kid, [left + x + column, row]];
+    }),
+  );
+}
+
 /**
  * Map of kid to [column, row] at this moment. When
  * more come, those that are there keep to each other.
  */
 export function spotsOf(node, s) {
+  if (areGroups(node, s)) return inGroups(node, s);
   const { first, keys } = node.members;
   const lists = [first, ...keys.filter((key) => key.t <= clock.t).map((key) => key.to)];
   let spots = new Map();

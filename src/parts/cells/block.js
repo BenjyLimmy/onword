@@ -3,6 +3,7 @@
 import { clamp, mix, smooth } from '../../part/index.js';
 import { clock } from '../../time/index.js';
 import { centred } from '../shared/order.js';
+import { areGroups, layoutOf } from './groups.js';
 import { columnsFor, edgeOf, NAMED_PX } from './size.js';
 
 export function columnsOf(s) {
@@ -18,11 +19,12 @@ const sinceNow = (cells) => cells.members.keys.findLast(({ t }) => t <= clock.t)
  * wait for others to come, until .keep() leaves some, which stand in the middle.
  */
 export function blockOf(cells, s, { length }, since = sinceNow(cells)) {
-  const columns = s.columns ?? columnsFor(Math.max(1, length));
-  const rows = Math.ceil(Math.max(1, length) / columns);
+  const groups = areGroups(cells, s) ? layoutOf(cells, s, length) : null;
+  const columns = groups?.room ?? s.columns ?? columnsFor(Math.max(1, length));
+  const rows = groups?.high ?? Math.ceil(Math.max(1, length) / columns);
   const asked = NAMED_PX[s.size] ?? edgeOf(cells);
   const one = Math.min(s.w / columns, s.h / rows, asked, sizeLimitAt(cells, clock.t));
-  const filled = one * Math.min(columns, Math.max(1, length));
+  const filled = groups ? one * columns : one * Math.min(columns, Math.max(1, length));
   return {
     columns,
     one,
