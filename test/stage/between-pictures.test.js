@@ -223,3 +223,40 @@ test('zoom: that a picture would be whole without it is told', () => {
   });
   expectAmong(problemsOf(film), /zoom\(\) to custom "inn pilot crane" moves nothing/);
 });
+
+/** A sheet full of lines of writing. */
+const sheet = (word) =>
+  custom({
+    w: 1600,
+    h: 900,
+    name: `the ${word}`,
+    draw(pen) {
+      for (let y = 100; y < 900; y += 100) pen.text(`${word} ${y}`, 200, y, { size: 60 });
+    },
+  });
+
+const TRACE = 0.05; // of its strength: nobody sees what is as pale as that
+
+/** The words that are drawn in each frame after a change of picture, with how strong they are. */
+const framesAfter = (film, { t }, seconds) =>
+  Array.from({ length: Math.round(seconds / FRAME_S) }, (_, n) =>
+    textsAt(film, t + n * FRAME_S).filter(({ alpha }) => alpha > 0),
+  );
+
+test('one picture after another: only a trace of the old one is left when the new one begins, and the screen is never bare', () => {
+  const film = build(() => {
+    const [first, second] = [sheet('first'), sheet('second')];
+    show(first);
+    say`This is the first sheet, with a lot of writing on it.`;
+    say`${() => show(second)}This is the second sheet, and it is as full as the other one.`;
+    say`${() => show(first)}And here is the first one again, as it was before.`;
+    say`${() => show(second)}Then it is the turn of the second one for the last time.`;
+  });
+  const has = (items, word) => items.some(({ text }) => text.startsWith(word));
+  for (const picture of film.pictures.slice(1)) {
+    const frames = framesAfter(film, picture, 0.8);
+    const seen = frames.map((items) => items.filter(({ alpha }) => alpha > TRACE));
+    same(seen.filter((items) => has(items, 'first') && has(items, 'second')).length, 0);
+    same(frames.filter((items) => !items.length).length, 0);
+  }
+});

@@ -5,6 +5,7 @@ import { isTouching } from './homes.js';
 
 const MOST_LEFT = 0.5;
 const MOST_UNDER_WORDS = 0.2;
+const TRACE_S = 0.05;
 
 /** More would only cost time. */
 const MOST = 60;
@@ -19,11 +20,12 @@ export function timeEntrances(film, view) {
     const ends = list.map((entrance) => entrance.event.t + entrance.event.d);
     const last = Math.max(...ends, t + film.paceAt(t));
     const others = inTheWay(film, list, t);
-    const { free, least } = freeFrom(film, view, list, others, t, last);
+    const { free, least, apart, meets } = freeFrom(film, view, list, others, t, last);
     list.forEach((entrance, i) => {
       if (entrance.held) delayTo(entrance, Math.max(entrance.least, free[i] ?? last));
       else beginAt(entrance, free[i], least);
     });
+    if (apart) leaveFirst(apart, others, (j) => list.filter((_, i) => meets(i, j)));
   }
 }
 
@@ -82,7 +84,23 @@ function freeFrom(film, view, list, others, t, last) {
     });
     if (u > t + 0.8 && !free.includes(null)) break;
   }
-  return { free, least };
+  // a cut of the camera brings what stood somewhere else to the same place on the screen
+  const meets = (i, j) => apart.isCut || isTouching(ends[j], goals[i]);
+  return { free, least, apart, meets };
+}
+
+/**
+ * An old picture goes before the first new thing begins in its place: two drawings full of lines on
+ * each other cannot be read, however pale they are. Only a trace of it is left then, for no more than
+ * a glance, so that the frame is never empty. When that thing begins, has been found before.
+ */
+function leaveFirst({ leaving = [], t }, others, comeAt) {
+  for (const node of leaving) {
+    const key = node.seen.keys.find((one) => one.to === 0 && one.d && one.t >= t);
+    const own = others.flatMap((other, j) => (other.within(node) ? comeAt(j) : []));
+    const first = Math.min(...own.map(({ event }) => event.t));
+    if (key && first > key.t) key.d = Math.min(key.d, first - key.t + TRACE_S);
+  }
 }
 
 function stateOf(view, node, end) {

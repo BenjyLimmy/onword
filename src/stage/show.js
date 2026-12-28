@@ -131,7 +131,7 @@ function replacePicture(film, root) {
   const fading = goes ? fadeOld(film, old, t, root && !staying.size) : null;
   const left = before.filter((n) => !film.onStage(n));
   for (const n of left) n.gone = t + (film.still ? 0 : LAST.swap);
-  Object.assign(picture, { left, d: film.moveSeconds, fading });
+  Object.assign(picture, { left, d: film.moveSeconds, fading, leaving: goes ? [old] : [] });
   film.untie(t);
   return { picture, before, staying, entering };
 }

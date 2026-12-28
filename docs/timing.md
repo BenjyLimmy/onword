@@ -31,7 +31,7 @@ A message has arrived when its front touches the receiver. In the 0.8 s after th
 
 `{ lands: true }` turns this round: what is sent sets out early enough to arrive at its word.
 
-When a new part comes in, the others make room before its word, up to 1 s earlier. A new picture in the first words of a sentence comes in the silence before that sentence, and what the same function changed before `show` changes with it.
+When a new part comes in, the others make room before its word, up to 1 s earlier. A new picture in the first words of a sentence comes in the silence before that sentence, and what the same function changed before `show` changes with it. Two pictures do not lie on each other: of the old one no more than a trace is left when the first new thing begins in its place, about 0.25 s after it began to leave.
 
 A picture has room for everything that comes into it until the next `show`, so that `add`, `insert`, `swap` and `remove` move nothing that is there. A line that goes round something has its room too: what comes above or below its row stands beyond the line, and the line stays where it is. The room is there from the start when the picture is nearly complete when it opens. Otherwise it is made late, and that is one move for all, not one for each thing:
 
