@@ -88,7 +88,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 ## Calm pictures
 
-**Only what explains moves, one thing at a time, on a way that is seen. All else stands still, in even rows, equally large.** No badge, counter or small dot that the voice does not name. The rest of a code or table may stand there, pale. What finds no room gets another picture or another film: the screen never decides what is left out. A program or a store shows what it holds now: `system`; a map that every sentence changes: `board`. Stop the film anywhere: a clean drawing, nothing half covered, no lines that cross.
+**Only what explains moves, one thing at a time, on a way that is seen. All else stands still, in even rows, equally large.** No badge, counter or small dot that the voice does not name. The rest of a code or table may stand there, pale. What finds no room gets another picture: the screen never decides what is left out. A program or a store shows what it holds now: `system`; a map that every sentence changes: `board`. Stop the film anywhere: a clean drawing, nothing half covered, no lines that cross.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/media/busy-and-simple-dark.webp">
@@ -98,11 +98,11 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **Large.** What is read has 52 px (`'m'`) or more: on a phone everything is a fifth of its size. What is spoken of first is half as high as the screen, or the camera begins near it.
 - **A shape and a colour mean one thing** in the whole film. Three colours are enough.
 - **Colours from the subject, not from the examples.** The theme is light, or `{ theme: 'night' }`; another ground is a first `pen.rect` over the whole screen. A mix of two is a colour: `['red', 'yellow', 0.5]` is orange.
-- **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`.
+- **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`. One that returns is changed first, then shown.
 
 ## Tell one thing at a time
 
-- **One question, one answer** in a film, or in each `part()` of it: `part('What does it cost?', { found: 'a second wage' })` shows a card, and the next card what was `found`. The case comes before its name and its rule.
+- **One question, one answer** in a film, or in each `part()` of it: `part('What does it cost?', { found: 'a second wage' })` shows a card, and the next card what was `found`; for many, `{ list: false }`. The case comes before its name and its rule.
 - **One step a sentence: cause, effect, rest.** A step is what one function sets going: two steps are two sentences.
 - **Each thing comes with the sentence that needs it.** Open with what the first sentence is about.
 - **The picture says what is true.** What is gone, full or refused looks so and stays so, until the word that ends it. A label changes at its word, not before. A ring only points: enough for a reason, not for what happens.
@@ -119,9 +119,9 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 2. **Then write the whole film in one go.** `onword parts custom`, `value` and `zoom` tell all that a drawing takes. A film may import files beside it.
 3. **`onword check film.js`** names in seconds what refuses the film, each with a repair, then remarks and the pace. Mend all of it in one edit. Do not wait for the voice.
 4. **Look at the story**: the sheet that `check` names. Does each frame show what is said?
-5. **Look at the movement**: `onword look film.js --from 18 --to 21` puts 12 frames of it in one picture. `check` ends with this command for the largest. Has each thing a path? Does the effect begin where the cause arrives? Do things run in turn that should?
+5. **Look at the movement**: `onword look film.js --strips`, a row for each sentence; `--from 18 --to 21` shows 12 frames of one. Is the sender still alive? Does each thing change at its word, and the effect begin where the cause arrives?
 6. **Look at frames that you did not choose**: `onword look film.js 5 15 25 35`. Read each without its words: what does every bar, line, frame and colour claim, and is it true?
-7. **Once each**: `onword check film.js --story`, for what still stands and may contradict the words, and `onword look film.js --words`, the last frame of every sentence with the sentence under it: what does it claim by itself?
+7. **Once each**: `onword check film.js --story`, for what still contradicts the words, and `onword look film.js --words`, the middle of every sentence and below it the end: what does each claim by itself?
 8. **`onword make film.js`** waits for the voice, checks with its real times, draws, and proves one mp4 beside the film file.
 
 The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none` makes a film without speech. Another voice: `docs/voices.md`.
@@ -133,7 +133,7 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 - **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both; `{ d: [1, 3] }` for each. `pic.jump({ a: 0 })` starts the case again: what differs fades, nothing flies back. What only appears gets a call of its own, or it fades in for 4 s.
 - **`.flow(rate)` goes on by itself**, so much a second, through every rest, and nothing waits for it; `.flow(0)` holds it.
 - The rests come by themselves. `pause()` adds 1 s, `` say.quick`...` `` leaves out the second after each step of a series.
-- `check` refuses 2 s in which nobody speaks, unless `pause()`, `think()` or a movement with `{ d }`, up to 6 s, fills them, and a picture that for 8 s of speech stands still, or only flows, with no ring or focus. Rings alone for over 25 s get a remark. Why, and all other times: `docs/timing.md`.
+- `check` refuses 2 s in which nobody speaks, unless `pause()`, `think()` or a movement with `{ d }`, up to 6 s, fills them, and a picture that for 8 s of speech stands still, or only flows, with no ring or focus. Why, and all other times: `docs/timing.md`.
 
 ## A drawing of your own
 
@@ -142,7 +142,7 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 - **Draw one thing in a small function and call it many times**, with `pen.group({ x, y, scale, rotate }, fn)`. `rotate` is in degrees; a text has its middle at x, y. Spread a crowd by a rule of its number `i`, not by `Math.random()`: the film is built several times.
 - **`places` are named** for `mark`, `zoom` and real parts: `[x, y]`, `[x, y, w, h]`, a circle `{ x, y, r }`, or a function of the state that gives one. `pic.at('door').put(box('web'))` stands a part there, and it goes along. `s.of(web)` tells where a part is, `pen.part(web)` draws it turned or large.
 - **The camera moves when distance is the sentence**: `zoom(pic.at('window'), { d: 3 })`, and `zoom({ d: 3 })` back; right after `show(pic)` the film begins there.
-- **Drawings and values are silent until you say so**: `pic.to({ fall: 1 }, { sound: 'arrive' })` is heard when it ends, `clock.flow(5, { sound: { no: [10, 30] } })` at 10 and at 30. Give a sound to what explains, three to ten in a film or `part()`, and the same thing the same sound. With more than ten, a `show` is silent.
+- **Drawings and values are silent until you say so**: `pic.to({ fall: 1 }, { sound: 'arrive' })` is heard when it ends, `clock.flow(5, { sound: { no: [10, 30] } })` at 10 and at 30. Give a sound to what explains, three to ten in a film or `part()`, and the same thing the same sound. `film(title, { sounds: 'named' }, ...)` leaves out all others but that of `state: 'no'`.
 
 ## When it is not what you meant
 
