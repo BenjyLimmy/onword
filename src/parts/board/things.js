@@ -307,6 +307,15 @@ export const bar = part('bar', {
   },
 });
 
+/** A place that is kept free: it has its room, ways go round it, and nothing of it is seen. */
+export const freePlace = part('place', {
+  ...standing,
+  empty: () => true,
+  props: { box },
+  rect,
+  draw() {},
+});
+
 /** Carries a real part at its place on the board; one that is too large for the room it was given becomes smaller. */
 export const guest = part('drawing', {
   ...standing,

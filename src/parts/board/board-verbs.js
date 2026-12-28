@@ -9,8 +9,8 @@ import { custom } from '../custom/custom.js';
 import { knownStart } from '../custom/jump.js';
 import { slower } from './passing.js';
 import { wordsPx } from './room.js';
-import { isWay, kindOf, mean, ranOf, sceneAfter, waysIn } from './scenes.js';
-import { bar, card, goingCard, guest, passingCard, plate, words } from './things.js';
+import { isWay, kindOf, landingsIn, mean, ranOf, sceneAfter, waysIn } from './scenes.js';
+import { bar, card, freePlace, goingCard, guest, passingCard, plate, words } from './things.js';
 import { legsOf, stopOf } from './trips.js';
 import { way } from './way.js';
 
@@ -31,8 +31,9 @@ export function begin(board, things) {
 export const boardVerbs = {
   to(patch, { move, d, sound } = {}) {
     const scene = sceneAfter(this, this.scene, patch);
-    const trips = tripsTo(this, scene, move);
-    heard(this, knownSound(sound), () => enter(this, scene, { trips, d }));
+    const landings = new Map(landingsIn(patch).filter(([key]) => scene[key]));
+    const trips = tripsTo(this, scene, move, landings);
+    heard(this, knownSound(sound), () => enter(this, scene, { trips, d, landings }));
     return this;
   },
   /** The first scene again with this patch, or the last one: from 'here'. */
@@ -48,14 +49,15 @@ export const boardVerbs = {
 };
 
 /** What goes in this step: the cards that get another place, and those that the author sends. */
-function tripsTo(board, scene, move = {}) {
+function tripsTo(board, scene, move = {}, landings = new Map()) {
   const before = board.scene;
   const trips = [];
   const placeOf = (value) => value.in ?? [value.at, value.x, value.y].join();
   for (const [key, value] of Object.entries(scene)) {
     if (kindOf(key, value) !== 'card' || move[key] || !before[key]) continue;
     if (kindOf(key, before[key]) !== 'card') continue;
-    if (placeOf(before[key]) !== placeOf(value)) trips.push(tripOf(board, scene, key, []));
+    if (placeOf(before[key]) !== placeOf(value) || landings.has(key))
+      trips.push(tripOf(board, scene, key, []));
   }
   for (const [key, names] of Object.entries(move))
     if (isSent(scene, key)) trips.push(tripOf(board, scene, key, [names]));
@@ -115,12 +117,12 @@ function cardLike(scene, { key, row }, text) {
 }
 
 /** Everything goes over into the next scene. What goes somewhere is there before what it causes changes. */
-function enter(board, scene, { trips, isAnew = false, d }) {
+function enter(board, scene, { trips, isAnew = false, d, landings = new Map() }) {
   const { film } = rig;
   const before = board.scene;
   const i = board.scenes.length;
   const t = film?.t ?? 0;
-  const record = { values: scene, trips, isAnew, t, boxes: new Map(), site: site() };
+  const record = { values: scene, trips, isAnew, landings, t, boxes: new Map(), site: site() };
   board.scenes.push(record);
   board.scene = scene;
   // where something goes, that takes the seconds that are given
@@ -334,6 +336,7 @@ const MAKE = {
     words(String(text), { px: wordsPx({ size }), as }),
   bar: (_board, _key, { bar: share, name, sub, as }) => bar(share, { name, sub, as }),
   way: (_board, _key, { state, as }) => way({ state, as }),
+  empty: () => freePlace({}),
   code: (board, key, { code: text, size }) => standing(board, key, code('', text, { size })),
   cells: (board, key, { cells: n, of, as }) => {
     const all = of ?? n;
@@ -408,6 +411,7 @@ function update(step, node, before, value, isThere = false) {
 }
 
 const CHANGE = {
+  empty() {},
   way({ value, give }) {
     give('state', value.state);
     give('as', value.as);

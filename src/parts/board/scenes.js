@@ -4,9 +4,9 @@ import { isOptions, known, problem } from '../../part/index.js';
 import { near, quote } from '../../problems.js';
 
 /** What a thing is says its first word; without one of these it is a plate. */
-const KINDS = ['card', 'words', 'bar', 'cells', 'code', 'draw'];
+const KINDS = ['card', 'words', 'bar', 'cells', 'code', 'draw', 'empty'];
 /** What lies over what. */
-const LAYERS = ['way', 'plate', 'bar', 'cells', 'code', 'draw', 'words', 'card'];
+const LAYERS = ['way', 'empty', 'plate', 'bar', 'cells', 'code', 'draw', 'words', 'card'];
 export const layerOf = (kind) => LAYERS.indexOf(kind);
 const PLACE = ['at', 'x', 'y'];
 /** What each kind takes. A drawing also takes numbers of its own. */
@@ -17,6 +17,7 @@ const TAKES = {
   bar: ['bar', 'in', ...PLACE, 'w', 'name', 'sub', 'as'],
   cells: ['cells', 'of', 'in', ...PLACE, 'as'],
   code: ['code', 'in', ...PLACE, 'size'],
+  empty: ['empty', 'in', ...PLACE, 'w', 'h'],
   way: ['state', 'as'],
 };
 const ARROW = ' -> ';
@@ -35,12 +36,38 @@ export function sceneAfter(board, before, patch) {
         `${quote(key)} on ${board.title} is ${quote(given)}`,
         `write { ${quote(key)}: { ... } }, or null when it goes`,
       );
+    else if (given.onto !== undefined) landOn(board, after, before, { key, given });
     else if (isKnown(board, key, given, before)) after[key] = merged(key, before[key], given);
   }
   for (const [key, value] of Object.entries(after))
     if (value.in !== undefined && !hasRoomFor(board, after, key)) delete after[key];
   return after;
 }
+
+/** A card falls on another one: it stands where that one stood, with its small words and its look unless it has its own, and the other one is gone. */
+function landOn(board, after, before, { key, given: { onto, ...given } }) {
+  const under = before[onto];
+  if (onto === key || !under || kindOf(onto, under) !== 'card') {
+    const cards = Object.keys(before).filter((name) => kindOf(name, before[name]) === 'card');
+    const others = cards.filter((name) => name !== key);
+    problem(
+      `${quote(key)} falls onto ${quote(onto)}, and that is no other card on ${board.title}`,
+      others.length
+        ? `its cards are ${near(String(onto), others).map(quote).join(', ')}`
+        : undefined,
+    );
+    return;
+  }
+  const place = Object.fromEntries(['in', ...PLACE].map((name) => [name, under[name] ?? null]));
+  after[key] = merged(key, { ...under, ...before[key], ...place }, given);
+  delete after[onto];
+}
+
+/** The cards that fall on another one in this step: [the one that falls, the one that it takes the place of][]. */
+export const landingsIn = (patch) =>
+  Object.entries(patch ?? {})
+    .filter(([, given]) => given?.onto !== undefined)
+    .map(([key, { onto }]) => [key, onto]);
 
 /** A card stands in a plate or in a row of it, anything else in a plate. */
 function hasRoomFor(board, scene, key) {

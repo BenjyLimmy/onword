@@ -170,7 +170,9 @@ function standIn(pen, scene, { plan, foot }) {
   return { scene, boxes, insides, free, g, room, levels: new Map() };
 }
 
-function planScene(pen, now, { trips, isAnew, isFirst, i }, { plan, seats }) {
+function planScene(pen, now, { trips, landings, isAnew, isFirst, i }, { plan, seats }) {
+  // what falls on a card has the seat of that one
+  for (const [key, under] of landings ?? []) if (seats.has(under)) seats.set(key, seats.get(under));
   const before = isFirst ? null : plan.scenes[i - 1];
   const ways = routesOf(now, before?.now);
   const cards = seatCards(pen, now, { ways, seats: isAnew ? new Map() : seats, trips, all: seats });
@@ -235,7 +237,7 @@ function levelNames(stands) {
     }
 }
 
-const SOLID = ['plate', 'code', 'cells', 'draw'];
+const SOLID = ['plate', 'code', 'cells', 'draw', 'empty'];
 /** What a way goes round. What stands in a plate is in nobody's way. */
 const isSolid = (scene, key) =>
   SOLID.includes(kindOf(key, scene[key])) && scene[key].in === undefined;

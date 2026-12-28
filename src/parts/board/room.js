@@ -32,6 +32,8 @@ const ROW_GAP_PX = 8;
 export const ROW_INSET_PX = 14;
 /** The room of the tick beside the word on a card. */
 export const TICK_PX = 50;
+/** A place that is kept free, when the author does not say how large. */
+const EMPTY_PX = { w: 300, h: 200 };
 export const BAR_PX = { w: 420, h: 60, words: 56 };
 
 /** Lines that look like code are set in its letters: they have a sign of it, or begin with a word in capitals. */
@@ -72,6 +74,7 @@ export function needsOf(pen, key, value, room) {
       h: [[words.length ? BAR_PX.h + BAR_PX.words : BAR_PX.h, 0]],
     };
   }
+  if (kind === 'empty') return { w: [[0, value.w ?? EMPTY_PX.w]], h: [[0, value.h ?? EMPTY_PX.h]] };
   const { w = 300, h = 200 } = room.guests(key);
   // a drawing of the author's has the px that he gave it; code and cells grow with the words
   return kind === 'draw' ? { w: [[0, w]], h: [[0, h]] } : { w: [[w, 0]], h: [[h, 0]] };
