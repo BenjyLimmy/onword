@@ -130,7 +130,7 @@ Then change the words, or take the nearest film from `onword patterns`. [The gui
 | Command | Does |
 |---|---|
 | `onword check film.js` | Names the problems of a film, each with its line and a repair, and lists the pace of every step |
-| `onword look film.js 12 14.5` | Draws the frames at these seconds; `--from 18 --to 21` draws twelve frames of a stretch in one picture |
+| `onword look film.js 12 14.5` | Draws the frames at these seconds; `--from 18 --to 21` draws twelve frames of a stretch in one picture; `--words` the last frame of every sentence with the sentence under it |
 | `onword make film.js` | Speaks, checks, draws and mixes: one mp4 beside the file |
 | `onword parts [name]` | What a film can show; with a name, how to use it |
 | `onword patterns [name]` | Short films to start from |

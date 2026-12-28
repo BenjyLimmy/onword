@@ -1,5 +1,5 @@
 // onword look: frames of a film, one by one and side by side, and the numbers behind them.
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { Stop } from '../../system/index.js';
 import { chooseSpeaker } from '../../voice/index.js';
@@ -36,14 +36,42 @@ function secondOf(word) {
   throw new Stop(`"${word}" is not a second of the film: give seconds, or --from a --to b`);
 }
 
-export async function look([file, ...seconds], { from, to, theme, voice }) {
+/** Removes the sheets of the film as it was: it may have had more sentences. */
+async function removeWords(folder) {
+  const names = await readdir(folder).catch(() => []);
+  const old = names.filter((name) => /^words-\d+\.png$/.test(name));
+  await Promise.all(old.map((name) => rm(path.join(folder, name))));
+}
+
+/** The last frame of every sentence, with the sentence under it. */
+async function saveWords(view, folder, theme, save) {
+  await removeWords(folder);
+  let count = 0;
+  for (;;) {
+    const data = await view.call('words', count, theme);
+    if (!data) break;
+    count += 1;
+    await save(`words-${count}`, data);
+  }
+  if (!count) throw new Stop('nobody speaks in this film, so there is no sentence to look at');
+  console.log(
+    'of each frame: what does it claim by itself, and does the sentence under it say that?',
+  );
+}
+
+export async function look([file, ...seconds], { from, to, words, theme, voice }) {
   const speaker = chooseSpeaker(voice);
   const { full, folder } = await filmFile(file);
   const times = seconds.map(secondOf);
+  if (words && (times.length || from !== undefined || to !== undefined)) {
+    throw new Stop('--words shows every sentence: give no seconds with it');
+  }
   if ((from === undefined) !== (to === undefined)) {
     throw new Stop('--from and --to belong together: --from 66 --to 68');
   }
-  if (from === undefined && !times.length) throw new Stop('give seconds, or --from a --to b');
+  if (from === undefined && !times.length && !words) {
+    throw new Stop('give seconds, or --from a --to b, or --words');
+  }
   await inPage(async (view) => {
     const { film } = await openSpoken(view, full, speaker);
     if (film.failed) {
@@ -55,6 +83,10 @@ export async function look([file, ...seconds], { from, to, theme, voice }) {
       await savePicture(out, data);
       console.log(out);
     };
+    if (words) {
+      await saveWords(view, folder, theme, save);
+      return;
+    }
     const all = from === undefined ? times : stretch(from, to, film.duration);
     reportNumbers(await view.call('numbers', all), all, await readFile(full, 'utf8'));
     if (from !== undefined) {

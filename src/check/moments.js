@@ -127,3 +127,22 @@ export function sheetFrames(film) {
   }
   return list;
 }
+
+/**
+ * What every sentence leaves on the screen: the moment at which its last word is said and what it brought is there, before anything of the next sentence begins.
+ * @returns {{ t: number, row: object }[]} row: of the storyboard
+ */
+export function sentenceFrames(film) {
+  if (!film.lines.length || film.broken) return [];
+  const rows = story(film);
+  return rows.map((row, i) => {
+    const next = rows[i + 1];
+    const isAfter = (e) => !e.cue && e.t > row.end - 0.1; // what is done behind the line
+    const own = row.events.filter((e) => !isAfter(e) && e.kind !== 'flow');
+    const others = [...row.events.filter(isAfter), ...(next?.events ?? [])];
+    const begins = Math.min(next?.start ?? film.duration, ...others.map((e) => e.t));
+    const settled = Math.max(row.end, ...own.map((e) => e.t + e.d + 0.05));
+    const t = Math.min(settled, begins - 0.02);
+    return { t: Math.round(Math.max(row.start, t) * 1000) / 1000, row };
+  });
+}

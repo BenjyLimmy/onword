@@ -31,7 +31,8 @@ test('look: a stretch gives one picture; half a stretch, a stretch backwards and
     ok(/belong together/.test(await refused('--from', '2')));
     ok(/the later one last/.test(await refused('--from', '3', '--to', '2')));
     ok(/the later one last/.test(await refused('--from', 'x', '--to', '3')));
-    ok(/give seconds, or --from a --to b/.test(await refused()));
+    ok(/give seconds, or --from a --to b, or --words/.test(await refused()));
+    ok(/give no seconds with it/.test(await refused('--words', '12')));
     ok(/give seconds, or --from a --to b/.test(await refused('abc')));
     ok(/^"abc" is not a second/.test(await refused('12', 'abc', '--from', '1', '--to', '2')));
     ok(/^"abc" is not a second/.test(await refused('1', 'abc')));
@@ -64,4 +65,29 @@ test('look: a film has the theme that it gives itself, unless a flag asks for an
     const [day, night] = [await pictureOf(SMALL_FILM), await pictureOf(SMALL_FILM, '--night')];
     ok((await pictureOf(own)).equals(night), 'its own theme is not drawn');
     ok((await pictureOf(own, '--paper')).equals(day), '--paper does not win');
+  }));
+
+/** A film with so many sentences. */
+const filmOf = (count) => `import { box, film, say, show } from 'onword';
+export default film('Sentences', () => {
+  show(box('one'));
+  for (let i = 0; i < ${count}; i++) say\`One two three.\`;
+});`;
+
+test('look: --words gives the frame of every sentence, 20 to a sheet, and no old sheet stays', () =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'sentences.js');
+    const sheetsOf = async (count) => {
+      writeFileSync(file, filmOf(count));
+      const { code, out, lines } = await onword(['look', file, '--words'], { cache });
+      same(code, 0, out);
+      return lines.filter((line) => line.endsWith('.png'));
+    };
+    const long = await sheetsOf(21);
+    same(namesOf({ lines: long }), ['words-1.png', 'words-2.png']);
+    const [first, second] = long.map((sheet) => readFileSync(sheet).readUInt32BE(20));
+    ok(first > 4 * second, `the sheets are ${first} and ${second} px high`);
+    const short = await sheetsOf(20);
+    same(namesOf({ lines: short }), ['words-1.png']);
+    ok(!existsSync(long[1]), 'the second sheet of the film as it was is still there');
   }));

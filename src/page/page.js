@@ -3,7 +3,7 @@ import { drawingsFail, examine, numbersAt } from '../check/index.js';
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { explain, place } from '../problems.js';
-import { canvas, png, sheet, tiles } from './tiles.js';
+import { canvas, png, sheet, tiles, words } from './tiles.js';
 
 let film = null;
 let loads = 0;
@@ -97,6 +97,8 @@ window.rig = {
   sheet: ({ theme: asked } = {}) => sheet(film, { theme: asked ?? film.theme }),
   numbers: (times) => numbersAt(film, times),
   tiles: (times, asked) => tiles(film, times, asked ?? film.theme),
+  /** One sheet of the last frames of the sentences, counted from 0; null behind the last one. */
+  words: (n, asked) => words(film, n, asked ?? film.theme),
   parts,
   names: () => Object.keys(library),
 };
