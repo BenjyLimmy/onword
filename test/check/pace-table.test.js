@@ -1,6 +1,6 @@
 // The table of steps that check prints: how far, how long and how fast.
 import { test } from 'node:test';
-import { box, link, row, say, show } from 'onword';
+import { box, cells, link, row, say, show } from 'onword';
 import { table } from '../../src/check/pace-table.js';
 import { reportPace } from '../../src/cli/report.js';
 import { same } from '../support/assert.js';
@@ -55,4 +55,16 @@ test('pace: a flow has a row where it begins, changes and ends, and nothing stan
     ],
   );
   expectText(printed[2], /2 a second until \d+\.\d s .* begins$/);
+});
+
+test('pace: cells that get a colour and fill are counted once', () => {
+  const film = build(() => {
+    const pods = cells(12, { columns: 6 }).empty();
+    show(pods);
+    say`Now ${() => pods.fill(8, { as: 'good' })}eight of them are at work. And ${() => pods.fill(12, { as: 'good' })}then all of them are.`;
+  });
+  same(
+    table(film).map(({ leads }) => leads.replace(' one by one', '')),
+    ['8 cells turn good', '4 cells turn good'],
+  );
 });

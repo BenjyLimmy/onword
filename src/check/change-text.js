@@ -108,7 +108,7 @@ function partChange(film, e, events) {
   const { kind, node, t } = e;
   const before = kind === 'change' || kind === 'leave' ? t - 0.001 : t;
   const name = film.at(before, () => bare(node, film, before));
-  const told = (verb, rank) => ({ verb, rank, name, kind: node.def.name, t });
+  const told = (verb, rank) => ({ verb, rank, name, kind: node.def.name, t, node });
   if (VERBS[kind]) return told(...VERBS[kind]);
   if (kind === 'journey') {
     const isKnown = events.some((x) => x !== e && x.node === node && x.t === t);
@@ -152,7 +152,7 @@ function changesIn(film, e, { events, show, changed }) {
   return change ? [change] : [];
 }
 
-/** @returns {{ verb, rank, name, kind, t }[]} rank: what is told first of what happens at the same time */
+/** @returns {{ verb, rank, name, kind, t, node? }[]} rank: what is told first of what happens at the same time; node: the part that does it */
 export function changesOf(film, events) {
   const context = contextOf(events);
   return events.flatMap((e) => changesIn(film, e, context));

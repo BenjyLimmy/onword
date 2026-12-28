@@ -19,19 +19,22 @@ function grouped(changes) {
   const groups = [];
   let first = 0; // the first group of this moment
   for (const [i, change] of changes.entries()) {
-    const { verb, kind, name, t } = change;
+    const { verb, kind, name, t, node } = change;
     if (i && t - changes[i - 1].t >= THEN_S) first = groups.length;
     const isSame = (group) => group?.verb === verb && group.kind === kind;
     const goesOn = first === groups.length && isSame(groups.at(-1));
     const group = groups.slice(first).find(isSame) ?? (goesOn ? groups.at(-1) : null);
     if (!group) {
-      groups.push({ ...change, names: [name], last: t });
+      groups.push({ ...change, names: [name], nodes: new Set([node]), last: t });
       continue;
     }
     group.isOneByOne ||= t - group.last >= THEN_S;
     group.last = t;
     if (group === groups[first - 1]) first -= 1;
-    if (!group.names.includes(name) || name === kind) group.names.push(name);
+    // a cell that gets a colour and fills is one cell
+    const isNew = !node || !group.nodes.has(node);
+    group.nodes.add(node);
+    if (!group.names.includes(name) || (name === kind && isNew)) group.names.push(name);
   }
   return groups;
 }
