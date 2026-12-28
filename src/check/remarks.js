@@ -36,6 +36,7 @@ const KINDS = {
   window: [SEEN, 'things that a window cuts'],
   sign: [SEEN, 'signs of think() on something'],
   struck: [SEEN, 'words with a line through them'],
+  pale: [SEEN, 'words that go while others come in the same place'],
   touch: [SEEN, 'words that touch each other'],
   shrunk: [SEEN, 'pictures that were made smaller'],
   filled: [SEEN, 'drawings that leave most of the screen empty'],

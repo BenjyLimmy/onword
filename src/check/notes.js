@@ -11,6 +11,7 @@ import { keptByJumps } from './kept.js';
 import { labelsThatTouch } from './labels-touch.js';
 import { emptyScreens } from './nothing-there.js';
 import { oldStates } from './old-state.js';
+import { wordsInTurn } from './pale-words.js';
 import { passedThrough } from './passed-through.js';
 import { pausesForNothing } from './pauses.js';
 import { silentLists } from './silent-lists.js';
@@ -208,6 +209,7 @@ export function unseenFindings(film) {
 const NOTES = {
   unseen: movementsNotSeen,
   passed: passedThrough,
+  pale: wordsInTurn,
   empty: emptyScreens,
   comesCut: comeCutOff,
   edge: cutByEdge,
