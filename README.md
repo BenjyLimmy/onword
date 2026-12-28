@@ -132,6 +132,8 @@ Then change the words, or take the nearest film from `onword patterns`. [The gui
 | `onword words film.js` | Before the drawing: how long each part of the narration is, and which sentences are too long, hard to hear or allow no exception; also of a table of sentences in a `.md` file. `onword words WORDS.md --against film.js` tells whether the film says every sentence of that table, each with its voice |
 | `onword check film.js` | Names the problems of a film, each with its line and a repair, and lists the pace of every step |
 | `onword look film.js 12 14.5` | Draws the frames at these seconds; `--from 18 --to 21` draws twelve frames of a stretch in one picture; `--words` of every sentence the frame in its middle and the one at its end, with the sentence under them; `--strips` of every sentence in which something goes or changes five frames across that, first those in which something leaves and comes back or turns red and back |
+| `onword look film.mp4 --every 2` | Shows a film that is made, without its file: a frame each 2 s on sheets of 12, each with its second and the sentence spoken then, large enough to read. `--words`: each sentence with its last picture; `--from 8:20 --to 8:32`: a stretch; `8:26.4`: this frame in full size; `--phone`: as wide as on a phone held upright |
+| `onword look new.mp4 --against old.mp4` | Tells where two of them differ: the stretches with their seconds, both side by side at each, and whether subtitles and sound are the same. It ends with 1 when anything differs |
 | `onword make film.js` | Speaks, checks, draws and mixes: one mp4 beside the file |
 | `onword parts [name]` | What a film can show; with a name, how to use it |
 | `onword patterns [name]` | Short films to start from |

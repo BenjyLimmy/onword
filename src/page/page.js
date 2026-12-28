@@ -3,6 +3,7 @@ import { drawingsFail, examine, numbersAt, refusedAtOtherPaces, strips } from '.
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { beginFile, explain, filesBeside, lineOf } from '../problems.js';
+import { framesOfMade } from './made.js';
 import { canvas, movements, png, sheet, tiles, words } from './tiles.js';
 
 let film = null;
@@ -122,6 +123,8 @@ window.rig = {
     strips(film, stretch)
       .filter(({ fleeting }) => fleeting.length)
       .map(({ row, times, fleeting }) => ({ n: row.n, t: times[0], what: fleeting })),
+  /** Frames of an mp4 side by side, or one alone. No film is open for it. */
+  framesOfMade,
   parts,
   names: () => Object.keys(library),
 };

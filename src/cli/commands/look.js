@@ -4,6 +4,8 @@ import path from 'node:path';
 import { Stop } from '../../system/index.js';
 import { chooseSpeaker } from '../../voice/index.js';
 import { filmFile, inPage, openSpoken } from '../film-file.js';
+import { readSeconds } from '../made/clock.js';
+import { lookAtMade } from '../made/look-at-made.js';
 import { savePicture } from '../pictures.js';
 import { reportNumbers, reportProblems } from '../report.js';
 
@@ -14,8 +16,8 @@ const nameOf = (t) => t.toFixed(2).padStart(6, '0');
 
 /** The seconds from `from` to `to`, evenly spread. */
 function stretch(from, to, duration) {
-  const first = Number(from);
-  const last = Math.min(Number(to), duration);
+  const first = readSeconds(from);
+  const last = Math.min(readSeconds(to), duration);
   if (!(first >= 0 && last > first)) {
     throw new Stop(
       `--from ${from} --to ${to}: give two seconds, the later one last; the film lasts ${duration.toFixed(1)} s`,
@@ -31,7 +33,7 @@ function nameOfAll(times) {
 }
 
 function secondOf(word) {
-  const second = Number(word);
+  const second = readSeconds(word);
   if (second >= 0) return second;
   throw new Stop(`"${word}" is not a second of the film: give seconds, or --from a --to b`);
 }
@@ -106,7 +108,19 @@ function kindOf({ words, strips, from, to }, times) {
   return kind;
 }
 
-export async function look([file, ...seconds], { from, to, words, strips, theme, voice }) {
+const isMade = (file) => /\.(mp4|m4v|mov|mkv|webm)$/i.test(file ?? '');
+
+/** Which of the options are for an mp4 alone, and what they are written like. */
+const OF_AN_MP4 = { every: '--every 2', phone: '--phone', against: '--against old.mp4' };
+
+export async function look([file, ...seconds], options) {
+  if (isMade(file)) return lookAtMade(file, seconds, options);
+  const wrong = Object.keys(OF_AN_MP4).find((name) => options[name] !== undefined);
+  if (wrong) throw new Stop(`${OF_AN_MP4[wrong]} is for a film that is made: look film.mp4`);
+  return lookAtFile(file, seconds, options);
+}
+
+async function lookAtFile(file, seconds, { from, to, words, strips, theme, voice }) {
   const speaker = chooseSpeaker(voice);
   const { full, folder } = await filmFile(file);
   const times = seconds.map(secondOf);

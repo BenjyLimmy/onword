@@ -15,6 +15,10 @@ ${COMMAND} look <film.js> --from 66 --to 68  one picture with 12 frames of this 
                                         look also prints what each value() and each state of a drawing is at these seconds
 ${COMMAND} look <film.js> --words            of every sentence the frame in its middle and the one at its end, with the sentence under them, 9 to a picture
 ${COMMAND} look <film.js> --strips           of every sentence in which something goes or changes 5 frames across that, cut to it, 8 to a picture, first those to read: something leaves and comes back, or turns red and back; --from a --to b: of a stretch
+${COMMAND} look <film.mp4> --every 2         a film that is made, without its film file: a frame each 2 s, 12 to a sheet, each with its second and the sentence spoken then. Letters of 52 px can be read on it
+       --words  each sentence with its last picture   --from 8:20 --to 8:32  a stretch, also with one of the other two   --phone  390 px wide, as a phone held upright shows it
+       12 8:26.4  frames in full size at these seconds
+${COMMAND} look <new.mp4> --against <old.mp4>  where two of them differ, as stretches with their seconds, and both side by side at each; whether sound and subtitles are the same. 1 when anything differs
 ${COMMAND} parts [name]                      what a film can show; with a name: its arguments, verbs, an example and its picture
 ${COMMAND} patterns [name]                   short films to start from, and when to use each; with a name: its code and its picture
 ${COMMAND} setup [--voice]                   looks for what is needed and fetches the browser; with --voice the built-in voice too
@@ -40,7 +44,10 @@ const COMMANDS = {
     run: async (...given) => (await import('./commands/check.js')).check(...given),
   },
   look: {
-    options: { ...FILM, from: text, to: text, words: flag, strips: flag },
+    options: {
+      ...{ ...FILM, from: text, to: text, words: flag, strips: flag },
+      ...{ every: text, phone: flag, against: text },
+    },
     most: Infinity,
     run: async (...given) => (await import('./commands/look.js')).look(...given),
   },

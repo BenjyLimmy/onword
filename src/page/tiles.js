@@ -143,33 +143,49 @@ function groundOf(whole) {
   return ctx;
 }
 
+/**
+ * Pictures of one size side by side, each with what stands under it.
+ * @param {{ note: string, text: string, bad?: boolean }[]} notes one for each picture
+ * @param {{ columns: number, width: number, height: number, foot: object }} how
+ * @param {(i: number) => CanvasImageSource} pictureOf
+ */
+export function laid(notes, { columns, width, height, foot }, pictureOf) {
+  const across = width + GAP_PX;
+  const down = height + foot.px + GAP_PX;
+  const whole = canvas(
+    Math.min(columns, notes.length) * across + GAP_PX,
+    Math.ceil(notes.length / columns) * down + GAP_PX,
+  );
+  const ctx = groundOf(whole);
+  notes.forEach(({ note, text, bad }, i) => {
+    const x = GAP_PX + (i % columns) * across;
+    const y = GAP_PX + Math.floor(i / columns) * down;
+    ctx.drawImage(pictureOf(i), x, y);
+    const place = { x: x + INDENT_PX, y: y + height, width: width - 2 * INDENT_PX, foot };
+    writeFoot(ctx, note, text, { ...place, bad });
+  });
+  return png(whole);
+}
+
 function tiled(film, frames, { theme, columns, width }) {
   const rows = film.lines.length && !film.broken ? story(film) : [];
   const scale = width / WIDE;
   const height = Math.round(HIGH * scale);
-  const across = width + GAP_PX;
-  const down = height + FOOT.px + GAP_PX;
   const tile = canvas(width, height);
   const small = tile.getContext('2d', { alpha: false });
-  const whole = canvas(
-    Math.min(columns, frames.length) * across + GAP_PX,
-    Math.ceil(frames.length / columns) * down + GAP_PX,
-  );
-  const ctx = groundOf(whole);
-  frames.forEach(({ t, note, bad }, i) => {
-    const x = GAP_PX + (i % columns) * across;
-    const y = GAP_PX + Math.floor(i / columns) * down;
-    paint(small, film.frame(t), { theme, scale });
-    ctx.drawImage(tile, x, y);
+  const notes = frames.map(({ t, note, bad }) => {
     const row = rows.findLast((r) => r.start - 0.2 <= t && t < r.end + 0.5);
-    const place = { x: x + INDENT_PX, y: y + height, width: width - 2 * INDENT_PX, foot: FOOT };
     const digits = t % 0.1 > 0.005 && !note ? 2 : 1;
-    writeFoot(ctx, `${t.toFixed(digits)} s  ${note}`, row ? `${row.n}  ${row.text}` : '', {
-      ...place,
+    return {
+      note: `${t.toFixed(digits)} s  ${note}`,
+      text: row ? `${row.n}  ${row.text}` : '',
       bad,
-    });
+    };
   });
-  return png(whole);
+  return laid(notes, { columns, width, height, foot: FOOT }, (i) => {
+    paint(small, film.frame(frames[i].t), { theme, scale });
+    return tile;
+  });
 }
 
 /** A note and the sentence, under a frame. */

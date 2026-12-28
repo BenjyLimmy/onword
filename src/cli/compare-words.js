@@ -59,29 +59,46 @@ function differences(a, b) {
 }
 
 /**
+ * Which sentences of two lists belong together, the same or nearly.
+ * @param {{ who?: string, text: string }[]} one
+ * @param {{ who?: string, text: string }[]} other
+ * @returns {{ a?: object, b?: object }[]} in their order: a of the first list, b of the other; one of them alone when nothing there belongs to it.
+ *   Each { row, text }: as it was given, and what is heard of it
+ */
+export function pairUp(one, other) {
+  const [wanted, said] = [readied(one), readied(other)];
+  const rest = costs(wanted, said);
+  const pairs = [];
+  let [i, j] = [0, 0];
+  while (i < wanted.length || j < said.length) {
+    const [a, b] = [wanted[i], said[j]];
+    if (a && b && rest[i][j] === rest[i + 1][j + 1] + costOf(a, b)) {
+      pairs.push({ a, b });
+      i += 1;
+      j += 1;
+    } else if (a && (!b || rest[i][j] === rest[i + 1][j] + COST.alone)) {
+      pairs.push({ a });
+      i += 1;
+    } else {
+      pairs.push({ b });
+      j += 1;
+    }
+  }
+  return pairs;
+}
+
+/**
  * @param {{ n, who: string, text: string }[]} table what is to be said
  * @param {{ n, who: string, text: string }[]} film what the film says
  * @returns {{ is: 'missing' | 'more' | 'words' | 'voice', row?: object, line?: object }[]} in their
  * order. row: of the table; line: of the film; of a sentence that only one of them has, the other is the one before it
  */
 export function compareWords(table, film) {
-  const [wanted, said] = [readied(table), readied(film)];
-  const rest = costs(wanted, said);
-  const list = [];
-  let [i, j] = [0, 0];
-  while (i < wanted.length || j < said.length) {
-    const [a, b] = [wanted[i], said[j]];
-    if (a && b && rest[i][j] === rest[i + 1][j + 1] + costOf(a, b)) {
-      list.push(...differences(a, b));
-      i += 1;
-      j += 1;
-    } else if (a && (!b || rest[i][j] === rest[i + 1][j] + COST.alone)) {
-      list.push({ is: 'missing', row: a.row, line: said[j - 1]?.row });
-      i += 1;
-    } else {
-      list.push({ is: 'more', row: wanted[i - 1]?.row, line: b.row });
-      j += 1;
-    }
-  }
-  return list;
+  let [row, line] = [];
+  return pairUp(table, film).flatMap(({ a, b }) => {
+    row = a?.row ?? row;
+    line = b?.row ?? line;
+    if (a && b) return differences(a, b);
+    return [{ is: a ? 'missing' : 'more', row, line }];
+  });
 }

@@ -16,6 +16,7 @@ const GROUPS = {
     'cli/check',
     'cli/exit-codes',
     'cli/look',
+    'cli/made',
     'cli/make-',
     'cli/pictures',
     'cli/setup',
