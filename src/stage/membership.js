@@ -109,7 +109,9 @@ function timeOfChange(film, box, added, gone) {
 function changeOutOfSight(box, { list, added, gone, t }) {
   box.members.key(t, 0, list);
   box.touched.push(t);
-  for (const x of added) if (x.maker === box && !x.homes.length) giveHome(x, box, 0);
+  // a part that has been in the picture before had none of these then
+  const since = box.homes.length ? t : 0;
+  for (const x of added) if (x.maker === box && !x.homes.length) giveHome(x, box, since);
   // or it would come back with the box, in the place of what stands there now
   for (const x of gone) if (x.home?.parent === box) x.seen.key(t, 0, 0);
 }
