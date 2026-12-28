@@ -16,6 +16,7 @@ import {
   SIDE_PX,
 } from '../shared/plate.js';
 import { isInner, kindOf } from './scenes.js';
+import { isTray, TRAY_PX } from './tray.js';
 
 export const SUB_STYLE = { size: 44, weight: 500 };
 export const WORDS_STYLE = { weight: 700 };
@@ -28,6 +29,8 @@ const SUB_HIGH_PX = 52;
 const ROW_NAME_PX = 54;
 const ROW_FOOT_PX = 12;
 const ROW_GAP_PX = 8;
+/** So much of the strip of a name is free below its letters. */
+const NAME_FOOT_PX = 18;
 /** From the side of a row to its first card. */
 export const ROW_INSET_PX = 14;
 /** The room of the tick beside the word on a card. */
@@ -80,8 +83,8 @@ export function needsOf(pen, key, value, room) {
   return kind === 'draw' ? { w: [[0, w]], h: [[0, h]] } : { w: [[w, 0]], h: [[h, 0]] };
 }
 
-const wordsAndTick = (pen, { card, state }) =>
-  contentWidth(pen, card) + (state === 'ok' ? TICK_PX : 0);
+const wordsAndTick = (pen, { card, w, state }) =>
+  contentWidth(pen, card, w) + (state === 'ok' ? TICK_PX : 0);
 
 /** The least that a drawing and a bar ask for in a plate, when the author does not say it. */
 const INNER_PX = { draw: { w: 260, h: 170 }, bar: { w: 260 } };
@@ -181,7 +184,8 @@ export function insideOf(key, value, { h }, g, room) {
 
 /** The middle of the n-th card in the body of a plate that holds `most` at once. */
 export function seatsIn({ body: [top, bottom], seat }, { most, hasSub }, g) {
-  const start = (top + bottom - Math.max(1, most) * seat) / 2;
+  // in a plate that is too low for them they go up as far as the letters of its name, and no further
+  const start = Math.max(top - NAME_FOOT_PX * g, (top + bottom - Math.max(1, most) * seat) / 2);
   const middle = (seat - (hasSub ? SUB_HIGH_PX * g : 0)) / 2;
   return Array.from({ length: Math.max(1, most) }, (_, i) => start + i * seat + middle);
 }
@@ -219,6 +223,16 @@ function cardsOf(pen, scene, homeOf) {
     });
 }
 
+/** What cards ask for that stand under each other: how many, and how wide; and those of a tray, which are one of them in its height. */
+const onTop = (list) => ({ most: list.length, w: Math.max(...list.map(({ w }) => w)) });
+const sideBySide = (list) => ({
+  most: 1,
+  w:
+    list.reduce((sum, { w }) => sum + w + TRAY_PX.gap, -TRAY_PX.gap) +
+    2 * TRAY_PX.end -
+    2 * ROW_INSET_PX,
+});
+
 /** What all scenes together ask of each plate and each row: how many cards at once, and how wide they are. */
 export function readRoom(pen, scenes, { homeOf, guests }) {
   const cards = new Map();
@@ -232,9 +246,10 @@ export function readRoom(pen, scenes, { homeOf, guests }) {
     const byHome = Map.groupBy(cardsOf(pen, scene, homeOf), ({ path }) => path);
     for (const [path, list] of byHome) {
       const { most, w, hasSub } = cards.get(path) ?? NO_CARDS;
+      const asks = isTray(scene[path]) ? sideBySide(list) : onTop(list);
       cards.set(path, {
-        most: Math.max(most, list.length),
-        w: Math.max(w, ...list.map((one) => one.w)),
+        most: Math.max(most, asks.most),
+        w: Math.max(w, asks.w),
         hasSub: hasSub || list.some((one) => one.hasSub),
       });
     }

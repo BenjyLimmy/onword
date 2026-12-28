@@ -516,7 +516,7 @@ A card with another in goes there along the arrows, and the rest of its patch ch
 
 `.jump({ ... })`: the first scene again, with this patch; `{ from: 'here' }`: the last one.
 
-A thing is a `plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], sub: 'small words', name }`. Or `{ card: 'words', in: 'a plate or row', sub }`, `{ words, size }`: without at, at the foot, `{ bar: 0.4, name, sub }`, `{ cells: 3, of: 8 }`, `{ code: 'text' }`, `{ draw(pen, v) { }, w, h, angle: 0 }`: `v.angle` glides. Each may stand in a plate, with in. `'a -> b'`: `{}` is an arrow between things, lines or rows.
+A thing is a `plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], tray: true, sub: 'small words', name }`. Or `{ card: 'words', in: 'a plate or row', sub }`, `{ words, size }`: without at, at the foot, `{ bar: 0.4, name, sub }`, `{ cells: 3, of: 8 }`, `{ code: 'text' }`, `{ draw(pen, v) { }, w, h, angle: 0 }`: `v.angle` glides. Each may stand in a plate, with in. `'a -> b'`: `{}` is an arrow between things, lines or rows.
 
 `at: [1, [2, 3]]` is column 1, rows 2 to 3; or px, its middle. Each takes as, a colour, and `state: 'no'` (dead), `'off'`, `'ghost'` (unsure), `'ok'`; null takes a value back.
 
@@ -529,6 +529,8 @@ the ways of a card, in { move: { ... } } behind the patch:
   { sound: 'arrive' }, or false, is heard on arrival
   a card arrives, then the row changes: .to({ job: { in: 'w2' } }, { row: { holds: ['taken'] } }, { d: [0.8, 0.4] })
 a drawing on it: { draw(pen, v) { }, w, h, tries: 0, is: 'READY' }: numbers glide, words turn over, numbers named in steps: ['tries'] too; in a plate it has v.w by v.h
+a plate with tray: true: its cards lie side by side as in a queue, the first at the right end ('left': at the left one); one that comes stands at the end, and when one leaves the others move up
+a card: { card: '47', w: 190 }: so wide at the least; { card: '', w: 66 }: one of many, without words; crossed: true: a line across it
 { empty: true, w, h }: a place that is kept free
 .only([ ... ]) shows them as they are now; a change there is one of the whole board too
 { letters: 1.2 } behind the things of a board: larger letters

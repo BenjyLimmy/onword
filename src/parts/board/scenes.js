@@ -11,8 +11,8 @@ export const layerOf = (kind) => LAYERS.indexOf(kind);
 const PLACE = ['at', 'x', 'y'];
 /** What each kind takes. A drawing also takes numbers of its own. */
 const TAKES = {
-  plate: [...PLACE, 'w', 'h', 'name', 'icon', 'sub', 'runs', 'ran', 'holds', 'state', 'as'],
-  card: ['card', 'in', ...PLACE, 'sub', 'state', 'as'],
+  plate: [...PLACE, 'w', 'h', 'name', 'icon', 'sub', 'runs', 'ran', 'holds', 'tray', 'state', 'as'],
+  card: ['card', 'in', ...PLACE, 'w', 'sub', 'crossed', 'state', 'as'],
   words: ['words', 'in', ...PLACE, 'size', 'as'],
   bar: ['bar', 'in', ...PLACE, 'w', 'name', 'sub', 'as'],
   cells: ['cells', 'of', 'in', ...PLACE, 'as'],
@@ -105,7 +105,24 @@ function merged(key, before, given) {
   const value = Object.fromEntries(Object.entries(all).filter(([, x]) => x !== null));
   const kind = kindOf(key, value);
   if (kind === 'draw') return value;
+  if (kind === 'plate' && value.tray) tellWrongTray(key, value);
   return known(value, TAKES[kind], `${quote(key)}, a ${kind} on a board,`);
+}
+
+function tellWrongTray(key, value) {
+  if (![true, 'right', 'left'].includes(value.tray)) {
+    problem(
+      `the tray ${quote(key)} has its first card at ${quote(value.tray)}`,
+      "write tray: 'right', or 'left'",
+    );
+    value.tray = true;
+  }
+  if (!value.runs && !value.holds) return;
+  problem(
+    `${quote(key)} is a tray, in which cards lie side by side, and has lines or rows`,
+    'leave out runs and holds, or leave out tray: the cards of a row stand under each other',
+  );
+  delete value.tray;
 }
 
 /** The two names of a way. A line of a program may have an arrow in it too: then the names decide. */

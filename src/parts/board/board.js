@@ -17,7 +17,7 @@ export const board = part('board', {
 .to(a).to(b): both at once. Where a sends a card, b begins on its arrival, together with what a changes then.
 A card with another in goes there along the arrows, and the rest of its patch changes on arrival. .to(patch, { move: { job: 'queue' } }): a new one starts there; more ways of it below.
 .jump({ ... }): the first scene again, with this patch; { from: 'here' }: the last one.
-A thing is a plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], sub: 'small words', name }. Or { card: 'words', in: 'a plate or row', sub }, { words, size }: without at, at the foot, { bar: 0.4, name, sub }, { cells: 3, of: 8 }, { code: 'text' }, { draw(pen, v) { }, w, h, angle: 0 }: v.angle glides. Each may stand in a plate, with in. 'a -> b': {} is an arrow between things, lines or rows.
+A thing is a plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], tray: true, sub: 'small words', name }. Or { card: 'words', in: 'a plate or row', sub }, { words, size }: without at, at the foot, { bar: 0.4, name, sub }, { cells: 3, of: 8 }, { code: 'text' }, { draw(pen, v) { }, w, h, angle: 0 }: v.angle glides. Each may stand in a plate, with in. 'a -> b': {} is an arrow between things, lines or rows.
 at: [1, [2, 3]] is column 1, rows 2 to 3; or px, its middle. Each takes as, a colour, and state: 'no' (dead), 'off', 'ghost' (unsure), 'ok'; null takes a value back.
 .only(['queue', 'worker']): a board of these alone, large. board(things, { like: map }): its columns and letters. .mark(['a', 'a line']), zoom([map.at('a')]) take any names.`,
   example: `const body = board({

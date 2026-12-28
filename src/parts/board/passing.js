@@ -64,9 +64,9 @@ export function liftWhatIsPassed(pen, passings, { scenes }) {
  * they lie on two of them at once, or are not seen for long enough before the next one covers them.
  */
 function coversOf(pen, passing, { paths, g }, boxOf) {
-  const { key, text, names, leaves, reaches, home } = passing;
+  const { key, text, least, names, leaves, reaches, home } = passing;
   const points = paths.get(key);
-  const w = contentWidth(pen, text) * g;
+  const w = contentWidth(pen, text, least) * g;
   const steps = Math.ceil(lengthOf(points) / LOOK_PX) + 1;
   const own = Array.from({ length: steps }, (_, i) => {
     const [x, y] = pointAt(points, i * LOOK_PX);

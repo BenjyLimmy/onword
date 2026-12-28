@@ -214,11 +214,18 @@ const cardLook = {
   main: 'words',
   framed: true,
   ownGhost: true,
-  hidden: ['label', 'box', 'trip'],
-  props: { words: 'text', sub: 'text', trip: ['number', 0], box: ['numbers', [0, 0, 0]] },
+  hidden: ['label', 'box', 'trip', 'wide', 'crossed'],
+  props: {
+    words: 'text',
+    sub: 'text',
+    wide: ['number', 0],
+    crossed: ['amount', 0],
+    trip: ['number', 0],
+    box: ['numbers', [0, 0, 0]],
+  },
   rect(pen, s) {
     const { growth } = this.board.plan;
-    const w = (contentWidth(pen, s.words) + TICK_PX * share(s.state, 'ok')) * growth;
+    const w = (contentWidth(pen, s.words, s.wide) + TICK_PX * share(s.state, 'ok')) * growth;
     const h = CONTENT_PX.h * growth;
     const [at, y] = this.stand(s) ?? s.box;
     // words that pass over what is near the edge of the picture are whole too
@@ -228,7 +235,8 @@ const cardLook = {
   draw(pen, s) {
     const { growth } = this.board.plan;
     const sure = share(s.state, 'ok');
-    const middle = { x: s.w / 2, y: s.h / 2, growth, high: s.h, beside: TICK_PX * sure };
+    const size = { growth, high: s.h, beside: TICK_PX * sure, least: s.wide };
+    const middle = { x: s.w / 2, y: s.h / 2, ...size };
     const ghost = share(s.state, 'ghost');
     const dead = share(s.state, 'no');
     const isThere = seenOnWay(this, s.trip);
@@ -239,6 +247,9 @@ const cardLook = {
         drawContent(pen, { ...middle, text, hue, ghost: Math.max(ghost, dead) }),
       );
     }
+    // from corner to corner, and a little over it: a card that is crossed out
+    if (s.crossed > 0)
+      pen.line(-8, s.h + 6, s.w + 8, -6, { stroke: 'ink', width: 9 * growth, upTo: s.crossed });
     drawTick(pen, s.w - TICK_AT_PX * growth, s.h / 2, TICK_AT_PX * growth, sure);
     const isBeside = s.box[2] > 0.5;
     const at = isBeside

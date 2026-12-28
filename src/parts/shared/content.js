@@ -10,10 +10,14 @@ export const CONTENT_PX = { w: 126, h: 58, side: 22 };
 const styleOf = (text) =>
   /^[A-Z][A-Z_]+$/.test(text) ? { size: TEXT_PX, font: 'mono' } : { size: TEXT_PX, weight: 700 };
 
-export function contentWidth(pen, text) {
-  if (!text) return CONTENT_PX.w;
-  return Math.max(CONTENT_PX.w, pen.measure(text, styleOf(text)) + 2 * CONTENT_PX.side);
+/** `least`: how wide the author wants it, 0 for as wide as cards are; words that need more get it. */
+export function contentWidth(pen, text, least = 0) {
+  const usual = least || CONTENT_PX.w;
+  if (!text || text === BLANK) return usual;
+  return Math.max(usual, pen.measure(text, styleOf(text)) + 2 * CONTENT_PX.side);
 }
+/** On a card that says nothing, and is only one of many. */
+export const BLANK = ' ';
 
 /** A word that the film gave a colour, by its name or as one of its words, has it here too. */
 export const hueOf = (text) => rig.film?.colours[text] ?? rig.film?.tints.get(text) ?? null;
@@ -21,10 +25,10 @@ export const hueOf = (text) => rig.film?.colours[text] ?? rig.film?.tints.get(te
 /** Its middle is at x, y. `ghost` 0 to 1: only an outline, for it is not sure yet. `beside`: so much wider it is at the right of its word. */
 export function drawContent(
   pen,
-  { x, y, text, hue, ghost = 0, growth = 1, high = CONTENT_PX.h, beside = 0 },
+  { x, y, text, hue, ghost = 0, growth = 1, high = CONTENT_PX.h, beside = 0, least = 0 },
 ) {
   const h = high / growth;
-  const w = contentWidth(pen, text) + beside;
+  const w = contentWidth(pen, text, least) + beside;
   const box = [-w / 2, -h / 2, w, h];
   const style = { ...styleOf(text), align: 'center' };
   pen.group({ x, y, scale: growth }, () => {

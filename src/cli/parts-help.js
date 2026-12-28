@@ -85,6 +85,8 @@ const BOARD = `the ways of a card, in { move: { ... } } behind the patch:
   { sound: 'arrive' }, or false, is heard on arrival
   a card arrives, then the row changes: .to({ job: { in: 'w2' } }, { row: { holds: ['taken'] } }, { d: [0.8, 0.4] })
 a drawing on it: { draw(pen, v) { }, w, h, tries: 0, is: 'READY' }: numbers glide, words turn over, numbers named in steps: ['tries'] too; in a plate it has v.w by v.h
+a plate with tray: true: its cards lie side by side as in a queue, the first at the right end ('left': at the left one); one that comes stands at the end, and when one leaves the others move up
+a card: { card: '47', w: 190 }: so wide at the least; { card: '', w: 66 }: one of many, without words; crossed: true: a line across it
 { empty: true, w, h }: a place that is kept free
 .only([ ... ]) shows them as they are now; a change there is one of the whole board too
 { letters: 1.2 } behind the things of a board: larger letters`;

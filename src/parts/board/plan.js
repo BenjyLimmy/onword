@@ -15,6 +15,7 @@ import {
 } from './room.js';
 import { routeBetween, tidy } from './route.js';
 import { isInner, isWay, kindOf, mean, waysIn } from './scenes.js';
+import { acrossTray } from './tray.js';
 
 const LEVELLINGS = 3;
 const PAIR_PX = 20;
@@ -170,12 +171,13 @@ function standIn(pen, scene, { plan, foot }) {
   return { scene, boxes, insides, free, g, room, levels: new Map() };
 }
 
-function planScene(pen, now, { trips, landings, isAnew, isFirst, i }, { plan, seats }) {
+function planScene(pen, now, { trips, landings, orders, isAnew, isFirst, i }, { plan, seats }) {
   // what falls on a card has the seat of that one
   for (const [key, under] of landings ?? []) if (seats.has(under)) seats.set(key, seats.get(under));
   const before = isFirst ? null : plan.scenes[i - 1];
   const ways = routesOf(now, before?.now);
   const cards = seatCards(pen, now, { ways, seats: isAnew ? new Map() : seats, trips, all: seats });
+  layInTrays(cards, now, orders);
   const paths = new Map(
     trips.map((trip) => [trip.key, pathOf(trip, { now, ways, cards, before })]),
   );
@@ -363,6 +365,18 @@ function seatCards(pen, now, { ways, seats, trips, all }) {
   for (const [key, { y, home, path }] of cards)
     all.set(key, { home: path, y: y - boxes.get(home).y });
   return cards;
+}
+
+/** In a tray cards lie side by side, all on one height. */
+function layInTrays(cards, { scene, boxes, insides, g, room }, orders) {
+  for (const [tray, order] of orders ?? []) {
+    const box = boxes.get(tray);
+    const here = order.filter((key) => cards.has(key));
+    const widths = new Map(here.map((key) => [key, cards.get(key).w]));
+    const places = acrossTray({ box, tray: scene[tray].tray, order: here, widths, g });
+    const [y] = seatsIn(insides.get(tray), room.cardsIn(tray), g);
+    for (const key of here) cards.set(key, { ...cards.get(key), x: places.get(key), y: box.y + y });
+  }
 }
 
 /** The place that is wanted if it is free, or the nearest one that is; without a wish the first free one. */

@@ -16,11 +16,13 @@ import { cells } from '../cells/cells.js';
 import { code } from '../code/code.js';
 import { custom } from '../custom/custom.js';
 import { knownStart } from '../custom/jump.js';
+import { BLANK } from '../shared/content.js';
 import { isPatch, secondsFor, stepsAndOptions, timesOf } from '../shared/steps.js';
 import { slower } from './passing.js';
 import { wordsPx } from './room.js';
 import { isWay, kindOf, landingsIn, mean, ranOf, sceneAfter, waysIn } from './scenes.js';
 import { bar, card, freePlace, goingCard, guest, passingCard, plate, words } from './things.js';
+import { aheadOf, ordersIn } from './tray.js';
 import { legsOf, stopOf } from './trips.js';
 import { way } from './way.js';
 
@@ -182,7 +184,11 @@ function enter(board, scene, { trips, isAnew = false, d, long = 'long', landings
   const before = board.scene;
   const i = board.scenes.length;
   const t = film?.t ?? 0;
-  const record = { values: scene, trips, isAnew, landings, t, boxes: new Map(), site: site() };
+  const orders = ordersIn(scene, isAnew ? undefined : board.scenes.at(-1)?.orders, landings);
+  const record = {
+    ...{ values: scene, trips, isAnew, landings, orders, t },
+    ...{ boxes: new Map(), site: site() },
+  };
   board.scenes.push(record);
   board.scene = scene;
   // where something goes, that takes the seconds that are given
@@ -196,7 +202,8 @@ function enter(board, scene, { trips, isAnew = false, d, long = 'long', landings
     return { from: t, d: d ?? LAST.move };
   }
   const goes = new Set(trips.map(({ key }) => key));
-  const first = new Set(trips.flatMap((trip) => setsOutWith(trip, before)));
+  const moved = movedUp(step);
+  const first = new Set([...trips.flatMap((trip) => setsOutWith(trip, before)), ...moved]);
   const early = all.filter((key) => first.has(key) && !goes.has(key));
   const late = all.filter((key) => !first.has(key) && !goes.has(key));
   film.beat(0.4);
@@ -240,6 +247,15 @@ function heard(board, sound, scene) {
   for (const at of heardAt(sound, from, d)) film.namedSound(sound, at);
 }
 
+/** The cards of a tray that move when another one leaves it. */
+const movedUp = ({ board, i, before, scene }) =>
+  Object.keys(scene).filter(
+    (key) =>
+      before[key]?.in === scene[key].in &&
+      aheadOf(key, before, board.scenes[i - 1]?.orders) !==
+        aheadOf(key, scene, board.scenes[i].orders),
+  );
+
 /** What changes when it sets out: where it comes from, what it passes and its ways, and where it goes to if that is new. */
 function setsOutWith({ stops, legs, start }, before) {
   const end = stops.at(-1).key;
@@ -277,7 +293,8 @@ function launch(step, trip, { seconds, goes }) {
   const end = stops.at(-1).key;
   const passing = {
     ...{ from: film.t, until: film.t + seconds, scene: i, key, names, goes },
-    text: isMessage ? key : String(scene[key].card),
+    text: isMessage ? key : wordsOn(scene[key]),
+    least: isMessage ? 0 : scene[key].w,
     leaves: start ? null : stops[0].key,
     reaches: isMessage ? end : null,
     home: isMessage ? null : end,
@@ -380,6 +397,8 @@ function make(step, key, value, kind) {
   return node;
 }
 
+const wordsOn = ({ card: text }) => String(text) || BLANK;
+
 const MAKE = {
   plate: (_board, key, value) => {
     const node = plate(value.name ?? key, {
@@ -393,8 +412,10 @@ const MAKE = {
     node.tracks.body.first = { runs: value.runs, holds: value.holds };
     return node;
   },
-  card: (_board, _key, { card: text, sub, state, as }, kind = card) =>
-    kind(String(text), { sub, state, as }),
+  card: (_board, _key, value, kind = card) => {
+    const { w = 0, crossed, sub, state, as } = value;
+    return kind(wordsOn(value), { wide: w, crossed: crossed ? 1 : 0, sub, state, as });
+  },
   words: (_board, _key, { words: text, size, as }) =>
     words(String(text), { px: wordsPx({ size }), as }),
   bar: (_board, _key, { bar: share, name, sub, as }) => bar(share, { name, sub, as }),
@@ -501,11 +522,13 @@ const CHANGE = {
     node.show(value, how);
     give('ran', ranOf(node.key, value), { d: how.d ?? RUN_S });
   },
-  card({ value, give }) {
+  card({ value, give, d }) {
     give('state', value.state);
     give('as', value.as);
     give('sub', value.sub);
-    give('words', String(value.card));
+    give('words', wordsOn(value));
+    give('wide', value.w ?? 0, d === undefined ? {} : { d });
+    give('crossed', value.crossed ? 1 : 0);
   },
   words({ value, give }) {
     give('as', value.as);
@@ -547,7 +570,10 @@ function isCarried({ before: old, scene }, before, value) {
 function place(step, node, before, value) {
   const { record, d } = step;
   const kind = kindOf(node.key, value);
-  const isMoved = differs(before, value, ...PLACES) || isCarried(step, before, value);
+  const isMoved =
+    differs(before, value, ...PLACES) ||
+    isCarried(step, before, value) ||
+    movedUp(step).includes(node.key);
   const hasTick = kind === 'card' && [before, value].filter(({ state }) => state === 'ok').length;
   const isTicked = hasTick === 1;
   if (!isMoved && !isTicked && !(SIZES[kind] && differs(before, value, ...SIZES[kind]))) return;
