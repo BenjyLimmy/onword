@@ -1,4 +1,4 @@
-// skills/onword/ is what an author starts from: its films pass what it teaches, and what it names exists.
+// skills/onword/ is what an author starts from: its films pass what it teaches, and what it names exists. So does what skills/explainer-video/ names.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -12,11 +12,11 @@ import { command } from '../support/in-process.js';
 import { expectNothingTooEarly } from '../support/problems.js';
 import { withTempFolder } from '../support/temp-folder.js';
 
-const read = (name) =>
-  readFileSync(new URL(`../../skills/onword/${name}`, import.meta.url), 'utf8');
-const guide = read('SKILL.md');
+const read = (name) => readFileSync(new URL(`../../skills/${name}`, import.meta.url), 'utf8');
+const guide = read('onword/SKILL.md');
 /** What only a film with parts needs. */
-const ofParts = read('parts.md');
+const ofParts = read('onword/parts.md');
+const explainer = read('explainer-video/SKILL.md');
 const text = `${guide}\n${ofParts}`;
 const films = [...text.matchAll(/```js\n([\s\S]*?)```/g)].map(([, code]) => code);
 
@@ -80,6 +80,16 @@ test('skill: it names every part that onword has, and no other', () => {
   );
 });
 
+test('skill: explainer-video chooses among parts and patterns that exist', () => {
+  const named = namesInTable(explainer, '## 3. The thought chooses the picture', -1);
+  ok(named.length > 15, `only ${named} are named`);
+  const known = [...parts.keys(), ...exampleNames('patterns')];
+  same(
+    named.filter((name) => !known.includes(name)),
+    [],
+  );
+});
+
 test('skill: every command and option it names exists', async () => {
   const { out } = await command('help');
   const known = [...out.matchAll(/^ *onword (\w+)/gm)].map(([, name]) => name);
@@ -92,7 +102,8 @@ test('skill: every command and option it names exists', async () => {
     written.filter((name) => !known.includes(name)),
     [],
   );
-  const options = [...text.matchAll(/`[^`\n]*?(--[a-z]+)/g)].map(([, name]) => name);
+  const inCode = [...`${text}\n${explainer}`.matchAll(/`([^`\n]+)`/g)].map(([, code]) => code);
+  const options = inCode.flatMap((code) => code.match(/--[a-z]+/g) ?? []);
   ok(options.length >= 5, `only ${options} are named`);
   same(
     options.filter((name) => !out.includes(name)),

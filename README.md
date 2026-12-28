@@ -174,8 +174,8 @@ These settings are read from the environment, and there are no others:
 [`skills/`](skills) holds three skills for Claude Code and other agents that read `SKILL.md` files:
 
 - `onword` teaches the agent to write, check and make a film.
-- `explainer-video` goes from a question to a film whose facts were checked against their sources.
-- `teach` teaches a subject over several sessions, and can use films for it.
+- `explainer-video` goes from a question to a film to learn from, or to one that explains a single case. The words are examined before anything is drawn, and the facts are checked against their sources.
+- `teach` teaches a subject over several sessions, with lessons and films. Each is built from the questions that you can answer afterwards, and these come back.
 
 ```sh
 npx skills add BenjyLimmy/onword
