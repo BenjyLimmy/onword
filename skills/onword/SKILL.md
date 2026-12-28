@@ -124,12 +124,13 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 6. **Look at frames that you did not choose**: `onword look film.js 5 15 25 35`. Read each without its words: what does every bar, line, frame and colour claim, and is it true?
 7. **Once each**: `onword check film.js --story`, for what still contradicts the words, and `onword look film.js --words`, the middle of every sentence and below it the end: what does each claim by itself?
 8. **`onword make film.js`** waits for the voice, checks with its real times, draws, and proves one mp4 beside the film file.
+9. **Look at the made film**: `onword look film.mp4 --every 2`, or `--words`, the last picture of each sentence. After a change `onword look new.mp4 --against old.mp4` names the stretches that differ; look at those only.
 
 The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none` makes a film without speech. Another voice: `docs/voices.md`.
 
 ## Time
 
-- `` say`...` `` is the narrator, `` ask`...` `` the learner. A function inside runs at the word after it, one at the end when the line ends, and code between two lines in the gap. Make all parts inside the function given to `film()`.
+- `` say`...` `` is the narrator, `` ask`...` `` the learner. A function inside runs at the word after it, so a step for "and dies" stands before "and"; one at the end runs when the line ends, and code between two lines in the gap. Make all parts inside the function given to `film()`.
 - **Leave words after a change**: `.to()` lasts as long as the words up to the next one, 0.6 to 2.4 s. `{ d: 3 }` sets the seconds. `.run(x)` of a value goes at an even pace and is there when the sentence ends, or after `{ d: 6 }`.
 - **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both; `{ d: [1, 3] }` for each. `pic.jump({ a: 0 }, { from: 'start' })` starts the case again: what differs fades, nothing flies back; without `from` a drawing keeps what you do not name. What only appears gets a call of its own, or it fades in for 4 s.
 - **`.flow(rate)` goes on by itself**, so much a second, through every rest, and nothing waits for it; `.flow(0)` holds it.
