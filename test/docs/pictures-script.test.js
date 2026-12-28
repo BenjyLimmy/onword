@@ -3,7 +3,10 @@ import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { choose } from '../../scripts/pictures/choose.js';
+import { stampsOf } from '../../scripts/pictures/digest.js';
 import { formatted } from '../../scripts/pictures/documents.js';
+import { shots } from '../../scripts/pictures/sources.js';
+import { Pen } from '../../src/draw/pen.js';
 import { ok, same } from '../support/assert.js';
 import { withTempFolder } from '../support/temp-folder.js';
 
@@ -64,3 +67,19 @@ test('pictures script: the formatter is found in a folder above, as in a clone w
     chmodSync(path.join(bin, 'biome'), 0o755);
     same(formatted('1;\n', clone), '1;\n// formatted above\n');
   }));
+
+test('pictures script: the stamp of a picture changes when the code that draws it does', async () => {
+  const box = shots.filter(({ name }) => name === 'parts/box');
+  const stamp = async () => (await stampsOf(box)).get('parts/box');
+  const before = await stamp();
+  same(await stamp(), before, 'the same code gives the same stamp:');
+  const { rect } = Pen.prototype;
+  Pen.prototype.rect = function (x, y, w, h, style) {
+    return rect.call(this, x + 1, y, w, h, style);
+  };
+  try {
+    ok((await stamp()) !== before, 'a box that is drawn elsewhere has the old stamp');
+  } finally {
+    Pen.prototype.rect = rect;
+  }
+});

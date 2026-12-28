@@ -7,9 +7,10 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import path from 'node:path';
 import { Stop } from '../src/system/index.js';
 import { choose } from './pictures/choose.js';
+import { stampsOf } from './pictures/digest.js';
 import { writeDocuments } from './pictures/documents.js';
 import { draw } from './pictures/draw.js';
-import { filesOf, MEDIA, shots, stamp } from './pictures/sources.js';
+import { filesOf, MEDIA, shots } from './pictures/sources.js';
 
 const STAMPS = path.join(MEDIA, 'sources.json');
 
@@ -26,6 +27,8 @@ function removeOthers() {
 
 async function main(args) {
   const known = existsSync(STAMPS) ? JSON.parse(readFileSync(STAMPS, 'utf8')) : {};
+  const today = await stampsOf(shots);
+  const stamp = (shot) => today.get(shot.name);
   const { drawn, stamps, left } = choose(args, shots, { known, stamp, isThere });
   if (drawn.length) await draw(drawn);
   removeOthers();

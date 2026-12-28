@@ -1,5 +1,4 @@
 // Everything that is drawn, each with the text it is made from. Needs no browser, so a test can read it too.
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { exampleFilm } from '../../src/cli/example-film.js';
@@ -54,10 +53,3 @@ export function filesOf(shot) {
   const kinds = shot.clip ? ['', '-still'] : [''];
   return kinds.flatMap((kind) => looksOf(shot).map(({ end }) => `${shot.name}${kind}${end}.webp`));
 }
-
-/** Changes when the source of a picture or its second does. */
-export const stamp = ({ text, at, clip }) =>
-  createHash('sha256')
-    .update(JSON.stringify([text, at, clip]))
-    .digest('hex')
-    .slice(0, 16);

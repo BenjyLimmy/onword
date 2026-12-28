@@ -3,8 +3,9 @@ import { deepEqual, ok } from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { stampsOf } from '../../scripts/pictures/digest.js';
 import { CODE, README, REFERENCE, textOf } from '../../scripts/pictures/documents.js';
-import { filesOf, MEDIA, parts, ROOT, shots, stamp } from '../../scripts/pictures/sources.js';
+import { filesOf, MEDIA, parts, ROOT, shots } from '../../scripts/pictures/sources.js';
 import { examine } from '../../src/check/index.js';
 import { reportProblems } from '../../src/cli/report.js';
 import { load } from '../support/build.js';
@@ -108,8 +109,9 @@ test('reference: every part says of itself what `onword parts` says', () => {
   );
 });
 
-test('pictures: none is older than its source, missing or left over', () => {
-  const old = shots.filter((shot) => stamps[shot.name] !== stamp(shot));
+test('pictures: none is older than its source or the code that draws it, missing or left over', async () => {
+  const today = await stampsOf(shots);
+  const old = shots.filter(({ name }) => stamps[name] !== today.get(name));
   deepEqual(
     old.map(({ name }) => name),
     [],
