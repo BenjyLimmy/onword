@@ -175,6 +175,24 @@ export const MORE_PIECES = {
     },
     { show: true, digits: when({ show: true }, { digits: 1 }) },
   ],
+  'system thing': [
+    (p) => {
+      const things = { a: { runs: ['one', 'two'], ...p }, b: { holds: { place: 'x' } } };
+      const x = o.system('a to b', things, { ways: { one: 'place' } });
+      show(x);
+      x.run('one');
+      return x.at('a');
+    },
+    { name: 'other', icon: 'server', runs: ['three', 'four'], holds: { more: 'y' } },
+  ],
+  'system place': [
+    () => {
+      const x = o.system('a to b', { a: { runs: ['one'] }, b: { holds: { place: 'x' } } });
+      show(x);
+      return x.at('place');
+    },
+    {},
+  ],
   'sequence message': [
     (p) => {
       const [a, b] = [box('a'), box('b')];

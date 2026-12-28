@@ -27,6 +27,8 @@ const RIGHT_AS_IT_IS = {
   'graph.reset()': 'in the same function it takes back what was just done',
   'sequence.focus()': 'all that is in the picture belongs to it, so nothing goes pale',
   'sequence.focus({ hold })': 'all that is in the picture belongs to it',
+  'system.focus()': 'all that is in the picture belongs to it',
+  'system.focus({ hold })': 'all that is in the picture belongs to it',
 };
 
 /** Parts that have the verbs of another one, which are tried there. */

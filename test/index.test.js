@@ -38,6 +38,7 @@ const PARTS = [
   'ruler',
   'sequence',
   'shapes',
+  'system',
   'table',
   'terminal',
   'text',

@@ -452,6 +452,36 @@ say`That was ${() => show(map)}all of it.`;
   <img src="media/parts/sequence-light.webp" alt="What the example of sequence draws" width="640">
 </picture>
 
+### system
+
+`system('title', { API: { icon, runs: ['a line', 'the next'] }, PostgreSQL: { icon, holds: { uploads: 'PENDING' } }, queue: { icon, holds: 2 }, relay: { icon } }, { ways: { 'a line': 'uploads', queue: 'relay' } })`: programs with the lines they run, stores with what they hold (places with names, or so many free ones) and what only passes it on, from left to right in the order in which something goes on. `show(it)` fills the width; `show(col(a, b))` puts two designs under each other, and what has one name in both stands at one x. `.run('a line', x, { as, state })`: it and the lines before it have run, and x is written where its way leads. `.send(x, ['queue', 'relay'], { as, state, copy })`: x leaves the first and stays in the last; with one name it comes from outside; `copy: true` leaves it in the first too. `.at('API').set({ state: 'no' })`: it is dead, a red line stands below the last line that ran, and the ways after it are dashed; `.at('API').reset()` starts a fresh one. `.at('uploads').to(x)`, `.set({ state: 'ghost' })`: not sure yet, as before COMMIT. `.at('queue').at(1)` is its first free place. Where a name occurs twice write `'PostgreSQL/uploads'`. `.add('outbox', { in: 'PostgreSQL', from: 'a line' })`, `.add('relay', { icon, between: ['outbox', 'queue'] })`: it has its room from the start, so nothing else moves. `.set({ sub, as })`: how it ends, at the right of the title. Five things side by side fit; for names and lines alone take `graph()`
+
+```js
+const shop = system(
+  'the shop saves the order',
+  {
+    shop: { icon: 'server', runs: ['BEGIN', 'INSERT INTO orders…', 'COMMIT'] },
+    database: { icon: 'database', holds: { orders: null } },
+    mail: { icon: 'mail', holds: 1 },
+  },
+  { ways: { 'INSERT INTO orders…': 'orders', orders: 'mail' } },
+);
+show(shop);
+say`An order ${() => shop.send('order', ['shop'])}comes in.`;
+say`The shop writes it ${() => shop.run('INSERT INTO orders…', 'order', { state: 'ghost' })}into the database.`;
+say`With COMMIT ${() => {
+  shop.run('COMMIT');
+  shop.at('orders').set({ state: null });
+}}it is safe.`;
+say`Now the shop may die, ${() => shop.at('shop').set({ state: 'no' })}and the order is still there.`;
+say`So the mail ${() => shop.send('order', ['orders', 'mail'], { copy: true })}goes out all the same.`;
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/parts/system-dark.webp">
+  <img src="media/parts/system-light.webp" alt="What the example of system draws" width="640">
+</picture>
+
 ## Time and amounts
 
 ### value

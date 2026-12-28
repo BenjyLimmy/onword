@@ -40,5 +40,6 @@ export { plane } from './parts/plane/plane.js';
 export { ruler } from './parts/ruler/ruler.js';
 export { sequence } from './parts/sequence/sequence.js';
 export { shapes } from './parts/shapes/shapes.js';
+export { system } from './parts/system/system.js';
 export { table } from './parts/table/table.js';
 export { terminal } from './parts/terminal/terminal.js';

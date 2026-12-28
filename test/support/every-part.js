@@ -24,6 +24,7 @@ import {
   ruler,
   sequence,
   shapes,
+  system,
   table,
   terminal,
   text,
@@ -42,6 +43,8 @@ const table3 = () =>
       [3, 'lea'],
     ],
   );
+const twoThings = () =>
+  system('a to b', { a: { runs: ['x', 'y'] }, b: { holds: { c: 'd' } } }, { ways: { x: 'c' } });
 const talk = () => sequence([box('p'), box('q')]);
 const line = () => ruler({ from: 0, to: 10 });
 const twoLanes = (first = 'init') =>
@@ -91,6 +94,7 @@ export const PARTS = {
   ruler: line,
   sequence: talk,
   shapes: board,
+  system: twoThings,
   table: table3,
   terminal: () => terminal('laptop'),
   axes: plot,
@@ -145,6 +149,8 @@ export const PIECES_THAT_HOLD_NOTHING = {
   'term of a formula': [() => formula('a+b'), (whole) => whole.at('a')],
   'word of a text': [() => text('hello there'), (whole) => whole.at('hello')],
   'message of a sequence': [talk, (whole) => whole.message(...whole.actors, 'GET /')],
+  'thing in a system': [twoThings, (whole) => whole.at('a')],
+  'place in a system': [twoThings, (whole) => whole.at('c')],
   'note of a sequence': [talk, (whole) => whole.note(whole.actors[0], 'remark')],
   link: [pair, linkIn],
   'message on a link': [pair, (whole) => linkIn(whole).send('m', { stay: true })],

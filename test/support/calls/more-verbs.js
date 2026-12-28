@@ -200,6 +200,59 @@ export const MORE_VERBS = {
       ],
     },
   ],
+  system: [
+    () => {
+      const x = o.system(
+        'a to b',
+        {
+          a: { runs: ['one', 'two'] },
+          b: { holds: { place: 'x' } },
+          c: { icon: 'queue', holds: 2 },
+          z: { holds: { last: 'y' } },
+        },
+        { ways: { one: 'place', place: 'c', c: 'z' } },
+      );
+      show(x);
+      x.run('one');
+      return { x, place: x.at('place'), z: x.at('z') };
+    },
+    {
+      run: [(c, p) => c.x.run('one', 'new', p), { as: 'good', state: 'ghost' }],
+      send: [
+        (c, p) => c.x.send('x', ['place', 'c'], p),
+        { as: 'good', state: 'ghost', copy: true },
+      ],
+      add: [
+        (c, p) => c.x.add('more', p ?? { in: 'b' }),
+        {
+          in: untried('all the others are beside it'),
+          from: when({ in: 'b' }, { from: 'two' }),
+          between: ['c', 'z'],
+          holds: when({ in: 'b' }, { holds: 'v' }),
+          runs: when({ between: ['c', 'z'] }, { runs: ['go'] }),
+          icon: when({ between: ['c', 'z'] }, { icon: 'server' }),
+          as: when({ between: ['c', 'z'] }, { as: 'good' }),
+        },
+      ],
+      reset: [(c) => c.x.reset()],
+    },
+  ],
+  'system place': [
+    () => {
+      const s = o.system('a to b', { a: { runs: ['one'] }, b: { holds: { place: 'x' } } });
+      show(s);
+      return { x: s.at('place'), z: s.at('a') };
+    },
+    { to: [(c, p) => c.x.to('y', p), { as: 'good', state: 'ghost', d: 3 }] },
+  ],
+  'system thing': [
+    () => {
+      const s = o.system('a to b', { a: { runs: ['one'] }, b: { holds: { place: 'x' } } });
+      show(s);
+      return { x: s.at('a'), z: s.at('b') };
+    },
+    {},
+  ],
   sequence: [
     () => {
       const [a, b, z] = [box('a'), box('b'), box('z')];

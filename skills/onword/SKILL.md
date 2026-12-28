@@ -30,7 +30,7 @@ Write the answer, the wrong idea and the movement as comments above the film.
 | how much, how many | one quantity runs; a curve, a number and a crowd follow it | `few-to-many`, `any-n` |
 | how fast something changes | a height on a curve writes a second curve below | `trace` |
 | one in very many | the camera goes in, and out again | `scene` |
-| what a change is good for | the same scene again, or beside it, ends differently | `again`, `side-by-side` |
+| what a change is good for | the same scene again, or beside it, ends differently | `again`, `side-by-side`, `two-designs` |
 | what happens on the way | the thing goes through all stations, or into a box that opens. Alone it is a tour: let it fail at one station and go again | `one-trip`, `inside` |
 | what is sent and then stays | the message becomes the content of its place | `arrives` |
 | which of several ways, and when | one failure goes through each, then a table: what each costs, and its case | `trade-off` |
@@ -88,7 +88,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 ## Calm pictures
 
-**Only what explains moves, one thing at a time, on a way that is seen. All else stands still, in even rows, equally large.** No badge, counter or small dot that the voice does not name. The rest of a code or a table may stand there, pale. What finds no room gets another picture or another film: the screen never decides what is left out. A program or a store shows what it holds now. Stop the film anywhere and it is a clean drawing, with nothing half covered and no lines that cross.
+**Only what explains moves, one thing at a time, on a way that is seen. All else stands still, in even rows, equally large.** No badge, counter or small dot that the voice does not name. The rest of a code or a table may stand there, pale. What finds no room gets another picture or another film: the screen never decides what is left out. A program or a store shows what it holds now: `system`. Stop the film anywhere and it is a clean drawing, with nothing half covered and no lines that cross.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/media/busy-and-simple-dark.webp">
@@ -124,7 +124,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 7. **Once each**: `onword check film.js --story`, for what still stands and may contradict the words, and `onword look film.js --words`, the last frame of every sentence with the sentence under it: what does it claim by itself, and does the voice say that?
 8. **`onword make film.js`** waits for the voice, checks with its real times, draws, and proves one mp4 beside the film file.
 
-`make` takes `--out x.mp4`, and `--captions` for the words in a strip below the picture. The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none` makes a film without speech. Another voice: `docs/voices.md`.
+`make --captions` puts the words in a strip below the picture. The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none` makes a film without speech. Another voice: `docs/voices.md`.
 
 ## Time
 

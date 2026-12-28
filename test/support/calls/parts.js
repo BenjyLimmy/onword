@@ -151,6 +151,22 @@ export const PARTS = {
     },
     {},
   ],
+  system: [
+    (p) => {
+      const x = o.system(
+        'a to b',
+        {
+          a: { icon: 'server', runs: ['one', 'two'] },
+          b: { icon: 'database', holds: { place: 'x' } },
+          c: { icon: 'queue', holds: 2 },
+        },
+        { ways: { one: 'place', b: 'c' }, ...p },
+      );
+      show(x);
+      return x;
+    },
+    { sub: 'so', ways: { one: 'c' } },
+  ],
   sequence: [
     (p) => {
       const [a, b] = [box('a'), box('b')];
