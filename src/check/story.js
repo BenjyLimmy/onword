@@ -10,6 +10,8 @@ import { describe, inOrder } from './story-text.js';
 
 /** Seconds of the narrator's speech over a picture in which nothing changes and nothing moves: more is a problem. With estimated times the limit is lower, so that what passes then passes with the voice too. */
 export const MOST_STILL_S = { estimated: 6.8, spoken: 8 };
+/** A ring or a focus says where to look, so the eye has something new for a moment. */
+const POINTED_S = 0.3;
 /** What a sentence is about can set out a little before its first word. */
 const leadOf = (row) => row.start - LAST.lead - 0.02;
 
@@ -70,21 +72,32 @@ function rowOf(film, rows, { t, cue }) {
   return own.findLast((row) => cue.at >= leadOf(row)) ?? own[0];
 }
 
-/** [from, to] of every stretch in which something changes or moves. What sets out before its word counts as long as if it had begun there: the limits were found so. */
-function busySpans(film, events) {
-  const spans = events
-    .filter((e) => e.kind !== 'flow')
-    .map(({ t, d, cue }) => [t, t + (d + (cue?.ahead && t < cue.t ? cue.ahead : 0))])
-    .concat(watchedSpans(film))
-    .sort((a, b) => a[0] - b[0]);
+/** Spans in their order; those that touch are one. */
+function joined(spans) {
   const list = [];
-  for (const [from, to] of spans) {
+  for (const [from, to] of spans.toSorted((a, b) => a[0] - b[0])) {
     const last = list.at(-1);
     if (last && from <= last[1] + 0.02) last[1] = Math.max(last[1], to);
     else list.push([from, to]);
   }
   return list;
 }
+
+/** [from, to] of every stretch in which something changes or moves. What sets out before its word counts as long as if it had begun there: the limits were found so. */
+const busySpans = (film, events) =>
+  joined(
+    events
+      .filter((e) => e.kind !== 'flow')
+      .map(({ t, d, cue }) => [t, t + (d + (cue?.ahead && t < cue.t ? cue.ahead : 0))])
+      .concat(watchedSpans(film)),
+  );
+
+/** The same, and the moments at which a ring or a focus comes. */
+const attendedSpans = (film, busy) =>
+  joined([
+    ...busy,
+    ...[...film.marks, ...film.focuses].map(({ from }) => [from, from + POINTED_S]),
+  ]);
 
 /** The seconds of the longest stretch between two times in which nothing changes. */
 function longestStill(busy, from, to) {
@@ -142,14 +155,14 @@ const speechIn = (rows, from, to) =>
     .filter(([row, seconds]) => seconds > 0.05 && row.who === 'narrator');
 
 /**
- * Every stretch in which nothing changes and nothing moves while the narrator speaks. A stretch goes on from one sentence to the next, and over what the learner says.
+ * Every stretch between two of these spans in which the narrator speaks. A stretch goes on from one sentence to the next, and over what the learner says.
  * @returns {{ from, to, speech: number, limit: number, over: boolean, rows: object[], words: object[] }[]} speech: the seconds of it that count; words: those said in them
  */
-function stillStretches(film, rows, busy) {
+function stretchesBetween(film, rows, spans) {
   const list = [];
   const end = film.duration ?? rows.at(-1)?.end ?? 0;
   let from = 0;
-  for (const [begins, ends] of [...busy, [end, end]]) {
+  for (const [begins, ends] of [...spans, [end, end]]) {
     const start = from;
     from = Math.max(from, ends);
     const said = begins > start ? speechIn(rows, start, begins) : [];
@@ -176,7 +189,7 @@ function stillStretches(film, rows, busy) {
 /**
  * The rows of the storyboard, kept with the film.
  * @returns {{ n, who, line, text, start, end, still, lasting: string[], moving: string[], told: string, running: boolean, points: string[], pointers: object[], events: object[] }[]}
- * with `busy`, the stretches in which something moves, and `still`, those in which nothing does
+ * with `busy`, the stretches in which something moves; `attended`, these and the moments at which a ring or a focus comes; `still`, the stretches of speech between the attended ones; `unchanged`, those between the busy ones, whatever is ringed in them
  */
 export const story = oncePerFilm((film) => {
   const rows = sentenceRows(film);
@@ -184,5 +197,11 @@ export const story = oncePerFilm((film) => {
   for (const e of events) rowOf(film, rows, e)?.events.push(e);
   const busy = busySpans(film, events);
   for (const row of rows) tellRow(film, row, busy);
-  return Object.assign(rows, { busy, still: stillStretches(film, rows, busy) });
+  const attended = attendedSpans(film, busy);
+  return Object.assign(rows, {
+    busy,
+    attended,
+    still: stretchesBetween(film, rows, attended),
+    unchanged: stretchesBetween(film, rows, busy),
+  });
 });

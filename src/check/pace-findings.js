@@ -23,6 +23,7 @@ const HURTS = {
   crowd: 50,
   near: 48,
   back: 45,
+  rings: 40,
   pictures: 35,
   end: 32,
   share: 30,
@@ -35,6 +36,7 @@ const REFUSED = ['fast', 'silence'];
 const MOST_WAYS = 3; // at once
 const MOST_NAMES = 2; // new ones in a sentence: more than that nobody keeps in mind
 const PICTURE_S = 6; // the least between two new pictures
+const RINGS_S = 25; // so long nothing but rings and focuses may come while the narrator speaks
 const MOVING_SHARE = 0.4; // of the film in which something may be on its way
 
 /** The first names of a list, and how many more there are. */
@@ -77,6 +79,21 @@ function pictureFindings({ all }) {
     return [{ kind: 'pictures', line: step.line, t: step.t, text, fix }];
   });
 }
+
+/** Long stretches in which things are ringed one after the other, and nothing happens to any of them. */
+const ringFindings = ({ film }) =>
+  story(film)
+    .unchanged.filter(({ from, to, over, rows }) => {
+      const isStill = story(film).still.some((one) => one.over && one.from >= from && one.to <= to);
+      return over && !isStill && to - from > RINGS_S && rows.some((row) => row.pointers.length);
+    })
+    .map(({ from, to, rows }) => ({
+      kind: 'rings',
+      line: rows[0].line.line,
+      t: from,
+      text: `nothing but rings for ${inSeconds(to - from)}, sentences ${rows[0].n} to ${rows.at(-1).n}`,
+      fix: 'a ring says where to look, not what happens: let one of these sentences change what it speaks of',
+    }));
 
 const returnFindings = ({ film }) =>
   returns(film).map(({ parts, gone, t, line }) => {
@@ -151,6 +168,7 @@ const CHECKS = [
   crowdFindings,
   pictureFindings,
   returnFindings,
+  ringFindings,
   shareFindings,
   crowdedFindings,
   nameFindings,

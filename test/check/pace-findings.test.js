@@ -326,3 +326,22 @@ test('pace: what is sent in turn is told how to go together: over one link as on
   });
   ok(!together?.text.includes('one after the other'), together?.text);
 });
+
+test('pace: when nothing but rings comes for 25 s, that is a remark', () => {
+  const NINETEEN_WORDS =
+    'one two three four five six seven eight nine, and one two three four five six seven eight nine.';
+  const ringing = (sentences) =>
+    build(() => {
+      const a = box('a');
+      const b = box('b');
+      show(row(a, b));
+      for (let i = 0; i < sentences; i++) {
+        say`${() => (i % 2 ? b : a).mark()}${NINETEEN_WORDS}`;
+      }
+    });
+  const found = findingIn(ringing(4), 'rings');
+
+  expectText(found.text, /^nothing but rings for (2[5-9]|3\d)\.\d s, sentences 1 to 4$/);
+  same(found.refuses, false);
+  same(findingIn(ringing(2), 'rings'), undefined);
+});

@@ -37,10 +37,10 @@ function addMovements(film, list) {
 
 /** The stretches without a change, also those in which nobody speaks: the storyboard does not have these. */
 function stillStretches(film, end) {
-  const { still, busy } = story(film);
+  const { still, attended } = story(film);
   const list = [...still];
   let from = 0;
-  for (const [begins, ends] of [...busy, [end, end]]) {
+  for (const [begins, ends] of [...attended, [end, end]]) {
     const isKnown = list.some((s) => Math.abs(s.from - from) < 0.05);
     if (begins - from > LONG_STILL_S && !isKnown) list.push({ from, to: begins, speech: 0 });
     from = Math.max(from, ends);

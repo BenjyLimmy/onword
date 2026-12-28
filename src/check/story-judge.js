@@ -24,14 +24,13 @@ function reportStill(film, { speech, limit, rows, words, from, to }) {
   const later = words.filter((w) => w.start > from + 1);
   const [{ n }, { n: end }] = [rows[0], rows.at(-1)];
   const where = rows.length > 1 ? `sentences ${n} to ${end}` : `sentence ${n}`;
-  const points = rows.some((r) => r.pointers.length) ? '; a mark or a focus only points' : '';
   const flowing = goingOnIn(film, from, to).map((node) => bare(node, film, from));
   const what = flowing.length
     ? `nothing changes but what goes on by itself in ${flowing.slice(0, 2).join(' and ')},`
     : 'the picture stands still';
   film.problem(
-    `${what} for ${speech.toFixed(1)} s of speech, from "${bareWord(first)}" to "${bareWord(last)}" (${where}); ${limit} s is the most${points}`,
-    repairIdea(film, later.length ? later : words, first.start),
+    `${what} for ${speech.toFixed(1)} s of speech, from "${bareWord(first)}" to "${bareWord(last)}" (${where}); ${limit} s is the most`,
+    `${repairIdea(film, later.length ? later : words, first.start)}. If it says why, ring what it is about: x.mark()`,
     row.line.line,
     `still ${n}`,
   );

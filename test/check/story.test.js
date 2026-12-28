@@ -85,24 +85,21 @@ test('story: what goes out and comes back is said so', () => {
   same(comingBack.lasting, ['"shop" is back']);
 });
 
-test('story: too much of the narrator over a still picture is a problem, a mark or a focus does not help', () => {
+test('story: too much of the narrator over a still picture is a problem, a ring or a focus starts the count again', () => {
+  const speech = (sign) => () => {
+    const a = box('a');
+    show(a);
+    say`${NINETEEN_WORDS} ${() => sign(a)}${NINETEEN_WORDS}`;
+  };
   const standsStill =
     /the picture stands still for \d+\.\d s of speech, from "\w+" to "nine" \(sentences 1 to 2\); 8 s is the most/;
 
-  expectProblem(() => {
-    show(box('a'));
-    say`${NINE_WORDS} ${NINE_WORDS} ${NINE_WORDS}`;
-  }, /the picture stands still for/);
-  expectProblem(() => {
-    const a = box('a');
-    show(a);
-    say`${NINETEEN_WORDS} ${() => a.mark()}${NINETEEN_WORDS}`;
-  }, standsStill);
-  expectProblem(() => {
-    const a = box('a');
-    show(a);
-    say`${NINETEEN_WORDS} ${() => focus(a)}${NINETEEN_WORDS}`;
-  }, standsStill);
+  expectProblem(
+    speech(() => {}),
+    standsStill,
+  );
+  expectNoProblemAtAll(speech((a) => a.mark()));
+  expectNoProblemAtAll(speech((a) => focus(a)));
 });
 
 test('story: a picture may stand still for two short sentences', () => {
@@ -173,6 +170,7 @@ test('story: the repair of a still picture names a word of that stretch and the 
   expectText(refusing, /^at "refuses" on "server" what fails is cut or crossed: link\.cut\(\)/);
   expectText(describing, /^at "\w+" what the words say becomes so/);
   expectText(waiting, /^at "waits" time is seen/);
+  expectText(waiting, /If it says why, ring what it is about: x\.mark\(\)$/);
 });
 
 test('story: a sentence that names one thing while only another is pointed at', () => {
