@@ -62,16 +62,17 @@ async function startPage(context, base) {
 }
 
 /**
+ * @param {{ files?: Map }} [how] files: keeps the files of the film as they are read first, see `serve`
  * @returns {Promise<{ page, base, extra, profile, version, revision, url(file), call(name, ...args), open(file, voice), whyNotLoaded(script), close() }>}
  * `call` runs window.rig[name] in the page; `whyNotLoaded` says what is wrong with a script of a worker; `extra` is what the server hands out beside files; `close` ends the browser at once
  */
-export async function openPage() {
+export async function openPage({ files } = {}) {
   const playwright = driver();
   const profile = path.join(scratch(), 'browser');
   const context = await launch(playwright, profile);
   const pid = await processOf(context.browser());
   adopt(pid);
-  const { server, extra, base } = await serve();
+  const { server, extra, base } = await serve(files);
 
   const end = async () => {
     const ended = new Promise((done) => context.once('close', done));

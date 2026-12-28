@@ -11,7 +11,7 @@ import { saveSheet } from '../pictures.js';
 import { reportSounds, reportTooShort } from '../report.js';
 import { refuseFor } from './refuse.js';
 import { count, printStage, stopwatch, timer } from './stages.js';
-import { drawFilm, openStudio } from './studio.js';
+import { changeText, drawFilm, openStudio } from './studio.js';
 import { speakRest, spokenIn } from './voice.js';
 
 /** Of what is wrong with an mp4. */
@@ -54,6 +54,17 @@ async function spokenFilm(view, full, speaker, lap) {
   }
   await refuseUnsaid(all);
   return all;
+}
+
+/** The voice of the film as it is when it is there: a film that was changed meanwhile, in one of its files, is read again. */
+async function voiceOf(studio, full, speaker, lap) {
+  for (;;) {
+    const voice = await spokenFilm(studio.view, full, speaker, lap);
+    const changed = await studio.changed();
+    if (!changed.length) return voice;
+    console.log(`${changeText(changed, full)}, before anything was drawn: the film is read again`);
+    await studio.anew();
+  }
 }
 
 /** Opens the film with its real voice and checks it. */
@@ -140,7 +151,7 @@ export async function makeFilm(file, { out, theme: asked, captions = false, spea
   if (!speaker.call) console.log(toldOfSilence(speaker));
   const studio = await openStudio();
   try {
-    const voice = await spokenFilm(studio.view, full, speaker, lap);
+    const voice = await voiceOf(studio, full, speaker, lap);
     const job = { full, folder, voice, theme: asked };
     const { film, sheet, found } = await checkedFilm(studio.view, job, lap);
     const theme = asked ?? film.theme;
@@ -189,6 +200,12 @@ export async function makeFilm(file, { out, theme: asked, captions = false, spea
     reportSounds(schedule(film.sounds, film.duration));
     console.log(`sheet${voice ? ', with the real voice' : ''}: ${sheet}`);
     reportTooShort(found, { isSpoken: Boolean(voice), check: `${COMMAND} check ${file}` });
+    const changed = await studio.changed();
+    if (changed.length) {
+      console.log(
+        `${changeText(changed, full)}, while the film was made: the mp4 shows it as it was before, so make it again`,
+      );
+    }
   } catch (error) {
     error.beside = await stillThere(target, before);
     throw error;

@@ -1,19 +1,46 @@
 // The page and the workers that draw the frames of a film.
-import { openPage } from '../../page/index.js';
+import path from 'node:path';
+import { changedOf, openPage } from '../../page/index.js';
 import { FULL, joined, painters, provePictures, render } from '../../render/index.js';
 
 /** The page and its workers start at once, so that they are ready when the voice is. */
 async function open(studio) {
-  studio.view = await openPage();
+  studio.view = await openPage({ files: studio.files });
   studio.paint = painters(studio.view);
   studio.paint.catch(() => {}); // whoever waits for the workers hears of it
 }
 
-/** @returns {Promise<{ view, paint: Promise, close() }>} */
+/**
+ * The page and all workers get each file of the film as it was read first: one that is changed while the film is made does not reach only some of them.
+ * @returns {Promise<{ view, paint: Promise, changed(): Promise<object[]>, anew(): Promise<void>, close() }>} changed: the files that are other ones by now; anew: opens another page, in which the film is as it is now
+ */
 export async function openStudio() {
-  const studio = { close: () => studio.view.close() };
+  const studio = {
+    files: new Map(),
+    close: () => studio.view.close(),
+    changed: () => changedOf(studio.files),
+    async anew() {
+      await studio.close();
+      studio.files = new Map();
+      await open(studio);
+    },
+  };
   await open(studio);
   return studio;
+}
+
+const MOST_NAMED = 3;
+
+/** `kit.js was changed at 04:26`, for the author; `full`: the film file. */
+export function changeText(changed, full) {
+  const more = changed.length > MOST_NAMED ? ` and ${changed.length - MOST_NAMED} more` : '';
+  const each = changed.slice(0, MOST_NAMED).map(({ file, at }) => {
+    const name = path.relative(path.dirname(full), file);
+    return at
+      ? `${name} was changed at ${at.toLocaleTimeString('sv-SE').slice(0, 5)}`
+      : `${name} is gone`;
+  });
+  return `${each.join(', ')}${more}`;
 }
 
 /** The moments at which the picture in the mp4 is compared with the film: in each change, and when it is over. */
