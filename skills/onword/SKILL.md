@@ -96,13 +96,13 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 </picture>
 
 - **Large.** What is read has 52 px (`'m'`) or more: on a phone everything is a fifth of its size. What is spoken of first is half as high as the screen, or the camera begins near it, with nothing cut by the edge. Two to four things of a map get a picture of their own: `show(map.only(['queue', 'worker']))`.
-- **A shape and a colour mean one thing** in the whole film. Three colours are enough.
+- **A shape and a colour mean one thing** in the whole film. Three colours are enough. What turns bad gets its colour with `as` at the word, not by its name.
 - **Colours from the subject, not from the examples.** The theme is light, or `{ theme: 'night' }`; another ground is a first `pen.rect` over the whole screen. A mix of two is a colour: `['red', 'yellow', 0.5]` is orange.
 - **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`. One that returns is changed first, then shown.
 
 ## Tell one thing at a time
 
-- **One question, one answer** in a film, or in each `part()` of it: `part('What does it cost?', { found: 'a second wage' })` shows a card, and the next card what was `found`; for many, `{ list: false }`. The case comes before its name and its rule.
+- **One question, one answer** in a film, or in each `part()` of it: `part('What does it cost?', { found: 'a second wage' })` shows a card, and the next card what was `found`; from the fourth part on, `{ list: false }`. The case comes before its name and its rule.
 - **One step a sentence: cause, effect, rest.** A step is what one function sets going: two steps are two sentences.
 - **Each thing comes with the sentence that needs it.** Open with what the first sentence is about.
 - **The picture says what is true.** What is gone, full or refused looks so and stays so, until the word that ends it. A label changes at its word, not before. A ring only points: enough for a reason, not for what happens.
@@ -115,7 +115,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 ## Work like this
 
-1. **Read the narration alone, before any drawing.** `onword words film.js` (or a table in `words.md`) names what is too long, hard to hear or absolute. Ask 'why?' and 'or else?' after each sentence: what the film does not answer is a hole.
+1. **Read the narration alone, before any drawing.** `onword words film.js` (or a table in `words.md`) names what is too long, hard to hear or absolute; `onword words words.md --against film.js` later says whether the film has every sentence. Ask 'why?' and 'or else?' after each sentence: what the film does not answer is a hole.
 2. **Then write the whole film in one go.** `onword parts custom`, `value` and `zoom` tell all that a drawing takes. A film may import files beside it.
 3. **`onword check film.js`** names in seconds what refuses the film, each with a repair, then remarks and the pace. Mend all of it in one edit. Do not wait for the voice.
 4. **Look at the story**: the sheet that `check` names. Does each frame show what is said?
