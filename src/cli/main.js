@@ -13,6 +13,7 @@ ${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws,
 ${COMMAND} look <film.js> 12 14.5            full-size frames at these seconds, and all of them side by side
 ${COMMAND} look <film.js> --from 66 --to 68  one picture with 12 frames of this stretch, for what happens in a motion;
                                         look also prints what each value() and each state of a drawing is at these seconds
+${COMMAND} look <film.js> 83-89 120-124    several stretches in one call: 10 frames of each with their seconds and what is said, 4 to a picture
 ${COMMAND} look <film.js> --words            of every sentence the frame in its middle and the one at its end, with the sentence under them, 9 to a picture
 ${COMMAND} look <film.js> --strips           of every sentence in which something goes or changes 5 frames across that, cut to it, 8 to a picture, first those to read: something leaves and comes back, or turns red and back; where much happens while nobody speaks, rows of its own with a frame for each change; --from a --to b: of a stretch
 ${COMMAND} look <film.mp4> --every 2         a film that is made, without its film file: a frame each 2 s, 12 to a sheet, each with its second and the sentence spoken then. Letters of 52 px can be read on it

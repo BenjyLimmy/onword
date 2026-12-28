@@ -12,7 +12,7 @@ import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { beginFile, explain, filesBeside, lineOf } from '../problems.js';
 import { framesOfMade } from './made.js';
-import { canvas, movements, png, sheet, tiles, words } from './tiles.js';
+import { canvas, movements, passages, png, sheet, tiles, words } from './tiles.js';
 
 let film = null;
 /** What the film file exports. */
@@ -128,6 +128,8 @@ window.rig = {
   words: (n, asked) => words(film, n, asked ?? film.theme),
   /** The same of what happens in them, in a stretch of the film or in all of it. */
   strips: (n, asked, stretch) => movements(film, n, asked ?? film.theme, stretch),
+  /** The same of stretches that the author names. */
+  stretches: (n, asked, list) => passages(film, n, asked ?? film.theme, list),
   /** What is so only for a moment in these sentences: where the strips have to be read. */
   fleeting: (stretch) =>
     strips(film, stretch)

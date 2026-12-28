@@ -7,6 +7,7 @@ import { beginsIn, rowsOfSilence, silencesOf } from './silent-strips.js';
 import { story } from './story.js';
 
 const FRAMES = 5; // to a sentence
+const FRAMES_ASKED = 10; // to a stretch that the author names
 const KINDS = ['journey', 'move', 'change', 'value', 'arrange', 'flow'];
 const JUST_S = 0.05; // so long before it begins, and after it is over
 /** Of the window that shows what changes: what stays free round it, how small it may be, and from which width on the whole frame is shown. */
@@ -125,3 +126,19 @@ export function strips(film, { from = 0, to = Infinity } = {}) {
     ...within.filter((strip) => !strip.fleeting.length),
   ];
 }
+
+/**
+ * The same of stretches that the author names, in their order.
+ * @param {{ from: number, to: number }[]} list
+ * @returns {{ rows: object[], times: number[], window: [number, number, number] }[]} rows: the sentences that are spoken in it
+ */
+export const stretches = (film, list) =>
+  list.map(({ from, to }) => {
+    const times = spread([[from, to]], FRAMES_ASKED, film.duration);
+    const rows = film.lines.length ? story(film) : [];
+    return {
+      rows: rows.filter(({ start, end }) => start < to && end > from),
+      times,
+      window: windowOf(film, times),
+    };
+  });

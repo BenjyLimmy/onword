@@ -1,5 +1,5 @@
 // Frames of a film side by side in one picture, each with its time and the sentence spoken then.
-import { sentenceFrames, sheetFrames, story, strips } from '../check/index.js';
+import { sentenceFrames, sheetFrames, story, stretches, strips } from '../check/index.js';
 import { paint } from '../draw/index.js';
 import { lineText } from '../problems.js';
 
@@ -25,6 +25,11 @@ const WITH_WORDS = {
   strips: {
     ...{ across: 5, down: 1, width: 270, columns: 1, rows: 8 },
     foot: { px: 66, size: 19, down: 21, lines: 2 },
+  },
+  // a stretch that the author names, in two lines from left to right
+  stretches: {
+    ...{ across: 5, down: 2, width: 270, columns: 1, rows: 4 },
+    foot: { px: 87, size: 19, down: 21, lines: 3 },
   },
 };
 const COLOURS = { ground: '#2b302d', note: '#e9ece8', bad: '#f0a58f', sentence: '#b9c2bb' };
@@ -87,7 +92,11 @@ export function tiles(film, times, theme) {
   });
 }
 
-const inOrder = (times) => times.map((t) => `${t.toFixed(1)} s`).join(', ');
+/** Seconds with as many digits as tell them apart. */
+function inOrder(times) {
+  const isClose = new Set(times.map((t) => t.toFixed(1))).size < times.length;
+  return times.map((t) => `${t.toFixed(isClose ? 2 : 1)} s`).join(', ');
+}
 
 /** The n-th sheet of sentences with their frames; null when there are no more. */
 function sheetWithWords(film, all, n, theme, { across, down, width, columns, rows, foot }) {
@@ -103,7 +112,14 @@ function sheetWithWords(film, all, n, theme, { across, down, width, columns, row
   const ctx = groundOf(whole);
   const tile = canvas(width, height);
   const small = tile.getContext('2d', { alpha: false });
-  shown.forEach(({ row, times, window: [left, top, seen] = [0, 0, WIDE], fleeting = [] }, i) => {
+  shown.forEach((one, i) => {
+    const {
+      row,
+      rows = [row],
+      times,
+      window: [left, top, seen] = [0, 0, WIDE],
+      fleeting = [],
+    } = one;
     const x = GAP_PX + (i % columns) * wide;
     const y = GAP_PX + Math.floor(i / columns) * high;
     times.forEach((t, k) => {
@@ -112,8 +128,9 @@ function sheetWithWords(film, all, n, theme, { across, down, width, columns, row
       ctx.drawImage(tile, x + at[0] * (width + GAP_PX), y + at[1] * (height + GAP_PX));
     });
     const place = { x: x + INDENT_PX, y: y + high - foot.px - GAP_PX / 2 };
-    const text = `${row.n}  ${row.text}`;
-    const note = [`line ${lineText(row.line.line)}`, inOrder(times), ...fleeting].join('   ');
+    const text = rows.map(({ n, text }) => `${n}  ${text}`).join('   ');
+    const where = rows.length ? `line ${lineText(rows[0].line.line)}` : 'nobody speaks';
+    const note = [where, inOrder(times), ...fleeting].join('   ');
     const bad = fleeting.length > 0;
     writeFoot(ctx, note, text, { ...place, width: wide - GAP_PX - 2 * INDENT_PX, foot, bad });
   });
@@ -133,6 +150,10 @@ export const words = (film, n, theme) =>
 /** Every sentence in which something goes or changes, with frames from before that to after it; first those that have to be read. */
 export const movements = (film, n, theme, stretch) =>
   sheetWithWords(film, strips(film, stretch), n, theme, WITH_WORDS.strips);
+
+/** Every stretch of a list with its frames and what is said in it. */
+export const passages = (film, n, theme, list) =>
+  sheetWithWords(film, stretches(film, list), n, theme, WITH_WORDS.stretches);
 
 /** The empty sheet, ready to be drawn on. */
 function groundOf(whole) {

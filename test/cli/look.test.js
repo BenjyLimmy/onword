@@ -40,6 +40,29 @@ test('look: a stretch gives one picture; half a stretch, a stretch backwards and
     ok(/^"abc" is not a second/.test(await refused('1', 'abc')));
   }));
 
+test('look: several stretches come in one sheet, each with ten frames, and one of them is as --from and --to', () =>
+  withTempFolder(async (cache) => {
+    const run = (...more) => onword(['look', SMALL_FILM, ...more], { cache });
+    const { code, lines, out } = await run('1-2', '0:03-0:03.5');
+    same(code, 0, out);
+    const files = lines.filter((line) => line.endsWith('.png'));
+    same(namesOf({ lines: files }), ['stretches-001.00-002.00-003.00-003.50-1.png']);
+    const [width, height] = sizeOf(files[0]);
+    ok(width <= 1400 && height > 600, `${width} x ${height}`);
+    same(namesOf(await run('2-3')), ['002.00-003.00.png']);
+
+    for (const [words, told] of [
+      [['3-2', '4-5'], /^3-2: give two seconds, the later one last/],
+      [['1-2', '4'], /seconds or stretches, not both/],
+      [['1-2', '3-4', '--strips'], /give no seconds with it/],
+      [['1-2', '--from', '3', '--to', '4'], /not both/],
+    ]) {
+      const refused = await run(...words);
+      same(refused.code, 2, refused.out);
+      ok(told.test(refused.out), refused.out);
+    }
+  }));
+
 test('look: the picture of more than six frames has only the first, the last and their number in its name', () =>
   withTempFolder(async (cache) => {
     const seconds = ['1', '2', '3', '4', '5', '6', '7'];
