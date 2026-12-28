@@ -1,4 +1,5 @@
 // What an author is told about words the voice does not know or cannot say.
+import { lineText } from '../problems.js';
 import { spellingsOf } from './spellings.js';
 
 const HOW = {
@@ -141,7 +142,7 @@ export function soundsLikeStatement({ lines, script }) {
       const nod = /\bright\W*$/i.test(question)
         ? ', and do not end it on "right", which is heard as "..., right?"'
         : '';
-      return `line ${script[i].line}: "${question}" sounds like a statement: its end does not rise in any of ${takes} takes. The best one is used. To mend it, ${words}${nod}`;
+      return `line ${lineText(script[i].line)}: "${question}" sounds like a statement: its end does not rise in any of ${takes} takes. The best one is used. To mend it, ${words}${nod}`;
     }),
   );
 }
@@ -150,7 +151,7 @@ function twoWaysProblem({ word, lines: [first, second], heard }, script) {
   return {
     line: script[first].line,
     key: `voice two ways ${word}`,
-    what: `the voice says "${word}" in two ways: "${heard[0]}" here, "${heard[1]}" on line ${script[second].line}`,
+    what: `the voice says "${word}" in two ways: "${heard[0]}" here, "${heard[1]}" on line ${lineText(script[second].line)}`,
     fix: `write how it sounds, in small letters: film(title, { terms: { ${asKey(word)}: '...' } }, ...)`,
   };
 }

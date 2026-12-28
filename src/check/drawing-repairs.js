@@ -1,5 +1,5 @@
 // Repairs for a drawing of the film's own: they name the piece, the limit and what moves it, and never what is written there already.
-import { short } from '../problems.js';
+import { lineText, short } from '../problems.js';
 import { isLive } from '../time/index.js';
 import { parentAt } from './where.js';
 import { inSeconds } from './wording.js';
@@ -35,7 +35,9 @@ function changeWith({ name, value, key }, times) {
 
 /** What moves it, and how it is written slowly enough. `times`: so many times too fast it goes. */
 function slowerChange({ name, line, value, key }, times, d) {
-  const followed = name ? `the value() that "${name}" follows` : `the value() of line ${line}`;
+  const followed = name
+    ? `the value() that "${name}" follows`
+    : `the value() of line ${lineText(line)}`;
   const who = value ? followed : `"${name}"`;
   if (key.rate !== undefined) {
     return `${who} moves it: let it flow at a lower rate, .flow(${rounded(key.rate / times)}) or less`;

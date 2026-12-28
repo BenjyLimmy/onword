@@ -1,5 +1,6 @@
 // What a voice has written, checked, and completed where a simple voice leaves something out.
 import { existsSync, readFileSync } from 'node:fs';
+import { lineText } from '../problems.js';
 import { DOCS } from './speaker.js';
 
 /** What may be missing in the answer. `rounds` stays out: then nobody claims to know how often it spoke. */
@@ -57,9 +58,9 @@ export function readAnswer(file, { name }, { lines, terms, isCached }) {
   const spokenLines = answer.lines.map((spoken, i) => {
     const { who, text, line } = script[i];
     if (!spoken)
-      return mayLeaveOut ? null : refuse(`the line of the film file ${line} is not spoken`);
+      return mayLeaveOut ? null : refuse(`line ${lineText(line)} of the film is not spoken`);
     const wrong = wrongIn(spoken, text);
-    if (wrong) refuse(`line ${line} of the film file: ${wrong}`);
+    if (wrong) refuse(`line ${lineText(line)} of the film: ${wrong}`);
     return { who, text, ...LINE, ...spoken };
   });
   return { ...NOTHING_ELSE, terms, ...answer, script, lines: spokenLines };
