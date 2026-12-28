@@ -42,7 +42,7 @@ Write 2 to 4 as comments above the film.
 | how fast little is left | half of it leaves, again and again | `halving` |
 | the last ten seconds | the first picture comes back, changed to the answer | `ending` |
 
-`onword patterns <name>` prints a short film and its picture. Take the nearest one.
+`onword patterns <name>` prints a short film and its picture. Take the nearest.
 
 **Parts or a drawing?** Draw it yourself with `custom()` when the viewer knows the thing by its look, when lengths must be compared by eye, or when things change places far apart. One drawing may carry a whole film; then this page is enough. Take parts (boxes, links, lists, charts) for things that talk to each other, hold something or are counted. **For a film with parts, read [parts.md](parts.md) now.**
 
@@ -117,7 +117,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 ## Work like this
 
 1. **Read the narration alone, before any drawing.** `onword words film.js` (or a table in `words.md`) names what is too long, hard to hear or absolute; `onword words words.md --against film.js` later says whether the film has every sentence. Ask 'why?' and 'or else?' after each sentence: what the film does not answer is a hole.
-2. **Then write the whole film in one go.** `onword parts custom`, `value` and `zoom` tell all that a drawing takes. A film may import files beside it.
+2. **Then write the whole film at once.** `onword parts custom`, `value` and `zoom` tell all that a drawing takes. A film may import files beside it.
 3. **`onword check film.js`** names in seconds what refuses the film, each with a repair, then remarks: first those on what a picture says, then the pace. Mend all in one edit. Do not wait for the voice.
 4. **Look at the story**: the sheet that `check` names. Does each frame show what is said?
 5. **Look at the movement**: `onword look film.js --strips`, a row for each sentence; `18-21` shows 12 frames of one, `18-21 83-89` several in one sheet. Is the sender still alive? Does each thing change at its word, and the effect begin where the cause arrives?
@@ -132,8 +132,8 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 
 - `` say`...` `` is the narrator, `` ask`...` `` the learner. A function inside runs at the word after it, so a step for "and dies" stands before "and"; one at the end runs when the line ends, and code between two lines in the gap. Make all parts inside the function given to `film()`.
 - **Leave words after a change**: `.to()` lasts as long as the words up to the next one, 0.6 to 2.4 s. `{ d: 3 }` sets the seconds. `.run(x)` of a value goes at an even pace and is there when the sentence ends, or after `{ d: 6 }`.
-- **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both, `{ d: [1, 3] }` for each. A `board` does the same. `pic.jump({ a: 0 }, { from: 'start' })` starts the case again: what differs fades, nothing flies back; without `from` a drawing keeps what you do not name. A state that is a word, `{ is: 'READY' }`, turns over at once; name a number in `steps: ['tries']` and it does too. Any other number passes all that lies between: never choose words by it. What only appears gets a call of its own, or it fades in for 4 s.
-- **`.flow(rate)` goes on by itself**, so much a second, through every rest, and nothing waits for it; `.flow(0)` holds it.
+- **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both, `{ d: [1, 3] }` for each. A `board` does the same. `pic.jump({ a: 0 }, { from: 'start' })` starts the case again: what differs fades; without `from` a drawing keeps what you do not name. A state that is a word, `{ is: 'READY' }`, turns over at once; name a number in `steps: ['tries']` and it does too. Any other number passes all that lies between: never choose words by it. What only appears gets a call of its own, or it fades in for 4 s.
+- **`.flow(rate)` goes on by itself**, so much a second, through every rest; nothing waits for it, `.flow(0)` holds it.
 - `rest(3)`: the picture stands 3 s, from when all in it stands; `pause(3)`: nobody speaks for 3 s. `` say.quick`...` `` leaves out the second after each step of a series.
 - `check` refuses 2 s in which nobody speaks, unless `rest()`, `pause()`, `think()` or a movement with `{ d }`, up to 6 s, fills them, and a picture that for 8 s of speech stands still, or only flows, with no ring or focus. Why, and all other times: `docs/timing.md`.
 
@@ -144,7 +144,7 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 - **Draw one thing in a small function and call it many times**, with `pen.group({ x, y, scale, rotate }, fn)`. `rotate` is in degrees; a text has its middle at x, y. Words in a bar take its width: `{ fit: w }`; of two in one place, `pen.text(['there', 'left', s.gone], x, y)`, one is seen. A number and the things it counts come from one value. Spread a crowd by its number `i`, not by `Math.random()`: the film is built several times.
 - **`places` are named** for `mark`, `zoom` and real parts: `[x, y]`, `[x, y, w, h]`, a circle `{ x, y, r }`, or a function of the state that gives one. `pic.at('door').put(box('web'))` stands a part there, and it goes along. `s.of(web)` tells where a part is, `pen.part(web)` draws it turned or large.
 - **The camera moves when distance is the sentence**: `zoom(pic.at('window'), { d: 3 })`, and `zoom({ d: 3 })` back. A new picture begins whole, or near with `zoom(place)` right after `show(pic)` in the same cue.
-- **Drawings and values are silent until you say so**: `pic.to({ fall: 1 }, { sound: 'arrive' })` is heard when it ends, `clock.flow(5, { sound: { no: [10, 30] } })` at 10 and at 30. Give a sound to what explains, three to ten in a film or `part()`, and the same thing the same sound. `film(title, { sounds: 'named' }, ...)` leaves out all others but that of `state: 'no'`.
+- **Drawings and values are silent until you say so**: `pic.to({ fall: 1 }, { sound: 'arrive' })` is heard when it ends, `{ sound: [false, 'no'] }` only after the second step, `clock.flow(5, { sound: { no: [10, 30] } })` at 10 and at 30. Give a sound to what explains, three to ten in a film or `part()`, and the same thing the same sound. `film(title, { sounds: 'named' }, ...)` leaves only these and `state: 'no'`.
 
 ## When it is not what you meant
 

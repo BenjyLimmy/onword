@@ -17,7 +17,7 @@ import { code } from '../code/code.js';
 import { custom } from '../custom/custom.js';
 import { knownStart } from '../custom/jump.js';
 import { BLANK } from '../shared/content.js';
-import { isPatch, secondsFor, stepsAndOptions, timesOf } from '../shared/steps.js';
+import { isPatch, secondsFor, soundsFor, stepsAndOptions, timesOf } from '../shared/steps.js';
 import { slower } from './passing.js';
 import { lettersOf } from './room.js';
 import { isWay, kindOf, landingsIn, mean, ranOf, sceneAfter, waysIn } from './scenes.js';
@@ -46,7 +46,7 @@ export const boardVerbs = {
   /** The next scene, or several, one after the other. */
   to(...given) {
     const { film } = rig;
-    const { steps, seconds, move, sound } = scenesAndHow(this, given);
+    const { steps, seconds, move, sounds } = scenesAndHow(this, given);
     film?.noteIfUnseen(this, seconds);
     const isSeen = film?.onStage(this) && !film.still;
     const isOne = steps.length === 1;
@@ -64,7 +64,7 @@ export const boardVerbs = {
       const trips = tripsTo(this, scene, move[i], landings);
       const isGiven = isOne || seconds !== undefined;
       const how = { trips, landings, ...(isGiven ? { d } : { long: d }) };
-      heard(this, sound, () => enter(this, scene, how));
+      heard(this, sounds[i], () => enter(this, scene, how));
       // in the seconds that are given, but for what something brings when it has arrived
       if (isSeen && (seconds === undefined || trips.length)) over = overAt(film, before);
     }
@@ -106,7 +106,7 @@ function scenesAndHow(board, given) {
     move: steps.map((_, i) =>
       Object.fromEntries(withStep.filter(([n]) => n === i).map(([, key, way]) => [key, way])),
     ),
-    sound: knownSound(sound),
+    sounds: soundsFor(sound, steps),
   };
 }
 

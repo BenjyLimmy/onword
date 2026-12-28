@@ -17,7 +17,7 @@ import {
 } from '../../part/index.js';
 import { lineOf, quote, site } from '../../problems.js';
 import { NAME } from '../../project.js';
-import { secondsFor, stepsAndOptions, timesOf } from '../shared/steps.js';
+import { secondsFor, soundsFor, stepsAndOptions, timesOf } from '../shared/steps.js';
 import { drawPicture, givesWidth, INNER, TOOLS } from './author-pen.js';
 import {
   atHalf,
@@ -91,7 +91,7 @@ function statesAndHow(pic, given) {
     steps,
     seconds: secondsFor(d, steps),
     ease: even ? linear : undefined,
-    sound: knownSound(sound),
+    sounds: soundsFor(sound, steps),
   };
 }
 
@@ -213,10 +213,10 @@ const makePart = (picture, { name, states, follows, places, ends }) =>
       set(props) {
         return Node.prototype.set.call(this, fitting(this, props));
       },
-      /** One state, or several one after the other, while the words about them are said or in `d` seconds, a list of them for each state; at an `even` pace, and heard with this `sound`. */
+      /** One state, or several one after the other, while the words about them are said or in `d` seconds, a list of them for each state; at an `even` pace, and heard with this `sound`, or a list of them for each state. */
       to(...given) {
         const { film } = rig;
-        const { steps: all, seconds, ease, sound } = statesAndHow(this, given);
+        const { steps: all, seconds, ease, sounds = [] } = statesAndHow(this, given);
         const steps = all.map((next) => fitting(this, next));
         if (!film?.onStage(this) || film.still) {
           film?.noteIfUnseen(this, seconds);
@@ -231,6 +231,7 @@ const makePart = (picture, { name, states, follows, places, ends }) =>
         const isGiven = seconds !== undefined;
         steps.forEach((next, i) => {
           const { from, d } = times[i];
+          const sound = sounds[i];
           const turn = turnIn(times[i], onlyTurns(this, next), isOne && isGiven);
           changeTogether(this, next, { glide: { t: from, d, ease }, turn, isGiven, sound });
           for (const at of heardAt(sound, from, d)) film.namedSound(sound, at);

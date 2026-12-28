@@ -81,6 +81,14 @@ test('board: a scene has a sound, heard when all has arrived', () => {
   ok(/no sound 'bang'/.test(problemsOf(row((map) => map.to({}, { sound: 'bang' })).film)[0]));
 });
 
+test('board: of several steps each may have a sound of its own, and one without it is heard as usual', () => {
+  const heard = (sound) =>
+    soundsOf(row((map) => map.to({ job: { in: 'c' } }, { b: { sub: 'has it' } }, { sound })).film);
+  same(heard([undefined, 'tick']), ['send', 'arrive', 'tick!']);
+  same(heard([false, 'tick']), ['tick!']);
+  same(heard(['ok']), ['ok!', 'tick']);
+});
+
 test('board: a jump begins from the first scene, or from here', () => {
   const now = (from) => {
     const { film, map } = row((all) => {

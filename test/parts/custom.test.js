@@ -368,6 +368,31 @@ test('custom: each of several steps is heard, and one sound for all of them stan
   same(heardOf(once('leave')), [['leave', 0]]);
 });
 
+test('custom: a list of sounds has one for each step, and a step without one is silent', () => {
+  const steps = [{ spoke: 1 }, { turn: 1 }];
+  same(heardOf(...steps, { d: [0.5, 1], sound: ['no'] }), [['no', 0.5]]);
+  same(heardOf(...steps, { d: [0.5, 1], sound: [false, 'arrive'] }), [['arrive', 1.5]]);
+  same(heardOf(...steps, { d: 2, sound: ['send', 'ok'] }), [
+    ['send', 0],
+    ['ok', 2],
+  ]);
+});
+
+test('custom: a list with more sounds than steps is told, and so is a sound in it that there is not', () => {
+  const problemsWith = (sound) => {
+    const film = build(() => {
+      const drawing = wheel();
+      show(drawing);
+      say`One ${() => drawing.to({ spoke: 1 }, { turn: 1 }, { d: 1, sound })}two three.`;
+    });
+    return film.problems.map(({ what }) => what);
+  };
+  same(problemsWith(['no', false, 'ok']), [
+    '.to() has 2 steps, and { sound: [...] } names 3 sounds',
+  ]);
+  same(problemsWith(['no', 'bang']), ["there is no sound 'bang'"]);
+});
+
 test('custom: the sounds that a movement may have are those that there are, and another one is told with the list', () => {
   same([...SOUNDS].sort(), [...KINDS].sort());
   const film = build(() => {

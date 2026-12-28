@@ -1,6 +1,6 @@
 // Several changes in one call, one after the other: pic.to({ a: 1 }, { b: 1 }, { d: 4 }).
 
-import { checkSeconds, isOptions, LAST, problem } from '../../part/index.js';
+import { checkSeconds, isOptions, knownSound, LAST, problem } from '../../part/index.js';
 
 /** Any number is taken: with less than 0 the state is there at once. */
 const secondsOfAll = (d) =>
@@ -19,6 +19,21 @@ function secondsOfEach(d, steps) {
 /** The seconds that an author gives: one number for all steps together, or one for each. */
 export const secondsFor = (d, steps) =>
   Array.isArray(d) ? secondsOfEach(d, steps) : secondsOfAll(d);
+
+/** The sound of each step: one that all of them have, or a list with one for each. A step for which the list has none is heard as it is without { sound }. */
+export function soundsFor(sound, steps) {
+  if (!Array.isArray(sound)) {
+    const one = knownSound(sound);
+    return steps.map(() => one);
+  }
+  if (sound.length > steps.length) {
+    problem(
+      `.to() has ${steps.length} ${steps.length === 1 ? 'step' : 'steps'}, and { sound: [...] } names ${sound.length} sounds`,
+      "write one for each step, false for none: { sound: ['no', false] }; those at the end may be left out",
+    );
+  }
+  return steps.map((_, i) => knownSound(sound[i]));
+}
 
 /** When each step begins and how long it takes: in the seconds of each, of all together, or those that the words leave. */
 export function timesOf(n, t, seconds, untilNext) {

@@ -527,7 +527,7 @@ A thing is a `plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds:
 the ways of a card, in { move: { ... } } behind the patch:
   { job: 'queue' }: from there, for one that is new   { job: ['a', [900, 200]] }: past these to its new place   { 'GET /': ['a', 'b'] }: words that only pass
   onto: 'a card', in the patch: it takes the place of that card
-  { sound: 'arrive' }, or false, is heard on arrival
+  { sound: 'arrive' }, or false, is heard on arrival; { sound: [false, 'no'] }: of two steps the second
   a card arrives, then the row changes: .to({ job: { in: 'w2' } }, { row: { holds: ['taken'] } }, { d: [0.8, 0.4] })
 a drawing on it: { draw(pen, v) { }, w, h, tries: 0, is: 'READY' }: numbers glide, words turn over, numbers named in steps: ['tries'] too; in a plate it has v.w by v.h
 a plate with tray: true: its cards lie side by side as in a queue, the first at the right end ('left': at the left one); one that comes stands at the end, and when one leaves the others move up
@@ -950,7 +950,7 @@ state: names that are taken: t w h k px as hue tone ink out wentOut off quiet st
   Any other number passes all that lies between: from 0 to 5 a counter shows 1, 2, 3 and 4, and a list of words the words between
   A value() that a state follows goes over with .jump() too: name it, .jump({ now: 0 }), or .set() it in the same function. A .to() or .run() of it behind that begins when the jump is over
   sound: arrive leave send ok no write count tick; leave and send are heard when the movement begins, write all along, the others when it ends. Without it a drawing is silent
-  .to(a, b, { d: 4, sound: 'arrive' }) is heard at each step, a and b. Once, when all is over: .to(a, b, { d: 4 }).to({}, { d: 4, sound: 'arrive' })
+  .to(a, b, { d: 4, sound: 'arrive' }) is heard at each step, a and b; { sound: [false, 'arrive'] } only at b. Once, when all is over: .to(a, b, { d: 4 }).to({}, { d: 4, sound: 'arrive' })
 A drawing that draws nothing keeps a place free: lines go through it.
 add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r
 ```
