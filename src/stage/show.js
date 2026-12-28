@@ -13,7 +13,8 @@ const AFTER_MOVES_S = 0.45;
 const AFTER_LEAVING_S = 0.25;
 
 export const showing = {
-  show(given) {
+  /** `isAgain`: the author says that it comes back on purpose, so that check does not remark on it. */
+  show(given, { isAgain = false } = {}) {
     const things = given.map(successor);
     if (!this.still && (!this.cue || this.cue.word === '(end)')) {
       // nobody speaks: what was sent or changed last is seen first
@@ -29,6 +30,7 @@ export const showing = {
 
     const { picture, before, staying, entering } = replacePicture(this, root);
     const { t } = picture;
+    picture.isAgain = isAgain;
     picture.stays = this.overlays.filter((x) => staysTied(x) && !things.includes(x));
     const wait = waitForNew(this, before, staying);
     enterInTurn(this, entering, t, wait);

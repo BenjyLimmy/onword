@@ -162,6 +162,9 @@ test('pace: a silence is on purpose while something goes on for the seconds that
     'a value': (_, at) => at.to(1, { d: 5 }),
     'a value at one pace': (_, at) => at.run(1, { d: 5 }),
     'the camera': (dot) => zoom(dot.at('corner'), { d: 5 }),
+    'steps in turn, each with its seconds': (dot) =>
+      dot.to({ u: 0.3 }, { u: 1 }, { u: 0 }, { d: [0.8, 0.8, 2] }),
+    'steps in turn that share them': (dot) => dot.to({ u: 0.3 }, { u: 1 }, { u: 0 }, { d: 2.7 }),
   };
   for (const [name, move] of Object.entries(wanted)) same(silenceWith(move), undefined, name);
   expectText(
@@ -438,4 +441,19 @@ test('pace: what the code between two lines takes away at once is told with what
   );
   same(more, []);
   same(texts(filmWith(() => pause(1))), []);
+});
+
+test('pace: a picture that comes back on purpose, { again: true }, is not remarked on', () => {
+  const kindsWith = (options) => {
+    const film = build(() => {
+      const [first, second] = [box('a'), box('b')];
+      show(first);
+      say`One two three four five six seven eight nine ten eleven twelve ${() => show(second)}and a new one.`;
+      say`Then ${() => show(first, ...options)}back to it.`;
+    });
+    same(film.problems, []);
+    return kindsIn(film).filter((kind) => ['back', 'pictures'].includes(kind));
+  };
+  same(kindsWith([]).sort(), ['back', 'pictures']);
+  same(kindsWith([{ again: true }]), []);
 });

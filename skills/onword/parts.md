@@ -33,7 +33,7 @@ export default film('Why does a page open faster the second time?', { colours: {
 
 ## The stage
 
-- **Making a thing shows nothing; `show` and `add` do.** `show(...)` replaces the picture: what is in both goes to its new place. After a `show` without them, links are named again: `show(line, near, far)`.
+- **Making a thing shows nothing; `show` and `add` do.** `show(...)` replaces the picture: what is in both goes to its new place. `show(pic, { again: true })` says that it comes back on purpose: `check` does not remark on it. After a `show` without them, links are named again: `show(line, near, far)`.
 - `row`, `col`, `grid(columns, ...)`, `over`, nested, options last: `gap: 'near'`, `align: 'start'`, `label: 'server'` for a frame with a title. A layout is a part: `.add(x, { before: y })`, `.swap(old, fresh)`, `.remove(x)`, `.fold()` into one box.
 - Who talks to whom stands side by side, cause left, effect right. Three boxes in a row are too low for the screen: let the middle one be a list that fills, or stand one below; programs and stores are a `system`, and a map with more than one row is a `board`.
 - A picture makes its room once, before its second thing comes, and once more for what comes much later. Otherwise `add` moves nothing, and what goes leaves its place empty.

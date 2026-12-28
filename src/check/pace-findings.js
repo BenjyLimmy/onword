@@ -70,10 +70,13 @@ const crowdFindings = ({ all }) =>
 function pictureFindings({ film, all }) {
   const pictures = all.filter((step) => step.picture);
   const isCard = ({ t }) => film.chapters.some((chapter) => Math.abs(chapter.t - t) < 0.05);
+  // what the viewer knows already is taken in at once
+  const isAgain = ({ t, end }) =>
+    film.pictures.some((p) => p.isAgain && p.t >= t - 0.01 && p.t <= end);
   return pictures.slice(1).flatMap((step, i) => {
     const before = pictures[i];
     const gap = step.t - before.end;
-    if (gap >= PICTURE_S || isCard(step) || isCard(before)) return [];
+    if (gap >= PICTURE_S || isCard(step) || isCard(before) || isAgain(step)) return [];
     const text = `a new picture ${inSeconds(gap)} after the last one (line ${lineText(before.line)})`;
     const fix = 'keep the first one and change it in its place, or say more about it';
     return [{ kind: 'pictures', line: step.line, t: step.t, text, fix }];

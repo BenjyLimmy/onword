@@ -94,6 +94,7 @@ export function returns(film) {
         continue;
       }
       const picture = film.pictures.find(isNear);
+      if (picture?.isAgain) continue; // on purpose
       const cue = film.cues.findLast((c) => c.t <= t + 0.05);
       const line = lineOf(picture?.site) || cue?.source || lineOf(node.site);
       found.push({ parts: [name], gone, t, line });

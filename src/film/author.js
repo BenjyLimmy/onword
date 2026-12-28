@@ -52,11 +52,13 @@ export const part = (title, options) => {
   running('part').beginPart(title, options);
 };
 
+/** A new picture. `again`: it was there before and comes back on purpose. */
 export const show = (...things) => {
   const film = running('show');
-  const list = partsOf(things);
+  const [list, options] = partsAndOptions(things);
+  const { again } = known(options, ['again'], 'show()');
   if (list.length) {
-    film.show(list);
+    film.show(list, { isAgain: !!again });
   } else if (!flat(things).length) {
     film.problem('show() with nothing in it', "give it what the picture holds: show(box('web'))");
   }
