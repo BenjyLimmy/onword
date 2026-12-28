@@ -25,7 +25,7 @@ onword itself is under the MIT licence, see [LICENSE](LICENSE). This file names 
 
 **The two reference voices**, `src/voice/qwen/voices/*.wav`, were made with the model [Qwen3-TTS-12Hz-1.7B-VoiceDesign](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16) (Apache-2.0) from the descriptions in `voices.json`. No person was recorded.
 
-**The `teach` skill** is adapted from https://github.com/mattpocock/skills, folder `skills/productivity/teach`.
+**The `teach` skill** is adapted from https://github.com/mattpocock/skills, folder `skills/productivity/teach`. Its file `STUDY.md` was written for onword.
 
 ## Fetched by `npm install` and `onword setup`
 

@@ -1,6 +1,6 @@
 ---
 name: teach
-description: "Teach a skill, concept or system over several sessions in a teaching workspace (a folder), as short interactive lessons from the basics up, plus answers in chat to the learner's questions. Use for /teach, 'teach me X', 'I want to learn X', 'walk me through X as lessons', or any question asked inside a teaching workspace."
+description: "Teach a skill, concept, system or design over several sessions in a teaching workspace (a folder): lessons and films from the basics up, each with an exit test that comes back, plus answers in chat to the learner's questions. Use for /teach, 'teach me X', 'I want to learn/study/understand X', 'walk me through X as lessons', or any question asked inside a teaching workspace."
 argument-hint: "What would you like to learn about?"
 ---
 
@@ -10,9 +10,15 @@ Adapted from the [`teach` skill by Matt Pocock](https://github.com/mattpocock/sk
 
 The user has asked you to teach them something. This is a stateful request - they intend to learn the topic over multiple sessions.
 
+**Read [STUDY.md](./STUDY.md) before you plan anything.** It is the standard for every lesson and film: the exit test first, each decision taken to its bottom, questions that come back. A unit that only names the parts is what this skill exists to prevent.
+
+## Which Form
+
+The form follows the thought: a film, with the **explainer-video** skill, for what has to be seen happening (a failure, a race, a quantity that grows); a lesson page for code or a table that is read at one's own pace, and for questions; a simulation on that page where the learner changes the inputs. A single question is answered in chat. One unit may use several: the film for the chain of cause and effect, and the page below it for the rest.
+
 ## Teaching Workspace
 
-Treat the current directory as a teaching workspace. Workspace paths (`./lessons/` and the rest) resolve from the directory `/teach` was run in; only the `*-FORMAT.md` links resolve from this skill's folder. The state of their learning is captured in this directory in several files:
+Treat the current directory as a teaching workspace. Workspace paths (`./lessons/` and the rest) resolve from the directory `/teach` was run in; only the links to `STUDY.md` and the `*-FORMAT.md` files resolve from this skill's folder. The state of their learning is captured in this directory in several files:
 
 - `MISSION.md`: A document capturing the _reason_ the user is interested in the topic. This should be used to ground all teaching. Use the format in [MISSION-FORMAT.md](./MISSION-FORMAT.md).
 - `./reference/*.html`: A directory of reference materials. These are the compressed learnings from the lessons - cheat sheets, reference algorithms, syntax, yoga poses, glossaries. They are the raw units of learning. They should be beautiful documents which print out well, and are designed for quick reference.
@@ -21,6 +27,7 @@ Treat the current directory as a teaching workspace. Workspace paths (`./lessons
 - `./lessons/*.html`: A directory of lessons. A **lesson** is a single, self-contained HTML output that teaches one tightly-scoped thing tied to the mission. This is the primary unit of teaching in this workspace.
 - `CURRICULUM.md`: The plan of the course: the lessons in order, which one introduces which term, and what comes next. See [The Ladder](#the-ladder).
 - `./assets/*`: Reusable **components** shared across lessons. See [Assets](#assets).
+- `QUESTIONS.md`: The questions of the exit tests, with the day each is due. See [STUDY.md](./STUDY.md), "It comes back".
 - `NOTES.md`: A scratchpad for you to jot down user preferences, or working notes.
 
 ## Philosophy
@@ -53,7 +60,7 @@ Fluency can give the user an illusory sense of mastery, but storage strength is 
 This is the form of every explanation, in a lesson and in a chat answer.
 
 1. **The answer first.** The first sentence states the idea or answers the question, with its mechanism in the same sentence: "The page is still old because the browser kept a copy", not a run-up to it. A yes/no question gets "Yes" or "No" as its first word.
-2. **The general mechanism next.** Explain how the thing works anywhere before how it works for the user. Their own case comes after the idea, as the example of it.
+2. **The general mechanism next.** Explain how the thing works anywhere before how it works for the user. Their own case comes after the idea, as the example of it. Tell a solution of several parts as a chain: what fails and why, the part that stops it, what still fails after that part, the next part.
 3. **Their case, looked up.** Where a file, a page or a command that changes nothing can show it, look before you answer and report what it showed. Say plainly what you looked at and what you did not. Never answer about their own things from memory.
 4. **Where the claim ends.** Close the explanation with its boundary: what still happens, what stops, what the statement does not cover.
 5. **One thing they can try.** End with one place to look, or one command that changes nothing, that shows the mechanism to them directly, when one exists.
@@ -64,7 +71,7 @@ Rules that hold throughout:
 - A contrast is a small table. A sequence is numbered steps. Everything else is short paragraphs under headings of a few plain words.
 - Domain vocabulary, no metaphor, no story. A small concrete example ("2 copies wanted, 1 running") beats both.
 - No dates, version numbers or history, unless that is the thing being taught.
-- The shortest text that carries the mechanism. Asked the same thing again, answer shorter and plainer, never longer.
+- The shortest text that carries the whole reasoning: cut words, never a step. Asked the same thing again, answer shorter and plainer, never longer.
 
 ## Answering A Question
 
@@ -78,15 +85,13 @@ A lesson is the main thing you produce: the unit in which knowledge and skills r
 
 A lesson should be **beautiful**, with clean, readable typography and layout, since the user will return to these later to review. Think Tufte.
 
-The lesson should be short, and completable very quickly. Learners' working memory is very small, and we need to stay within it. But each lesson should give the user a single tangible win that they can build on. It should be directly tied to the mission, and should be the next rung of the ladder.
+A lesson takes one idea to its bottom, along the way in [STUDY.md](./STUDY.md), and is as long as that takes. Working memory is small, so it comes in parts of a few minutes with a place to stop and a question after each. It should give the user a single tangible win that they can build on, be directly tied to the mission, and be the next rung of the ladder.
 
 If possible, open the lesson file for the user by running a CLI command.
 
 Each lesson should link via HTML anchors to other lessons and reference documents.
 
 Each lesson should recommend a primary source for the user to read or watch. This should be the most high-quality, high-trust resource you found on the topic.
-
-When the user asks for a lesson or an idea as a video, make it with the **explainer-video** skill. A lesson may carry the film as a `<video>` beside its text, never in place of it.
 
 Each lesson should contain a reminder to ask followup questions to the agent. The agent is their teacher, and can assist with anything that's unclear.
 
@@ -125,13 +130,13 @@ Lessons are designed around a skill the user is going to learn. The knowledge in
 
 Knowledge is gathered from trusted resources first. Use `RESOURCES.md` to keep track of them, and cite the source of each claim so the lesson can be trusted. Only cite URLs you have opened this session.
 
-For acquiring knowledge, difficulty is the enemy. It eats working memory needed for understanding.
+Make the wording, the order and the picture as easy as they can be, and leave the reasoning as hard as it is. Thinner content is not easier to learn, only easier to forget.
 
 ## Skills
 
 If knowledge is about acquisition, skills are about durability and flexibility. For skills, difficulty is the tool: effortful retrieval builds storage strength. Teach them through quizzes, light in-browser tasks and guided real-world steps, each one a **feedback loop** that answers immediately and, ideally, automatically.
 
-- Every question tests something the lesson has already explained, and sits directly after the section that explains it. Never open with a question the user cannot yet answer, and never leave one without its answer.
+- Every question tests something the lesson has already explained, and sits directly after the section that explains it. Never leave one without its answer. The one question that comes before its explanation is their own attempt at a solution (STUDY.md, "The way through one decision"): not graded, made from parts they know, and answered straight after.
 - Feedback teaches. For each option, right or wrong, say why in one or two sentences and restate the rule. "Correct" alone is not feedback.
 - For quizzes, each answer has the same number of words, and of characters if possible, and the place of the right answer varies from question to question, so neither form nor order gives a clue.
 
