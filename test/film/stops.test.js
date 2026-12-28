@@ -107,7 +107,62 @@ test('part: what the last part found is told and refuses nothing, for the others
   same(problemsOf(made({})), []);
   same(told({}), ["part 1 found, 'nothing'"]);
   same(told({}, { found: undefined }), []);
-  same(told({}, { list: false, found: undefined }), ["part 1 found, 'nothing'"]);
+  same(told({}, { list: false, found: undefined }), []);
+  same(told({}, { list: false }), ["part 2 found, 'nothing'"]);
+});
+
+test('part: with list: false the card first shows what the part before found, under the title of that part, and then its own title', () => {
+  const inTwo = (options) =>
+    build(() => {
+      part('What do we need?', { ...options, found: 'two of them, and a day' });
+      show(box('store'));
+      say`The sender gives it to the store and goes on.`;
+      part('What does it cost?', options);
+      show(box('sender'));
+      say`The store has to be looked at now and then.`;
+    });
+  const film = inTwo({ list: false });
+  same(problemsOf(film), []);
+  const { t, until } = film.chapters[1];
+  const old = ['1', 'What do we need?', 'two of them, and a day'];
+  same(wordsAt(film, t + 1).sort(), old);
+  same(wordsAt(film, until - 0.05).sort(), ['2', 'What does it cost?']);
+  const found = seenAt(film, t + 1).find(({ text }) => text === old[2]);
+  ok(found.size >= 110, `${found.size} px`);
+  near((found.x0 + found.x1) / 2, 960, 3);
+  // never both at once, and the answer stands for as long as it takes to read
+  const looks = Array.from({ length: 200 }, (_, i) => wordsAt(film, t + ((until - t) * i) / 200));
+  same(
+    looks.filter((words) => words.includes(old[2]) && words.includes('What does it cost?')),
+    [],
+  );
+  const stood = (looks.filter((words) => words.includes(old[2])).length / 200) * (until - t);
+  ok(stood > 2.5 && stood < 3.6, `${stood} s`);
+  same(
+    remarksOn(film).filter((kind) => ['pictures', 'back', 'silence', 'early'].includes(kind)),
+    [],
+  );
+  const cardOf = ({ chapters: [, card] }) => card.until - card.t;
+  ok(cardOf(film) < cardOf(inTwo({})) + 0.1, 'it is no longer than the card with the list');
+  // without found it is as short as ever
+  const bare = build(() => {
+    part('What do we need?', { list: false });
+    show(box('store'));
+    say`The sender gives it to the store and goes on.`;
+    part('What does it cost?', { list: false });
+    show(box('sender'));
+    say`The store has to be looked at now and then.`;
+  });
+  ok(bare.chapters[1].until - bare.chapters[1].t < until - t - 2);
+  const long = build(() => {
+    part('What do we need?', { list: false, found: 'one more of them '.repeat(9) });
+    show(box('store'));
+    say`One two three.`;
+    part('What does it cost?', { list: false });
+    show(box('sender'));
+    say`One two three.`;
+  });
+  expectAmong(problemsOf(long), /what part 1 found is \d+ px too wide for the next card/);
 });
 
 test('part: with list: false its card has its number and title alone, and a film may have more than nine', () => {

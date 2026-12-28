@@ -21,6 +21,6 @@ export function silentLists(film) {
   const each = parts.map(
     ({ n, silent, line }) => `part ${n} (line ${lineText(line)}) ${silent.toFixed(1)} s`,
   );
-  const text = `the list of the parts stands there while nobody speaks: ${each.join(', ')}. After three cards it is known; { list: false } shows a part alone: part('What does it cost?', { list: false })`;
+  const text = `the list of the parts stands there while nobody speaks: ${each.join(', ')}. After three cards it is known; { list: false } shows what the last part found, and this part alone: part('What does it cost?', { list: false })`;
   return [{ line: parts[0].line, t: parts[0].t, text }];
 }

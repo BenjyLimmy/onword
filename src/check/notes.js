@@ -191,16 +191,16 @@ export function changesForNothing(film) {
     });
 }
 
-/** What a part found stands on the later cards; after the last one, and in a part that is tried alone, there is none. */
+/** What a part found stands on the card of the next one; after the last part, and in one that is tried alone, there is none. */
 export function unseenFindings(film) {
-  const last = film.chapters.findLastIndex(({ isListed }) => isListed);
+  const last = film.chapters.length - 1;
   return film.chapters.flatMap(({ found, line, t }, i) =>
     found && i >= last
       ? [
           {
             line,
             t,
-            text: `no card shows what part ${i + 1} found, ${quote(found)}: only a card with the whole list does, of a later part; if none is to come, leave found out and say it`,
+            text: `no card shows what part ${i + 1} found, ${quote(found)}: the card of the next part does; if none is to come, leave found out and say it`,
           },
         ]
       : [],

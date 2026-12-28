@@ -103,7 +103,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 ## Tell one thing at a time
 
-- **One question, one answer** in a film, or in each `part()` of it: `part('What does it cost?', { found: 'a second wage' })` shows a card, and the next card what was `found`; from the fourth part on, `{ list: false }`. The case comes before its name and its rule.
+- **One question, one answer** in a film, or in each `part()` of it: `part('What does it cost?', { found: 'a second wage' })` shows a card, and the next card what was `found`; from the fourth part on, `{ list: false }`: both, no list. The case comes before its name and its rule.
 - **One step a sentence: cause, effect, rest.** A step is what one function sets going: two steps are two sentences.
 - **Each thing comes with the sentence that needs it.** Open with what the first sentence is about.
 - **The picture says what is true.** What is gone, full or refused looks so and stays so, until the word that ends it. A label changes at its word, not before. A ring only points: enough for a reason, not for what happens.

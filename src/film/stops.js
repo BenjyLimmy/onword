@@ -84,7 +84,7 @@ export const stops = {
       isNumbered,
     });
     this.still = false; // a film that begins with a card goes on from it as from any picture
-    if (before && isListed) card.goOn(before.found ? readingOf(before.found) : 0);
+    if (before && (isListed || before.found)) card.goOn(before.found ? readingOf(before.found) : 0);
     this.pause(readingOf(title));
     this.chapters.at(-1).until = this.lineFrom;
   },

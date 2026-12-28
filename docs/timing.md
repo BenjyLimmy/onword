@@ -89,7 +89,7 @@ The narration also waits for the picture:
 - The next line waits until what is moving has come to rest and new words on the screen can be read: 0.22 s for a word, 1.7 s at most.
 - `pause()` adds 1 s after the line before it, `pause(2)` adds 2 s.
 - `think(8)` is a rest of 8 s in which the viewer finds an answer. A pause sign shows how much of it is left, because a film that only falls silent looks like one that hangs.
-- `part('What does it cost?')` rests on its card for 1 to 3 s, by the number of its words, and as long again when it shows what the part before it found.
+- `part('What does it cost?')` rests on its card for 1 to 3 s, by the number of its words, and as long again when it shows what the part before it found, with the list or without it.
 - After the last line the picture stands for 2 s.
 
 What goes away and comes back after a `part()`, or after a rest of 3 s and more, is no remark: a film that lets its viewer recall something shows it again.

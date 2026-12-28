@@ -1,4 +1,4 @@
-// The card with which a part of a film begins: all its parts in a list, those that are over with what they found, the present one in a frame; or this part alone.
+// The card with which a part of a film begins: all its parts in a list, those that are over with what they found, the present one in a frame; or this part alone, after what the one before it found.
 
 import { piece, STAGE } from '../draw/index.js';
 import { clamp, LAST, mix, part, rig } from '../part/index.js';
@@ -36,6 +36,8 @@ const inRow = (high, { share, least, most }) => clamp(high * share, least, most)
 
 /** Of a title that stands alone: the first size in which it fits, and its number before it. */
 const ALONE = { sizes: [92, 80, 68, 60, 52], circle: 0.72, apart: 0.55 };
+/** What the part before found, large in the middle, and above it the title of that part: the sizes of both, and from the middle of the screen up to the title and down to the other. */
+const ANSWER = { sizes: [150, 130, 110, 92, 80, 68, 60, 52], title: 60, up: 110, down: 60 };
 
 const titleStyle = ({ title }) => ({ size: title, weight: 800 });
 const foundStyle = ({ found }) => ({ size: found, weight: 600 });
@@ -83,17 +85,19 @@ const sizesFor = (film) => {
 };
 
 /** The size of a title that stands alone, how wide it is with its number if it has one, and how much of that is the number. */
-function alone(pen, { title, isNumbered }) {
-  const measured = ALONE.sizes.map((size) => {
-    const number = isNumbered ? size * (2 * ALONE.circle + ALONE.apart) : 0;
-    return { size, number, w: number + pen.measure(title, titleStyle({ title: size })) };
-  });
+function alone(pen, { title, isNumbered }, most = Number.POSITIVE_INFINITY) {
+  const measured = ALONE.sizes
+    .filter((size) => size <= most)
+    .map((size) => {
+      const number = isNumbered ? size * (2 * ALONE.circle + ALONE.apart) : 0;
+      return { size, number, w: number + pen.measure(title, titleStyle({ title: size })) };
+    });
   return measured.find(({ w }) => w <= WIDE_PX) ?? measured.at(-1);
 }
 
-function drawAlone(pen, n, one) {
-  const { size, number, w } = alone(pen, one);
-  const [left, y, r] = [(STAGE.w - w) / 2, STAGE.h / 2, size * ALONE.circle];
+function drawAlone(pen, n, one, { y = STAGE.h / 2, most } = {}) {
+  const { size, number, w } = alone(pen, one, most);
+  const [left, r] = [(STAGE.w - w) / 2, size * ALONE.circle];
   if (one.isNumbered) {
     pen.circle(left + r, y, r, { fill: 'ink' });
     pen.text(n, left + r, y, { size: size * 0.84, weight: 800, align: 'center', fill: 'ground' });
@@ -101,17 +105,42 @@ function drawAlone(pen, n, one) {
   pen.text(one.title, left + number, y, { ...titleStyle({ title: size }), fill: 'ink' });
 }
 
-/** The titles that stand alone and are wider than the picture. */
+/** The size of what a part found when it stands alone, and how wide it is. */
+function answer(pen, found) {
+  const measured = ANSWER.sizes.map((size) => ({
+    size,
+    w: pen.measure(found, titleStyle({ title: size })),
+  }));
+  return measured.find(({ w }) => w <= WIDE_PX) ?? measured.at(-1);
+}
+
+function drawAnswer(pen, n, one) {
+  const middle = STAGE.h / 2;
+  drawAlone(pen, n, one, { y: middle - ANSWER.up, most: ANSWER.title });
+  const style = { ...titleStyle({ title: answer(pen, one.found).size }), fill: 'ink' };
+  pen.text(one.found, STAGE.w / 2, middle + ANSWER.down, { ...style, align: 'center' });
+}
+
+/** The titles that stand alone and are wider than the picture, and what was found. */
 function tellTooLong(film) {
   for (const [i, one] of film.chapters.entries()) {
-    const { title, line } = one;
+    const { title, found, line } = one;
     const px = Math.ceil(alone(film.pen(), one).w - WIDE_PX);
-    if (px <= 0) continue;
-    film.problem(
-      `the title of part ${i + 1} is ${px} px too wide for its card: "${title}"`,
-      'a shorter title',
-      line,
-    );
+    if (px > 0) {
+      film.problem(
+        `the title of part ${i + 1} is ${px} px too wide for its card: "${title}"`,
+        'a shorter title',
+        line,
+      );
+    }
+    const more = found && i < film.chapters.length - 1 ? answer(film.pen(), found).w - WIDE_PX : 0;
+    if (more > 0) {
+      film.problem(
+        `what part ${i + 1} found is ${Math.ceil(more)} px too wide for the next card: "${found}"`,
+        'fewer words in found',
+        line,
+      );
+    }
   }
 }
 
@@ -181,7 +210,17 @@ const card = part('card', {
   size: () => ({ w: STAGE.w, h: STAGE.h }),
   draw(pen, s) {
     if (!s.list) {
-      drawAlone(pen, s.n, { title: s.title, isNumbered: s.number });
+      const one = { title: s.title, isNumbered: s.number };
+      const before = rig.film.chapters[s.n - 2];
+      if (!before?.found) {
+        drawAlone(pen, s.n, one);
+        return;
+      }
+      // the one is gone before the other comes
+      const here = clamp(1 - Math.abs(s.at - s.n));
+      const [old, fresh] = [clamp(1 - 2 * here), clamp(2 * here - 1)];
+      if (old > 0) pen.group({ alpha: old }, () => drawAnswer(pen, s.n - 1, before));
+      if (fresh > 0) pen.group({ alpha: fresh }, () => drawAlone(pen, s.n, one));
       return;
     }
     const { chapters } = rig.film;
@@ -211,7 +250,7 @@ const card = part('card', {
     goOn(seconds) {
       const { film } = rig;
       const t = Math.max(film.t, this.readyAt);
-      if (seconds) this.change('told', 1, { t });
+      if (seconds && this.now.list) this.change('told', 1, { t });
       this.change('at', this.now.n, { t: t + (seconds ? LAST.state + seconds : 0) });
       return this;
     },
