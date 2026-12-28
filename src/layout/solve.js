@@ -18,7 +18,7 @@ import { squeeze } from './squeeze.js';
 import { explainScale, reportTooLarge, reportTooLow } from './too-large.js';
 
 // one of these in the middle of the frame is meant so
-const ALONE = new Set(['text', 'number', 'formula', 'ruler']);
+const ALONE = new Set(['text', 'number', 'formula', 'ruler', 'table']);
 
 /**
  * Three passes over the pictures. The first finds the scale of each, squeezes what is too large and

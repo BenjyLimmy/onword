@@ -2,15 +2,15 @@
 
 import { problem } from '../../part/index.js';
 import { quote } from '../../problems.js';
-import { asText } from '../shared/row-pieces.js';
-import { WORD_STYLE } from './rows.js';
+import { isSame, linesOf, WORD_STYLE, wideAs } from './rows.js';
 
 const COLUMN_GAP_PX = 52;
 export const PAD_PX = 36;
 
-/** Gives a table its `geometry`: where its columns begin (`xs`), how `wide` they are, and its whole width. Every column is as wide as the widest word it ever holds; numbers stand at its right. */
+/** Gives a table its `geometry`: where its columns begin (`xs`), how `wide` they are, and its whole width. Every column is as wide as the widest word it ever holds, and every row has room for the most `lines`; numbers stand at its right. */
 export function measureColumns(table, pen) {
   const rows = table.pieces.filter((r) => !r.gap);
+  for (const r of rows) r.lines = mostLines(r);
   const wide = table.headers.map((header, c) => {
     const words = rows.map((r) => r.kids[c]).filter(Boolean);
     const values = words.filter((w) => !w.head).flatMap(valuesOf);
@@ -19,8 +19,8 @@ export function measureColumns(table, pen) {
     const isLive = words.some((w) => w.tracks.text.live);
     return Math.ceil(
       Math.max(
-        pen.measure(header, WORD_STYLE),
-        ...values.map((v) => pen.measure(asText(v), { ...WORD_STYLE, weight: 700 })),
+        wideAs(pen, header, WORD_STYLE),
+        ...values.map((v) => wideAs(pen, v, { ...WORD_STYLE, weight: 700 })),
         isLive ? (table.geometry?.wide[c] ?? 0) : 0,
       ),
     );
@@ -35,13 +35,19 @@ export function measureColumns(table, pen) {
   return table.geometry;
 }
 
+/** How many lines the fullest cell of a row ever has. */
+const mostLines = (r) => {
+  const isLive = r.kids.some((w) => w.tracks.text.live);
+  return Math.max(isLive ? (r.lines ?? 1) : 1, ...r.kids.flatMap(valuesOf).map(linesOf));
+};
+
 /** All that a word ever says. */
 const valuesOf = ({ tracks: { text } }) =>
   text.values().map((v) => (typeof v === 'function' ? v() : v));
 
 /** The index of a column given by its number, from 1, or its header. */
 export const columnAt = (table, name) =>
-  typeof name === 'number' ? name - 1 : table.headers.indexOf(String(name));
+  typeof name === 'number' ? name - 1 : table.headers.findIndex((header) => isSame(header, name));
 
 export function noColumn(table, name) {
   problem(

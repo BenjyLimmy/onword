@@ -69,7 +69,7 @@ function wordsBesideDots(text) {
 
 /** An item that says what these words of a table say, and comes out of them. */
 export function fromWords(words, join = ' → ') {
-  const it = item(words.map((w) => w.text).join(join));
+  const it = item(words.map((w) => w.text.replaceAll('\n', ' ')).join(join));
   it.words = words;
   return it;
 }

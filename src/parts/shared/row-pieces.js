@@ -43,10 +43,19 @@ export function drawBand(pen, s, frame, solid = false) {
   );
 }
 
+const hasLines = (words) =>
+  words instanceof Swap ? hasLines(words.from) || hasLines(words.to) : words.includes('\n');
+
+/** Words with their middle at y, in as many lines as the author broke them into. */
+export function writeWords(pen, words, x, y, style) {
+  if (hasLines(words)) pen.block(words, x, y, { ...style, middle: true });
+  else pen.text(words, x, y, style);
+}
+
 /** Words of a piece; in a coloured one they are a little heavier. */
 export function drawItemWords(pen, words, x, y, style, heavy) {
   const drawAs = (weight, alpha) =>
-    pen.group({ alpha }, () => pen.text(words, x, y, { ...style, weight }));
+    pen.group({ alpha }, () => writeWords(pen, words, x, y, { ...style, weight }));
   if (heavy < 1) drawAs(600, 1 - heavy);
   if (heavy > 0) drawAs(700, heavy);
 }

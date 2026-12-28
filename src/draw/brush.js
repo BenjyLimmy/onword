@@ -107,15 +107,16 @@ export function brush(pen, tints) {
 
   /**
    * A text of several lines; x, y is the middle of its top edge, or its corner with align 'left'.
-   * upTo 0..1 writes it on.
+   * With `middle`, y is the middle of all its lines. upTo 0..1 writes it on.
    */
-  function block(s, x, y, { width, upTo = 1, ...style } = {}) {
+  function block(s, x, y, { width, upTo = 1, middle = false, ...style } = {}) {
     if (s instanceof Swap) {
-      crossFade(s, (words) => block(words, x, y, { width, ...style }));
+      crossFade(s, (words) => block(words, x, y, { width, middle, ...style }));
       return;
     }
     const list = lines(s, { width, ...style });
     const high = sizeOf(style) * LEADING;
+    if (middle) y -= (list.length * high) / 2;
     const all = list.reduce((n, l) => n + l.length, 0);
     let before = 0;
     list.forEach((line, i) => {

@@ -289,7 +289,7 @@ say`It looks at ${() => queue.walk()}every job that waits.`;
 
 ### table
 
-`table([headers], [[row], ...], { label, as })`: rows of words and numbers; `'...'` as a row stands for rows left out.
+`table([headers], [[row], ...], { label, as })`: rows of words and numbers; `'...'` as a row stands for rows left out. `'\n'` in a word begins a second line in its cell.
 
 `.at(4)` a row, `.at('city')` a column, `.at([4, 'city'])` or `.at('ivy')` a word: each takes `.as()` `.mark()` `.to()`, and link, focus.
 

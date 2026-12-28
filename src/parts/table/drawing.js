@@ -4,12 +4,13 @@ import { clamp, panel } from '../../part/index.js';
 import { followMembers, present } from '../shared/order.js';
 import { colourShare } from '../shared/tint.js';
 import { PAD_PX } from './columns.js';
-import { DEPTH_PX, HEADER_PX, heightOfHead, rowsHeight } from './heights.js';
+import { DEPTH_PX, heightOfHead, rowHeight, rowsHeight } from './heights.js';
 
-/** Puts into `s` how `high` the table is, how much room is `over` it, and its `rows` from top to bottom. */
+/** Puts into `s` how `high` the table is, how much room is `over` it, the height of its `head`, and its `rows` from top to bottom. */
 export function followTable(table, s) {
   s.high = followMembers(table, s.t, rowsHeight) + DEPTH_PX;
   s.over = followMembers(table, s.t, (kids, since) => heightOfHead(table, s.h, kids, since));
+  s.head = rowHeight(table.kids.find((r) => r.head));
   s.rows = present(table, s.t).map((kid) => {
     const box = s.of(kid);
     const own = kid.read();
@@ -30,7 +31,7 @@ export function followTable(table, s) {
 export function drawTable(pen, s) {
   const y = s.over;
   panel(pen, s, 0, y, s.w, s.high, { deep: DEPTH_PX });
-  pen.line(3, y + HEADER_PX, s.w - 3, y + HEADER_PX, {
+  pen.line(3, y + s.head, s.w - 3, y + s.head, {
     stroke: 'line',
     width: 'thin',
     cap: 'flat',
@@ -46,7 +47,7 @@ export function drawTable(pen, s) {
 function drawLineBetween(pen, s, before, now) {
   const alpha =
     Math.min(now.a, before.a) *
-    clamp((now.at - HEADER_PX) / 30) *
+    clamp((now.at - s.head) / 30) *
     (1 - now.lift) *
     (1 - now.colour) *
     (1 - before.colour);

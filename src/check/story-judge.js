@@ -41,8 +41,9 @@ function boxOf(film, node) {
   return { x0: x, y0: y, x1: x + w * k, y1: y + h * k };
 }
 
-/** Whether an aim lies on a part, or is the bar under the name of its stretch. */
+/** Whether an aim lies on a part, or is the bar under the name of its stretch, or in the table whose column has that name. */
 function liesOn(film, aim, part) {
+  if (part.head && aim.whole === part.whole) return true;
   const [a, b] = [boxOf(film, aim), boxOf(film, part)];
   const [w, h] = commonOf(a, b);
   if (w > 0 && h > 0) return true;

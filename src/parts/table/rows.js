@@ -3,12 +3,29 @@
 import { Node, part, problem, rig } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { CARRIED, CARRIED_PROPS, glideAt } from '../shared/order.js';
-import { asText, drawBand, drawDots, drawItemWords, wordsShown } from '../shared/row-pieces.js';
+import {
+  asText,
+  drawBand,
+  drawDots,
+  drawItemWords,
+  wordsShown,
+  writeWords,
+} from '../shared/row-pieces.js';
 import { arrivedText } from '../shared/text-stretch.js';
 import { colourShare } from '../shared/tint.js';
-import { ROW_PX } from './heights.js';
+import { rowHeight } from './heights.js';
 
 export const WORD_STYLE = { size: 40, weight: 600 };
+
+const broken = (words) => asText(words).split('\n');
+export const linesOf = (words) => broken(words).length;
+/** The width of the widest line. */
+export const wideAs = (pen, words, style) =>
+  Math.max(...broken(words).map((line) => pen.measure(line, style)));
+
+const plain = (words) => String(words).replace(/\s+/g, ' ');
+/** Whether an author means these words, wherever their lines are broken. */
+export const isSame = (words, key) => plain(words) === plain(key);
 
 const word = part('word', {
   args: ['text'],
@@ -16,13 +33,17 @@ const word = part('word', {
   ring: [16, -3, 1],
   hidden: ['head'],
   props: { text: 'text', head: ['fixed', false] },
-  size: (pen, s) => ({ w: pen.measure(asText(s.text), WORD_STYLE), h: ROW_PX }),
+  size: (pen, s) => ({
+    w: wideAs(pen, s.text, WORD_STYLE),
+    h: rowHeight({ lines: linesOf(s.text) }),
+  }),
   /** Where its letters begin in its place. */
   left(pen, s) {
-    return this.right ? s.w - pen.measure(asText(s.text), WORD_STYLE) : 0;
+    return this.right ? s.w - wideAs(pen, s.text, WORD_STYLE) : 0;
   },
   letters(pen, s) {
     const text = asText(arrivedText(s.text));
+    if (linesOf(text) > 1) return null;
     const wide = pen.measure(text, WORD_STYLE);
     const fill = s.as ? s.ink : 'ink';
     return { text, style: WORD_STYLE, fill, x: this.right ? s.w - wide / 2 : wide / 2 };
@@ -32,7 +53,7 @@ const word = part('word', {
     const y = s.h / 2 + 2;
     const style = { ...WORD_STYLE, align: this.right ? 'right' : 'left' };
     if (s.head) {
-      pen.text(s.text, x, y, { ...style, fill: s.as ? s.ink : 'muted' });
+      writeWords(pen, wordsShown(s.text), x, y, { ...style, fill: s.as ? s.ink : 'muted' });
       return;
     }
     const heavy = Math.max(colourShare(s.as), this.strong ?? 0);

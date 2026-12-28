@@ -9,10 +9,10 @@ import { roundThing } from '../shared/rings.js';
 import { columnAt, measureColumns, noColumn } from './columns.js';
 import { drawTable, followTable } from './drawing.js';
 import { DEPTH_PX, heightOfHead, rowHeight, rowsHeight } from './heights.js';
-import { headerRow, isGap, toRows } from './rows.js';
+import { headerRow, isGap, isSame, toRows } from './rows.js';
 
 export const table = part('table', {
-  doc: `table([headers], [[row], ...], { label, as }): rows of words and numbers; '...' as a row stands for rows left out.
+  doc: `table([headers], [[row], ...], { label, as }): rows of words and numbers; '...' as a row stands for rows left out. '\\n' in a word begins a second line in its cell.
 .at(4) a row, .at('city') a column, .at([4, 'city']) or .at('ivy') a word: each takes .as() .mark() .to(), and link, focus.
 .push([row], { as }) .insert(i, [row], { as }) .pop() .shift() .swap(i, j). .keep([2, 4]): only these rows stay. .walk(1, 9, (n) => ...): the mark goes from row to row until the next cue.
 .to([[row], ...]) and .sort('name'): rows are known by their first word and glide to their new place.
@@ -84,7 +84,7 @@ say\`Hal signs up: \${() => users.push([4, 'hal', 'Accra'])}one more row, \${() 
     if (Array.isArray(key)) [key, column] = key;
     if (column === undefined) return findOne(this, key);
     const rows = inOrder(this);
-    const hasWord = (r) => r.kids.some((w) => w.text === String(key));
+    const hasWord = (r) => r.kids.some((w) => isSame(w.text, key));
     const r = typeof key === 'number' ? rows[key - 1] : rows.find(hasWord);
     return r?.kids[columnAt(this, column)];
   },
@@ -133,5 +133,5 @@ function findOne(table, key) {
   const c = columnAt(table, key);
   if (c >= 0) return [headerOf(table), ...rows.filter((r) => !r.gap)].map((r) => r.kids[c]);
   if (key === '...') return rows.find((r) => r.gap);
-  return rows.flatMap((r) => r.kids).find((w) => w.text === String(key));
+  return rows.flatMap((r) => r.kids).find((w) => isSame(w.text, key));
 }

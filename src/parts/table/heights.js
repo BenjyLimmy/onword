@@ -2,15 +2,20 @@
 
 import { centred } from '../shared/order.js';
 
-export const HEADER_PX = 68;
-export const ROW_PX = 66;
+const HEADER_PX = 68;
+const ROW_PX = 66;
 const GAP_ROW_PX = 44;
+/** Of each line below the first one in a cell; and the air that a row of several lines has besides. */
+const LINE_PX = 50;
+const AIR_PX = 14;
 /** The thick lower edge of the card round the rows. */
 export const DEPTH_PX = 8;
 
-export function rowHeight({ head, gap }) {
-  if (head) return HEADER_PX;
-  return gap ? GAP_ROW_PX : ROW_PX;
+/** `lines`: of its fullest cell. */
+export function rowHeight({ head, gap, lines = 1 }) {
+  if (gap) return GAP_ROW_PX;
+  const more = lines > 1 ? (lines - 1) * LINE_PX + AIR_PX : 0;
+  return (head ? HEADER_PX : ROW_PX) + more;
 }
 
 export const rowsHeight = (rows) => rows.reduce((sum, r) => sum + rowHeight(r), 0);

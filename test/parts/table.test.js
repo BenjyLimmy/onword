@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { list, number, row, say, show, table } from 'onword';
 import { near, ok, same } from '../support/assert.js';
-import { build, problemsOf } from '../support/build.js';
+import { build, everyProblem, problemsOf } from '../support/build.js';
 import { FILLER, marksOn, orderDown } from '../support/lists.js';
 import {
   clearWordsAt,
@@ -193,4 +193,50 @@ test('table: nine rows of five columns stay readable, and so do 640 pixels', () 
   same(problemsOf(film), []);
   for (const { text, y0, y1 } of textsAt(film, film.duration))
     ok(y1 - y0 >= LEAST_PX, `"${text}" is ${(y1 - y0).toFixed(0)} px high`);
+});
+
+const HEADERS = ['way', 'you get', 'you pay', 'take it when'];
+
+test('table: a line break in a cell gives it a second line, and its row the room for it from the start', () => {
+  let ways;
+  let names;
+  const film = build(() => {
+    ways = table(HEADERS, [
+      ['event from S3', 'nothing to run', '-', 'files start it'],
+      ['reading\nthe log', 'many can read', 'one more system', 'many teams\nlisten'],
+    ]);
+    show(ways);
+    say`Now ${() => ways.at([1, 'you pay']).to('late by\na minute')}it comes late ${FILLER}.`;
+    names = ways.copy('way');
+    say`And ${() => show(row(names, ways))}these are the names ${FILLER}.`;
+  });
+
+  const at = film.cues[0].settled + 0.1;
+  const [late, minute, get] = ['late by', 'a minute', 'nothing to run'].map((words) =>
+    textsAt(film, at).find(({ text }) => text === words),
+  );
+  near(late.x0, minute.x0, 0.5);
+  ok(minute.y0 >= late.y1 - 12, `the lines lie on each other: ${late.y1} ${minute.y0}`);
+  near((late.y0 + minute.y1) / 2, (get.y0 + get.y1) / 2, 4, 'the middle of both lines:');
+
+  const heightAt = (t) => placeAt(film, ways, t).h;
+  near(heightAt(0.6), heightAt(at), 0.5, 'the row gets its room only when the words come:');
+  ok(ways.at('reading the log') === ways.at([2, 1]), 'its words do not find it');
+  same(names.kids[1].text, 'reading the log');
+  same(problemsOf(film), []);
+});
+
+test('table: four columns and three rows may stand alone, and a ring on a row also points at the column that is named', () => {
+  const film = build(() => {
+    const ways = table(HEADERS, [
+      ['event from S3', 'nothing to run', 'late by a minute', 'a file starts the work'],
+      ['outbox and relay', 'any change counts', 'a relay to watch', 'no loss is allowed'],
+      ['change data capture', 'many can read', 'one more system', 'many teams listen'],
+    ]);
+    show(ways);
+    say`One two three four five six seven eight nine ten eleven twelve.`;
+    say`Now ${() => ways.at(2).mark()}take it when no job may be lost.`;
+  });
+
+  same(everyProblem(film), []);
 });

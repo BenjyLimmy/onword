@@ -4,7 +4,9 @@
 export function names(node) {
   const { label, unit } = node.tracks;
   const list = [node.text, label?.target(), ...String(unit?.target() ?? '').split('|')];
-  return list.filter((name) => typeof name === 'string' && name && name.length < 60);
+  return list
+    .filter((name) => typeof name === 'string' && name && name.length < 60)
+    .map((name) => name.replaceAll('\n', ' '));
 }
 
 /** Every word that is said between two moments, as one text. */
