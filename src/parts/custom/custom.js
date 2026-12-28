@@ -32,6 +32,7 @@ import {
   turnsNow,
 } from './jump.js';
 import { namedPlace, tellEmptyPlaces } from './named-places.js';
+import { watched } from './reads.js';
 import { fitting, isFollowed, ledBy, onlyTurns, statesOf, turnIn, withoutLed } from './states.js';
 
 /** Names of `s` that get their values from here: a state with one of them would never be seen. The documents list them from here, and a test finds each that is missing. */
@@ -126,6 +127,8 @@ const makePart = (picture, { name, states, follows, places, ends }) =>
     sizes: false,
     sizesWhy: 'w and h say how large it is',
     states: Object.keys(states),
+    drawnBy: String(picture.draw), // two of the same helper have the same text
+
     scene: isWholePicture(picture) && { w: picture.w, h: picture.h },
     takes: ['w', 'h', 'name', 'state', 'steps', 'places', 'ends', 'draw'],
     main: name ? 'called' : undefined,
@@ -148,9 +151,10 @@ const makePart = (picture, { name, states, follows, places, ends }) =>
         const get = () => rig.film?.nearness?.(this) ?? 1;
         Object.defineProperty(this.s, 'zoom', { get, enumerable: true });
       }
-      const named = Object.entries(places).map(([label, at]) =>
-        namedPlace(label, { where: { at } }),
-      );
+      const named = Object.entries(places).map(([label, given]) => {
+        const at = typeof given === 'function' ? (s) => given(watched(this, s)) : given;
+        return namedPlace(label, { where: { at } });
+      });
       this.setKids(named);
     },
     keys() {

@@ -6,6 +6,7 @@ import { quote } from '../../problems.js';
 import { writeMaths } from '../shared/maths-words.js';
 import { HEAD } from '../shared/way-drawing.js';
 import { lengthOf } from '../shared/way-geometry.js';
+import { watched } from './reads.js';
 
 /** The pen inside turns in whole turns. */
 const DEGREES = 360;
@@ -148,7 +149,7 @@ export function drawPicture(node, { draw }, pen, s) {
   pen.drawing = node;
   pen.nearness = film.nearness?.(node) ?? 1;
   try {
-    draw.call(node, authorPen(pen), s, TOOLS);
+    draw.call(node, authorPen(pen), watched(node, s), TOOLS);
   } finally {
     Object.assign(pen, { drawing, nearness });
   }

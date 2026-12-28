@@ -38,7 +38,7 @@ const KINDS = {
   denied: [SAYS, 'words behind "not" in the colour of what they mean'],
   clock: [SAYS, 'messages that seem to take the time that passes on a ruler'],
   number: [SAYS, 'numbers that begin to change when the words about them are over'],
-  nothing: [SAYS, 'changes that nothing in the picture follows'],
+  nothing: [SAYS, 'changes that nothing in the picture follows, and states that no drawing reads'],
   kept: [SAYS, 'drawings that start again and keep something from before'],
   busy: [SAYS, 'parts that are still at work, though nothing has to do with them any more'],
   unasked: [SAYS, 'questions at which nothing changes and nothing is ringed'],

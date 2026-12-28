@@ -17,6 +17,7 @@ import { passedThrough } from './passed-through.js';
 import { pausesForNothing } from './pauses.js';
 import { silentLists } from './silent-lists.js';
 import { smallestWords } from './small-words.js';
+import { statesNotRead } from './states-not-read.js';
 import { story } from './story.js';
 import { wordsStruckThrough } from './struck.js';
 import { goneTooSoon } from './too-soon.js';
@@ -231,7 +232,7 @@ const NOTES = {
   busy: stillAtWork,
   kept: keptByJumps,
   number: lateNumbers,
-  nothing: changesForNothing,
+  nothing: (film) => [...changesForNothing(film), ...statesNotRead(film)],
   struck: wordsStruckThrough,
   filled: smallDrawings,
   low: emptyBelow,

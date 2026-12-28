@@ -71,6 +71,7 @@ halo: 'ground' keeps a line behind words off them. digits: 'even' gives all the 
 rotate: degrees, clockwise. alpha: 0..1. quiet: 0..1 lets a group sink into the ground, as focus() does. scope: 'terminal' gives it the colours of a terminal
 light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in the middle, nothing at the rim
 state: names that are taken: ${TAKEN_NAMES.join(' ')}
+  check names a state that was given a value and that draw() never reads: an option that is gone, or another name
 .to(state, { ${TO_TAKES.join(', ')} }): d is the time of all that stands in this call, so a word that only appears gets a call of its own.
   Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
   A state that is a word turns over at once, in ${LAST.turn} s; in one step with numbers that glide, at the half of their time. So does a number named in steps: ['tries'].
