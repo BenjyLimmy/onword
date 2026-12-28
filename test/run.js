@@ -21,6 +21,7 @@ const GROUPS = {
     'cli/pictures',
     'cli/setup',
     'cli/waiting',
+    'render/join',
     'render/mp4',
     'render/pixels',
     'sound/mix',

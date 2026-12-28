@@ -15,7 +15,8 @@ export async function encode(file, bytes, { out, frames }, { fps, preset, crf })
       ...flags(`-frames:v ${frames} -filter_threads 1`),
       ...flags(`-c:v libx264 -preset ${preset} -crf ${crf} -x264-params ${TUNING}`),
       ...flags(`-threads 1 -g ${10 * fps} -pix_fmt yuv420p ${BT709}`),
-      ...flags('-video_track_timescale 15360 -fflags +bitexact'),
+      // an mp4 says its length in ms unless told otherwise, and then every join is up to half a ms off
+      ...flags('-video_track_timescale 15360 -movie_timescale 15360 -fflags +bitexact'),
       part,
     ]),
   );
