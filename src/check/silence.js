@@ -32,6 +32,8 @@ function mostSilent(film, { t, d, before, after }, all) {
 
 /** So long a movement may go on without the voice when the author wrote its seconds. */
 const MOST_WATCHED_S = 6;
+/** Several steps in turn are as long as they say, but for this. */
+const ROUNDING_S = 0.01;
 
 /** How much of a silence is filled by movements whose seconds the author wrote. */
 function watchedIn(film, gap) {
@@ -51,7 +53,7 @@ function isWanted(film, gap, all) {
   const { before, after, d } = gap;
   if (before.line !== after?.line && before.line.pause > 0) return true;
   const watched = watchedIn(film, gap);
-  return watched <= MOST_WATCHED_S && d - watched <= mostSilent(film, gap, all);
+  return watched <= MOST_WATCHED_S + ROUNDING_S && d - watched <= mostSilent(film, gap, all);
 }
 
 /** The step that takes most of the time in a silence. */

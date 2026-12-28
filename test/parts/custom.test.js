@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { add, box, brace, custom, formula, icon, link, row, say, show, value } from 'onword';
 import { isSolid } from '../../src/check/drawn-items.js';
-import { examine } from '../../src/check/index.js';
+import { examine, verdict } from '../../src/check/index.js';
 import { inspect } from '../../src/draw/index.js';
 import { SOUNDS } from '../../src/part/index.js';
 import { KINDS } from '../../src/sound/effects.js';
@@ -294,6 +294,53 @@ function heardOf(...given) {
   const own = film.sounds.filter(({ t }) => t >= begin);
   return own.map(({ kind, t }) => [kind, Math.round((t - begin) * 100) / 100]);
 }
+
+test('custom: steps in turn may have a length each, and are heard at the end of each', () => {
+  let drawing;
+  const film = build(() => {
+    drawing = wheel();
+    show(drawing);
+    say`One ${() => drawing.to({ spoke: 1 }, { turn: 1 }, { d: [0.4, 2] })}two three four five six seven eight nine ten.`;
+  });
+  const { t } = drawing.tracks.spoke.keys[0];
+  near(propAt(film, drawing, 'spoke', t + 0.4), 1);
+  near(propAt(film, drawing, 'turn', t + 0.4), 0);
+  near(propAt(film, drawing, 'turn', t + 1.4), 0.5);
+  near(propAt(film, drawing, 'turn', t + 2.4), 1);
+  same(heardOf({ spoke: 1 }, { turn: 1 }, { d: [0.4, 2], sound: 'arrive' }), [
+    ['arrive', 0.4],
+    ['arrive', 2.4],
+  ]);
+});
+
+test('custom: steps that are 6 s long together may go on without the voice, however they are divided', () => {
+  const steps = [0.2, 0.4, 0.6, 0.8, 1].map((spoke) => ({ spoke }));
+  for (const d of [6, [1.2, 1.2, 1.2, 1.2, 1.2], [1.1, 1.3, 0.7, 1.7, 1.2]]) {
+    for (const words of ['One.', 'One two three.', 'One two three four five six seven.']) {
+      const film = build(() => {
+        const drawing = wheel();
+        show(drawing);
+        say(Object.assign([words], { raw: [words] }));
+        drawing.to(...steps, { d });
+        say`And that is all of it.`;
+      });
+      same(verdict(examine(film)).problems, [], `${words} ${d}:`);
+    }
+  }
+});
+
+test('custom: a list of seconds that has not one number for each step is told', () => {
+  for (const d of [[1], [1, 2, 3], [1, '2'], []]) {
+    const film = build(() => {
+      const drawing = wheel();
+      show(drawing);
+      say`One ${() => drawing.to({ spoke: 1 }, { turn: 1 }, { d })}two three four five six.`;
+    });
+    same(film.problems.length, 1);
+    expectText(film.problems[0].what, /\.to\(\) has 2 steps, and \{ d: \[.*\] \} is not a number/);
+    same(film.problems[0].fix.includes('{ d: [0.6, 0.6] }'), true);
+  }
+});
 
 test('custom: a movement is heard with the sound that it is given: at its end, at its beginning what sets out, all along what writes', () => {
   same(heardOf({ spoke: 1 }, { d: 1 }), []);

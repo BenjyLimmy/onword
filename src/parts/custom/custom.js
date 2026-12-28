@@ -64,6 +64,30 @@ function mended({ w, h, draw }) {
 
 export const TO_TAKES = ['d', 'even', 'sound'];
 
+/** Any number is taken: with less than 0 the state is there at once. */
+const secondsOfAll = (d) =>
+  Number.isFinite(d) || checkSeconds(d, '.to(state', 'state') ? d : undefined;
+
+/** A list of seconds has a number for each step. */
+function secondsOfEach(d, steps) {
+  if (d.length === steps.length && d.every(Number.isFinite)) return d;
+  problem(
+    `.to() has ${steps.length} ${steps.length === 1 ? 'step' : 'steps'}, and { d: [${d.join(', ')}] } is not a number of seconds for each`,
+    `write { d: [${steps.map(() => 0.6).join(', ')}] }, or one number for all of them together`,
+  );
+  return undefined;
+}
+
+/** When each step begins and how long it takes: in the seconds of each, of all together, or those that the words leave. */
+function timesOf(n, t, seconds, untilNext) {
+  if (Array.isArray(seconds)) {
+    return seconds.map((d, i) => ({ d, from: seconds.slice(0, i).reduce((sum, s) => sum + s, t) }));
+  }
+  const share = (seconds ?? untilNext()) / n;
+  const d = seconds === undefined ? Math.max(LAST.shortest, share) : share;
+  return Array.from({ length: n }, (_, i) => ({ d, from: t + i * d }));
+}
+
 /**
  * The states that .to() was given, and the options behind them. What is called like an option and is
  * a state is the state.
@@ -77,11 +101,9 @@ function stepsAndOptions(pic, given) {
     !names.some((name) => pic.tracks[name]);
   if (!isOptions) return { steps };
   const { d, even, sound } = known(steps.pop(), TO_TAKES, `${pic.title}.to()`);
-  // any number is taken: with less than 0 the state is there at once
-  const isUsable = Number.isFinite(d) || checkSeconds(d, '.to(state', 'state');
   return {
     steps,
-    seconds: isUsable ? d : undefined,
+    seconds: Array.isArray(d) ? secondsOfEach(d, steps) : secondsOfAll(d),
     ease: even ? linear : undefined,
     sound: knownSound(sound),
   };
@@ -152,7 +174,8 @@ const makePart = (picture, { name, states, places, ends }) =>
       /** Another state at once: what is different in it fades over, and nothing goes there. What the author writes next begins when that is over. */
       jump(next, options) {
         const { film } = rig;
-        const { d = JUMP_S } = known(options, ['d'], `${this.title}.jump()`);
+        const { d: given } = known(options, ['d'], `${this.title}.jump()`);
+        const d = checkSeconds(given, '.jump(state', 'state') ? (given ?? JUMP_S) : JUMP_S;
         if (!film?.onStage(this) || film.still) return this.set(next);
         tellMovedParts(this, next);
         const t = Math.max(film.t, this.readyAt);
@@ -165,7 +188,7 @@ const makePart = (picture, { name, states, places, ends }) =>
         this.ready = Math.max(this.ready, t + d);
         return this;
       },
-      /** One state, or several one after the other, while the words about them are said or in `d` seconds; at an `even` pace, and heard with this `sound`. */
+      /** One state, or several one after the other, while the words about them are said or in `d` seconds, a list of them for each state; at an `even` pace, and heard with this `sound`. */
       to(...given) {
         const { film } = rig;
         const { steps, seconds, ease, sound } = stepsAndOptions(this, given);
@@ -174,20 +197,19 @@ const makePart = (picture, { name, states, places, ends }) =>
           return this;
         }
         const t = Math.max(film.t, this.readyAt);
-        const d = seconds ?? film.untilNext(t);
-        const each =
-          seconds === undefined ? Math.max(LAST.shortest, d / steps.length) : d / steps.length;
+        const times = timesOf(steps.length, t, seconds, () => film.untilNext(t));
         steps.forEach((next, i) => {
+          const { from, d } = times[i];
           for (const [key, value] of Object.entries(next)) {
             if (states[key]) {
-              this.change(key, value, { t: t + i * each, d: each, ease });
+              this.change(key, value, { t: from, d, ease });
               const last = this.tracks[key].keys.at(-1);
               if (last && seconds === undefined) last.isAsLongAsWords = true;
             } else {
               this.set({ [key]: value });
             }
           }
-          for (const at of heardAt(sound, t + i * each, each)) film.sound(sound, at);
+          for (const at of heardAt(sound, from, d)) film.sound(sound, at);
         });
         return this;
       },
@@ -209,10 +231,10 @@ function knownEnds(ends, states) {
   return ends;
 }
 
-const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: what messages and the storyboard call it.
+const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: for messages and the storyboard.
 w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. What is drawn may run off the screen, its words may not.
-state: numbers, or lists of numbers. .to({ angle: 2, high: 1 }) moves them together, softly at both ends; .to({ apart: 1 }, { turn: 1 }) one after the other. They take the time there is; { d: 3 } behind them is the seconds of all of them together. .to(a).to(b) begins both at once, each with its own time. A value() or a function is followed. Names that are taken: see below.
-.jump({ sent: 0, crash: 0 }): the same case again, or another one: what is different then fades over in 0.9 s, or in { d }, and nothing flies back. A .to() behind it begins when all is there.
+state: numbers, or lists of numbers. .to({ angle: 2, high: 1 }) moves them together, softly; .to({ apart: 1 }, { turn: 1 }) one after the other. They take the time there is; { d: 3 } behind them: the seconds of all together, { d: [0.4, 2] } of each. .to(a).to(b) begins both at once, each with its own time. A value() or a function is followed. Taken names: see below.
+.jump({ sent: 0 }): the same case again: what differs fades over in 0.9 s, or in { d }; a .to() behind it waits.
 ends: { on: 0 }: there it is over, as with .out(): what was just sent strikes it, traffic to it stops.
 s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.
 places: { radius: (s) => [x, y, w, h], tip: [x, y], wheel: { x, y, r } }: pic.at('radius') can be marked, braced, linked; the mark of a circle is a ring. pic.at('tip').put(web) stands a real part there; it goes where the place goes, in its usual size, or as small as [x, y, w, h].
