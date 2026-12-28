@@ -1,6 +1,7 @@
 // What the author has to judge: `check` tells it and does not refuse the film for it.
 import { isNamed, names } from '../film/index.js';
 import { called, lineOf, quote } from '../problems.js';
+import { cutByEdge } from './cut-by-edge.js';
 import { comeCutOff } from './cut-off.js';
 import { deniedColours } from './denied.js';
 import { smallDrawings } from './filled.js';
@@ -202,6 +203,7 @@ export const notes = (film) =>
   [
     ...emptyScreens(film),
     ...comeCutOff(film),
+    ...cutByEdge(film),
     ...oldStates(film),
     ...unseenFindings(film),
     ...pausesForNothing(film),
