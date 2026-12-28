@@ -16,7 +16,7 @@ export default film('A server', settings, () => {
 });
 ```
 
-`colours` gives a meaning one of six hues: `blue`, `green`, `yellow`, `red`, `purple`, `teal`. A part takes it with `as: 'ready'`, and a list such as `wanted: ['yellow', 'ivy']` colours these words wherever they appear, in lines of code too. Words together win over one of them (`open: ['red', 'not sent']`), and a word behind "not" or "no" keeps the colour of its text. `terms` tells the voice how to say a word, or words together: `'been read': 'been red'` leaves every other "read" as it is. `sounds: 'named'` leaves of all effects only those that have `{ sound: ... }` in their cue, and the one of what fails, `state: 'no'`: for a long film whose parts sound at every step. What fails is heard by itself, so a drawing that shows the same needs no `sound` beside it. `theme: 'night'` is the dark one. All can be left out.
+`colours` gives a meaning one of six hues: `blue`, `green`, `yellow`, `red`, `purple`, `teal`. A part takes it with `as: 'ready'`, and a list such as `wanted: ['yellow', 'ivy']` colours these words wherever they appear, in lines of code too. Words together win over one of them (`open: ['red', 'not sent']`), and a word behind "not" or "no" keeps the colour of its text. `terms` tells the voice how to say a word, or words together: `'been read': 'been red'` leaves every other "read" as it is. `sounds: 'named'` leaves of all effects only those that have `{ sound: ... }` in their cue, and the one of what fails, `state: 'no'`: for a long film whose parts sound at every step. What fails is heard by itself, so a drawing that shows the same needs no `sound` beside it; a second one that fails in the same way is silent with `{ sound: false }`, the last argument of `.set()`, and of `.to()` and `.jump()` of a board or a drawing. `theme: 'night'` is the dark one. All can be left out.
 
 A long film is written in several files, one function for each `part()`. Every part makes its own boxes; what two parts share is an argument.
 
@@ -61,7 +61,7 @@ Making a part does not show it: `show` and `add` do.
 | Options | `as` (a colour by its meaning), `label`, `size: 's'`, `'m'`, `'l'` or `'xl'`, `state: 'ghost'`, `'off'`, `'busy'`, `'ok'` or `'no'` |
 | `.as('found')`, `.as(null)` | Takes a colour, gives it back |
 | `.to(new)` | Its text, number, list or source becomes this. What stays the same stays or glides. Of some words, `file.at('80').to('443')`, only these change, also when they have gone elsewhere and left a gap |
-| `.set({ sub: '3 left' })` | Changes options |
+| `.set({ sub: '3 left' })` | Changes options. `.set({ state: 'no' }, { sound: false })` makes no sound |
 | `.at(key)` | A piece of it, by its text or its place, counted from 1, or `-1` from the end. A piece works wherever a part works |
 | `.mark()`, `.mark('text')` | A ring round it, or round a piece, until the line ends. `{ hold: true }` keeps it |
 | `.out()`, `.back()` | Goes pale because it no longer counts, with a trace of its colour, and comes back |

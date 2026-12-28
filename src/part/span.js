@@ -21,8 +21,8 @@ export class Span extends Node {
       }
     }
   }
-  set(props) {
-    for (const n of this.nodes) n.set(props);
+  set(props, options) {
+    for (const n of this.nodes) n.set(props, options);
     return this;
   }
   to(v) {

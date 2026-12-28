@@ -12,6 +12,7 @@ import {
   part,
   problem,
   rig,
+  soundedAs,
 } from '../../part/index.js';
 import { lineOf, quote, site } from '../../problems.js';
 import { NAME } from '../../project.js';
@@ -183,17 +184,20 @@ const makePart = (picture, { name, states, places, ends }) =>
       /** Another state at once: what is different in it fades over, and nothing goes there. What the author writes next begins when that is over. */
       jump(patch, options) {
         const { film } = rig;
-        const { d: given, from } = known(options, ['d', 'from'], `${this.title}.jump()`);
+        const takes = ['d', 'from', 'sound'];
+        const { d: given, from, sound } = known(options, takes, `${this.title}.jump()`);
         const next = knownStart(from, this) === 'start' ? { ...firstOf(this), ...patch } : patch;
         const d = checkSeconds(given, '.jump(state', 'state') ? (given ?? JUMP_S) : JUMP_S;
         if (!film?.onStage(this) || film.still) return this.set(next);
         tellMovedParts(this, next);
         const t = Math.max(film.t, this.readyAt);
         const names = Object.keys(next ?? {}).filter((name) => states[name]);
-        for (const [name, value] of Object.entries(next ?? {})) {
-          if (states[name]) this.change(name, value, { t, d, ease: atHalf });
-          else this.set({ [name]: value });
-        }
+        soundedAs(knownSound(sound), () => {
+          for (const [name, value] of Object.entries(next ?? {})) {
+            if (states[name]) this.change(name, value, { t, d, ease: atHalf });
+            else this.set({ [name]: value });
+          }
+        });
         this.jumps = [...(this.jumps ?? []), { t, d, names, from, line: lineOf(site()) }];
         this.ready = Math.max(this.ready, t + d);
         return this;
@@ -216,7 +220,7 @@ const makePart = (picture, { name, states, places, ends }) =>
               const last = this.tracks[key].keys.at(-1);
               if (last && seconds === undefined) last.isAsLongAsWords = true;
             } else {
-              this.set({ [key]: value });
+              soundedAs(sound, () => this.set({ [key]: value }));
             }
           }
           for (const at of heardAt(sound, from, d)) film.namedSound(sound, at);

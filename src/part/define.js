@@ -4,6 +4,7 @@ import { KINDS } from '../time/index.js';
 import { Node } from './node.js';
 import { isOptions, known } from './options.js';
 import { rig } from './rig.js';
+import { quietly } from './sounds.js';
 
 /** The props of every part. */
 const COMMON = {
@@ -94,12 +95,19 @@ function bringing(fn, nth) {
   return Object.defineProperty(does, 'length', { value: fn.length });
 }
 
+/** What a part does itself when something in it is set, silent with { sound: false } as in every part. */
+const quietSet = (def, fn) =>
+  function (props, options) {
+    return quietly(options, `${def.name}.set()`, () => fn.call(this, props));
+  };
+
 /**
  * `options: { send: ['as', 'locked'] }` in a part: the options object given last to that verb may
  * hold these and no others; a verb without a line there takes none.
  * `objects: { send: 1 }`: so many arguments before it may be objects themselves.
  */
 function strict(def, verb, fn) {
+  if (verb === 'set') return quietSet(def, fn);
   const names = def.options?.[verb] ?? [];
   const objects = def.objects?.[verb] ?? (def.options?.[verb] ? 0 : fn.length);
   const sends = names.includes('locked');

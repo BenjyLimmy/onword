@@ -41,7 +41,7 @@ say\`Without a pancreas \${() => body.jump({ pancreas: { state: 'no' }, meal: { 
   wordsLast: true,
   hidden: ['label', 'state', 'as'],
   objects: { to: 1, jump: 1 },
-  options: { to: ['move', 'd', 'sound'], jump: ['d', 'from'], only: ['like', 'letters'] },
+  options: { to: ['move', 'd', 'sound'], jump: ['d', 'from', 'sound'], only: ['like', 'letters'] },
   size: () => ({ w: 1920, h: 1080 }),
   arrange: () => [],
   make({ things = {}, like, letters }) {

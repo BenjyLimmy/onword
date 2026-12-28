@@ -255,7 +255,7 @@ export const MORE_VERBS = {
       ],
       jump: [
         (c, p) => c.x.jump({ a: { state: 'no' }, b: { sub: 'later' } }, p),
-        { d: 3, from: 'here' },
+        { d: 3, from: 'here', sound: untried('it is heard, and not seen') },
       ],
       only: [(c, p) => show(c.x.only(['b'], p)), { letters: 1, like: 'x' }],
       reset: [(c) => c.x.reset()],

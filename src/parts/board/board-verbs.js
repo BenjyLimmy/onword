@@ -1,6 +1,6 @@
 // What can be said of a board: the next scene, and the case that starts again.
 
-import { heardAt, knownSound, LAST, problem, rig } from '../../part/index.js';
+import { heardAt, knownSound, LAST, problem, rig, soundedAs } from '../../part/index.js';
 import { quote, site } from '../../problems.js';
 import { fastest } from '../../stage/index.js';
 import { cells } from '../cells/cells.js';
@@ -35,10 +35,10 @@ export const boardVerbs = {
     return this;
   },
   /** The first scene again with this patch, or the last one: from 'here'. */
-  jump(patch, { d, from } = {}) {
+  jump(patch, { d, from, sound } = {}) {
     const isHere = knownStart(from, this) === 'here';
     const scene = sceneAfter(this, isHere ? this.scene : this.scenes[0].values, patch);
-    enter(this, scene, { trips: [], isAnew: true, d });
+    heard(this, knownSound(sound), () => enter(this, scene, { trips: [], isAnew: true, d }));
     return this;
   },
   reset() {
@@ -161,7 +161,7 @@ function enter(board, scene, { trips, isAnew = false, d }) {
 function heard(board, sound, scene) {
   const { film } = rig;
   const had = new Set(film?.sounds);
-  const { from, d } = scene();
+  const { from, d } = soundedAs(sound, scene);
   if (!sound || !film?.onStage(board) || film.still) return;
   film.sounds = film.sounds.filter((one) => had.has(one) || one.isNamed);
   for (const at of heardAt(sound, from, d)) film.namedSound(sound, at);

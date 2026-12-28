@@ -5,6 +5,7 @@ import { isBeginning } from './change.js';
 import { Node } from './node.js';
 import { isOptions, known } from './options.js';
 import { problem, rig } from './rig.js';
+import { quietly } from './sounds.js';
 import { Span } from './span.js';
 
 /** Every prop goes back in the same time. */
@@ -116,13 +117,15 @@ export const authorVerbs = {
     return this;
   },
 
-  set(props) {
-    if (Object.entries(props).some(([name, value]) => isBeginning(this, name, value)))
-      this.beginAnew();
-    for (const [name, value] of Object.entries(props)) {
-      if (mayChange(this, name, value)) this.change(name, value);
-    }
-    return this;
+  set(props, options) {
+    return quietly(options, `${this.def.name}.set()`, () => {
+      if (Object.entries(props).some(([name, value]) => isBeginning(this, name, value)))
+        this.beginAnew();
+      for (const [name, value] of Object.entries(props)) {
+        if (mayChange(this, name, value)) this.change(name, value);
+      }
+      return this;
+    });
   },
 
   as(name) {
