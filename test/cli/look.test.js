@@ -53,6 +53,28 @@ test('look: with --night the frame has the dark theme', () =>
     ok(!readFileSync(dark.lines[0]).equals(pictureOfDay), 'both are the same');
   }));
 
+test('look: the pictures of --night and of --paper have names of their own, and none replaces another', () =>
+  withTempFolder(async (cache) => {
+    const run = (...more) => onword(['look', SMALL_FILM, '1', '2', ...more], { cache });
+    const [plain, dark, light] = [await run(), await run('--night'), await run('--paper')];
+    const named = (end) => ['001.00', '002.00', 'look-001.00-002.00'].map((n) => `${n}${end}.png`);
+    same(
+      [namesOf(plain), namesOf(dark), namesOf(light)],
+      [named(''), named('-night'), named('-paper')],
+    );
+    const stretch = await onword(['look', SMALL_FILM, '--from', '2', '--to', '3', '--night'], {
+      cache,
+    });
+    same(namesOf(stretch), ['002.00-003.00-night.png']);
+    const [sheet] = (await onword(['look', SMALL_FILM, '--words'], { cache })).lines;
+    const [darkSheet] = (await onword(['look', SMALL_FILM, '--words', '--night'], { cache })).lines;
+    same(
+      [sheet, darkSheet].map((f) => path.basename(f)),
+      ['words-1.png', 'words-1-night.png'],
+    );
+    ok(existsSync(sheet), 'the sheet of the day is gone');
+  }));
+
 test('look: a film has the theme that it gives itself, unless a flag asks for another', () =>
   withTempFolder(async (cache) => {
     const own = path.join(cache, 'dark.js');

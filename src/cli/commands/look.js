@@ -36,16 +36,20 @@ function secondOf(word) {
   throw new Stop(`"${word}" is not a second of the film: give seconds, or --from a --to b`);
 }
 
-/** Removes the sheets of the film as it was: it may have had more sentences. */
-async function removeWords(folder) {
+/** Ends the name of each picture in a theme that was asked for, so that one does not replace another. */
+const endOf = (theme) => (theme ? `-${theme}` : '');
+
+/** Removes the sheets of the film as it was in this theme: it may have had more sentences. */
+async function removeWords(folder, theme) {
   const names = await readdir(folder).catch(() => []);
-  const old = names.filter((name) => /^words-\d+\.png$/.test(name));
+  const sheet = new RegExp(`^words-\\d+${endOf(theme)}\\.png$`);
+  const old = names.filter((name) => sheet.test(name));
   await Promise.all(old.map((name) => rm(path.join(folder, name))));
 }
 
 /** The last frame of every sentence, with the sentence under it. */
 async function saveWords(view, folder, theme, save) {
-  await removeWords(folder);
+  await removeWords(folder, theme);
   let count = 0;
   for (;;) {
     const data = await view.call('words', count, theme);
@@ -79,7 +83,7 @@ export async function look([file, ...seconds], { from, to, words, theme, voice }
       throw new Stop('the film stopped there, so nothing was drawn', 1);
     }
     const save = async (name, data) => {
-      const out = path.join(folder, `${name}.png`);
+      const out = path.join(folder, `${name}${endOf(theme)}.png`);
       await savePicture(out, data);
       console.log(out);
     };
