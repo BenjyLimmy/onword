@@ -8,6 +8,7 @@ import { keptByJumps } from './kept.js';
 import { labelsThatTouch } from './labels-touch.js';
 import { emptyScreens } from './nothing-there.js';
 import { oldStates } from './old-state.js';
+import { pausesForNothing } from './pauses.js';
 import { smallestWords } from './small-words.js';
 import { story } from './story.js';
 import { wordsStruckThrough } from './struck.js';
@@ -203,6 +204,7 @@ export const notes = (film) =>
     ...comeCutOff(film),
     ...oldStates(film),
     ...unseenFindings(film),
+    ...pausesForNothing(film),
     ...messagesOnTheClock(film),
     ...questionsWithoutSign(film),
     ...stillAtWork(film),

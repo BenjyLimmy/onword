@@ -65,7 +65,8 @@ export const narration = {
     }
     const lastWords = sentences(words);
     checkLength(this, words, lastWords, at);
-    const start = startOfLine(this, who, spoken.words[0][0]);
+    const firstWord = spoken.words[0][0];
+    const start = startOfLine(this, who, firstWord);
     const line = {
       index: this.lines.length,
       who,
@@ -76,6 +77,7 @@ export const narration = {
         end: start + to,
       })),
       start,
+      unpaused: startWithoutPause(this, who, firstWord),
       end: start + spoken.duration,
       line: lineOf(at),
       cues: [],
@@ -95,16 +97,18 @@ export const narration = {
     });
     this.cue = null;
     this.speaking = null;
+    if (line.unpaused !== null) this.rests.at(-1).adds = line.start - line.unpaused;
     endLine(this, line);
   },
 
   /** A longer rest after the line before it: for what has to sink in. */
-  pause(seconds = 1) {
+  pause(seconds = 1, at = undefined) {
     const before = this.lines.at(-1);
     if (before) before.pause = (before.pause ?? 0) + seconds;
-    const from = Math.max(this.lineFrom, this.settled);
+    const { lineFrom } = this;
+    const from = Math.max(lineFrom, this.settled);
     this.lineFrom = from + seconds;
-    this.rests.push({ from, until: this.lineFrom });
+    this.rests.push({ from, until: this.lineFrom, site: at, lineFrom });
     this.t = Math.max(this.t, this.lineFrom);
   },
 };
@@ -124,18 +128,25 @@ function checkLength(film, words, lastWords, at) {
   }
 }
 
-/** `firstWord`: seconds from the start of the line to its first word. */
-function startOfLine(film, who, firstWord) {
+/** `firstWord`: seconds from the start of the line to its first word. `isPaused`: after a pause(), which ends at `lineFrom`. */
+function startOfLine(film, who, firstWord, { lineFrom = film.lineFrom, isPaused = true } = {}) {
   const before = film.lines.at(-1);
   const pictureChanged = film.changedAt > (before?.end ?? Infinity);
   return onNextFrame(
     Math.max(
       before ? endOfRest(before, who) - firstWord : FIRST_LINE_S,
-      film.lineFrom + (before?.pause ? TAIL_S : 0.05),
+      lineFrom + (isPaused && before?.pause ? TAIL_S : 0.05),
       film.settled + (pictureChanged ? REST.picture - firstWord : 0.1),
-      Math.min(film.readableAt, Math.max(film.lineFrom, film.settled) + MOST_READING_S),
+      Math.min(film.readableAt, Math.max(lineFrom, film.settled) + MOST_READING_S),
     ),
   );
+}
+
+/** When this line would begin if the pause() right before it were not there; null where there is none. */
+function startWithoutPause(film, who, firstWord) {
+  const { site, until, lineFrom } = film.rests.at(-1) ?? {};
+  const isBefore = site && until === film.lineFrom && film.settled <= until;
+  return isBefore ? startOfLine(film, who, firstWord, { lineFrom, isPaused: false }) : null;
 }
 
 function endOfRest(before, who) {
@@ -147,6 +158,8 @@ function endOfRest(before, who) {
  * The words from this one on are said so much later. The voice is cut there, in its own silence.
  */
 function delay({ line, spoken }, word, seconds) {
+  if (!word && line.unpaused !== null)
+    line.unpaused = Math.max(line.unpaused, line.start + seconds);
   if (!(seconds > 0.005)) return;
   const more = word ? seconds : onNextFrame(seconds);
   const cut = line.rests.find((r) => r.word === word);

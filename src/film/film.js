@@ -43,7 +43,7 @@ export class Film extends Stage {
   problems = [];
   /** The parts of the film: { t, until, title, found, line }; until: the end of the rest on its card. */
   chapters = [];
-  /** What pause() and think() asked for: { from, until, isToThink }. */
+  /** What pause() and think() asked for: { from, until, isToThink, site, adds }; of a pause() of the author its `site`, and the seconds that it `adds` to those that pass there anyway. */
   rests = [];
 
   // the picture

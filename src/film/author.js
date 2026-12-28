@@ -1,7 +1,7 @@
 // The functions that an author calls in the body of a film.
 
 import { flat, isOptions, known, Node, rig } from '../part/index.js';
-import { nothing, quote } from '../problems.js';
+import { nothing, quote, site } from '../problems.js';
 import { Value } from './value.js';
 
 function running(verb) {
@@ -40,7 +40,7 @@ const voice = (name, who) => {
 export const say = voice('say', 'narrator');
 export const ask = voice('ask', 'learner');
 export const pause = (seconds) => {
-  running('pause').pause(seconds);
+  running('pause').pause(seconds, site());
 };
 
 /** Time for the viewer to find the answer: a sign shows how much of it is left. */
