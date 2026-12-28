@@ -135,3 +135,36 @@ test('board plate: cards in a plate that is too low for them begin under its nam
     `the first card at ${a.y}, the name ends at ${name.y1}, the plate begins at ${store.y}`,
   );
 });
+
+test('board plate: one that is too low for its cards is told, with the height that they need', () => {
+  const filled = (store, more = {}) => {
+    const { film, map } = filmOf(() => {}, {
+      store: { x: 960, y: 500, w: 500, ...store },
+      a: { card: 'one', in: 'store' },
+      b: { card: 'two', in: 'store', ...more },
+    });
+    const [plate, last] = boxes(film, map, 1, ['store', 'b']);
+    const problems = problemsOf(film);
+    return { problems, fix: film.problems[0]?.fix, free: plate.y + plate.h - (last.y + last.h) };
+  };
+  for (const more of [{}, { sub: 'too large' }]) {
+    const { problems, fix, free } = filled({ h: 170 }, more);
+    same(problems.length, 1);
+    ok(free < 0, 'it hangs out');
+    expectText(problems[0], /^'store' on .* has h: 170, and its cards hang out of it/);
+    const [, repair] = fix.match(/h: (\d+)/);
+    for (const mended of [{ h: Number(repair) }, {}]) {
+      const good = filled(mended, more);
+      same(good.problems, []);
+      ok(good.free > 7, `with ${JSON.stringify(mended)} ${good.free} px are left`);
+    }
+  }
+});
+
+test('board plate: one with a stroke in its name, and rows that are too many for its height, is told too', () => {
+  const { film } = filmOf(() => {}, {
+    'store/new': { x: 960, y: 500, w: 500, h: 200, holds: ['read', 'written'] },
+    a: { card: 'one', in: 'store/new/written' },
+  });
+  expectText(problemsOf(film)[0], /^'store\/new' on .* has h: 200, and its cards hang out of it/);
+});

@@ -1,6 +1,7 @@
 // What a board says when something on it cannot be read, or cannot be true.
 
 import { quote } from '../../problems.js';
+import { belowMiddle, pxAt } from './room.js';
 import { isInner, isWay, kindOf, mean, waysIn } from './scenes.js';
 
 const SOLID = ['plate', 'bar', 'cells', 'code', 'draw'];
@@ -26,6 +27,7 @@ export function refuseWhatIsWrong(board, film) {
     acrossAnEdge(board, now, (what, fix) => say(what, fix, record.site));
     noWay(now, (what, fix) => say(what, fix, record.site));
     twoInOne(now, (what, fix) => say(what, fix, record.site));
+    tooLow(board, now, (what, fix) => say(what, fix, record.site));
     twice(record, board.scenes[i - 1], (what, fix) => say(what, fix, record.site));
   }
 }
@@ -100,6 +102,20 @@ function twoInOne({ scene }, say) {
         `${quote(one[0])} and ${quote(other[0])} stand in ${quote(home)} at once, and it has room for one of them`,
         `draw both in one { draw, in: ${quote(home)} }, or let the first go when the second comes: { ${quote(one[0])}: null }`,
       );
+}
+
+/** Cards that hang out of a plate for which the author has said how high it is. It does not grow by itself: he has said where its edges are. */
+function tooLow({ title, plan }, { scene, boxes, cards, g }, say) {
+  for (const [key, { y, isBeside }] of cards) {
+    const { key: name } = mean(scene, scene[key].in);
+    const [plate, box] = [scene[name], boxes.get(name)];
+    if (plate.at || !plate.h || y + belowMiddle(scene[key], isBeside, g) <= box.y + box.h) continue;
+    const needs = Math.ceil(pxAt(plan.needs.get(`${name} `).needs.h, g));
+    say(
+      `${quote(name)} on ${title} has h: ${plate.h}, and its cards hang out of it`,
+      `leave h out, then it is as high as its cards need; or write h: ${needs}`,
+    );
+  }
 }
 
 /** Words over the edge of a thing belong to nothing. */

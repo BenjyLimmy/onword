@@ -183,6 +183,10 @@ export function insideOf(key, value, { h }, g, room) {
   return { head, lines, rows, body: [top, bottom], inner: [from, end], seat, foot: end + 2 };
 }
 
+/** From the middle of a card down to its lower edge, or to that of the words under it. */
+export const belowMiddle = ({ sub }, isBeside, g) =>
+  (CONTENT_PX.h / 2 + (sub && !isBeside ? SUB_HIGH_PX : 0)) * g;
+
 /** The middle of the n-th card in the body of a plate that holds `most` at once. */
 export function seatsIn({ body: [top, bottom], seat }, { most, hasSub }, g) {
   // in a plate that is too low for them they go up as far as the letters of its name, and no further
