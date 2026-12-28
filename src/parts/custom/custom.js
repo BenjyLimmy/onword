@@ -241,10 +241,10 @@ function knownEnds(ends, states) {
   return ends;
 }
 
-const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: for messages and the storyboard.
+const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: for messages.
 w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. What is drawn may run off the screen, its words may not.
-state: numbers, or lists of numbers. .to({ angle: 2, high: 1 }) moves them together, softly; .to({ apart: 1 }, { turn: 1 }) one after the other. They take the time there is; { d: 3 } behind them: the seconds of all together, { d: [0.4, 2] } of each. .to(a).to(b) begins both at once, each with its own time. A value() or a function is followed. Taken names: see below.
-.jump({ sent: 0 }): the same case again: what differs fades over in 0.9 s, or in { d }; a .to() behind it waits. What it does not name stays as it is now; { from: 'start' }: as it was at first.
+state: numbers, or lists of numbers. .to({ angle: 2, high: 1 }) moves them together, softly; .to({ apart: 1 }, { turn: 1 }) one after the other. They take the time there is; { d: 3 } behind them: the seconds of all together, { d: [0.4, 2] } of each. .to(a).to(b) begins both at once. A value() or a function is followed. Taken names: see below.
+.jump({ sent: 0 }): the same case again: what differs fades over in 0.9 s, or in { d }; a .to() behind it waits. The rest stays; { from: 'start' }: as it was at first.
 ends: { on: 0 }: there it is over, as with .out(): what was just sent strikes it, traffic to it stops.
 s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.
 places: { radius: (s) => [x, y, w, h], tip: [x, y], wheel: { x, y, r } }: pic.at('radius') can be marked, braced, linked; the mark of a circle is a ring. pic.at('tip').put(web) stands a real part there; it goes where the place goes, in its usual size, or as small as [x, y, w, h].

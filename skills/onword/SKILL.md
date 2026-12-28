@@ -95,7 +95,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
   <img src="../../docs/media/busy-and-simple-light.webp" alt="“Till three is free, so the next one goes there.” Busy: tilted tills with badges, everybody on the way, crossing arrows, a clock. Simple: equal tills and grey people in rows, one blue person on a dotted line to till three." width="640">
 </picture>
 
-- **Large.** What is read has 52 px (`'m'`) or more: on a phone everything is a fifth of its size. What is spoken of first is half as high as the screen, or the camera begins near it.
+- **Large.** What is read has 52 px (`'m'`) or more: on a phone everything is a fifth of its size. What is spoken of first is half as high as the screen, or the camera begins near it, with nothing cut by the edge. Two to four things of a map get a picture of their own: `show(map.only(['queue', 'worker']))`.
 - **A shape and a colour mean one thing** in the whole film. Three colours are enough.
 - **Colours from the subject, not from the examples.** The theme is light, or `{ theme: 'night' }`; another ground is a first `pen.rect` over the whole screen. A mix of two is a colour: `['red', 'yellow', 0.5]` is orange.
 - **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`. One that returns is changed first, then shown.
@@ -130,7 +130,7 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 
 - `` say`...` `` is the narrator, `` ask`...` `` the learner. A function inside runs at the word after it, one at the end when the line ends, and code between two lines in the gap. Make all parts inside the function given to `film()`.
 - **Leave words after a change**: `.to()` lasts as long as the words up to the next one, 0.6 to 2.4 s. `{ d: 3 }` sets the seconds. `.run(x)` of a value goes at an even pace and is there when the sentence ends, or after `{ d: 6 }`.
-- **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both; `{ d: [1, 3] }` for each. `pic.jump({ a: 0 })` starts the case again: what differs fades, nothing flies back. What only appears gets a call of its own, or it fades in for 4 s.
+- **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both; `{ d: [1, 3] }` for each. `pic.jump({ a: 0 }, { from: 'start' })` starts the case again: what differs fades, nothing flies back; without `from` a drawing keeps what you do not name. What only appears gets a call of its own, or it fades in for 4 s.
 - **`.flow(rate)` goes on by itself**, so much a second, through every rest, and nothing waits for it; `.flow(0)` holds it.
 - The rests come by themselves. `pause()` adds 1 s, `` say.quick`...` `` leaves out the second after each step of a series.
 - `check` refuses 2 s in which nobody speaks, unless `pause()`, `think()` or a movement with `{ d }`, up to 6 s, fills them, and a picture that for 8 s of speech stands still, or only flows, with no ring or focus. Why, and all other times: `docs/timing.md`.

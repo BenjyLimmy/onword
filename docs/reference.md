@@ -504,7 +504,7 @@ say`So the mail ${() => shop.send('order', ['orders', 'mail'], { copy: true })}g
 
 ### board
 
-`board({ gut: { at: [1, 1] }, 'gut -> blood': {} })`: named things in one picture, and each sentence changes a few. `.to({ name: { ... } })` is the next scene, a patch of the last: what it leaves out stands still, numbers glide, words and states change in place, a new name comes, null goes. A thing is a `plate: { at: [column, row], icon, runs: ['a line'], ran: 1 (lines that have run), holds: ['a row'], sub: 'small words', name }`. Or `{ card: 'words', in: 'a plate or row', sub }`, `{ words, size }`: at the foot if it has no at, `{ bar: 0.4, name, sub }`, `{ cells: 3, of: 8 }`, `{ code: 'text' }`, `{ draw(pen, v) { }, w, h, angle: 0 }`: `v.angle` glides. `'a -> b'`: `{}` is an arrow between things, lines or rows, there while both are. Each takes as, and `state: 'no'` (dead), `'off'`, `'ghost'` (not sure yet), `'ok'`; null takes a value back. `at: [1, [2, 3]]` is column 1, rows 2 to 3; or x, y in px of 1920 × 1080, its middle. Columns are laid out for all scenes at once, so nothing moves when something comes. A card with another in goes there along the arrows. `.to(patch, { move: { job: 'queue' } })`: a new one starts there; `{ job: ['a', [900, 200]] }`: past these names or points; `{ 'GET /': ['a', 'b'] }`: words that pass and are gone. The rest of the patch changes when it has arrived. `.jump({ ... })`: the first scene again, with this patch, for another case. `.mark('a line')`, `focus(map.at('name'))`, `zoom(map.at('name'))` take the name of anything on it. It is the whole picture; another subject is a second board
+`board({ gut: { at: [1, 1] }, 'gut -> blood': {} })`: named things in one picture. `.to({ name: { ... } })` is the next scene: what it leaves out stands still, numbers glide, a new name comes, null goes. A thing is a `plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], sub: 'small words', name }`. Or `{ card: 'words', in: 'a plate or row', sub }`, `{ words, size }`: at the foot if it has no at, `{ bar: 0.4, name, sub }`, `{ cells: 3, of: 8 }`, `{ code: 'text' }`, `{ draw(pen, v) { }, w, h, angle: 0 }`: `v.angle` glides. Each may stand in a plate, with in; a drawing has the room `v.w`, `v.h` there. `'a -> b'`: `{}` is an arrow between things, lines or rows. Each takes as, and `state: 'no'` (dead), `'off'`, `'ghost'` (unsure), `'ok'`; null takes a value back. `at: [1, [2, 3]]` is column 1, rows 2 to 3; or px, its middle. A card with another in goes there along the arrows. `.to(patch, { move: { job: 'queue' } })`: a new one starts there; `{ job: ['a', [900, 200]] }`: past these names or points; `{ 'GET /': ['a', 'b'] }`: words that pass and are gone. The rest changes when it has arrived; `{ sound: 'arrive' }` is heard then. `.jump({ ... })`: the first scene again, with this patch; `{ from: 'here' }`: the last one. `.only(['queue', 'worker'])`: a board of these alone, as they are now, whole and large; what changes there is written for map too. `board(things, { like: map })`: its columns and letters; `{ letters: 1.2 }`: larger. `.mark(['a', 'a line'])`, `zoom([map.at('a'), map.at('b')])` take any names.
 
 ```js
 const body = board({
@@ -830,13 +830,13 @@ say`And one ${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.`;
 
 ### custom
 
-`custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) })`: a drawing of the film's own. name: for messages and the storyboard.
+`custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) })`: a drawing of the film's own. name: for messages.
 
 w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(road, web)` puts web on the road. What is drawn may run off the screen, its words may not.
 
-state: numbers, or lists of numbers. `.to({ angle: 2, high: 1 })` moves them together, softly; `.to({ apart: 1 }, { turn: 1 })` one after the other. They take the time there is; `{ d: 3 }` behind them: the seconds of all together, `{ d: [0.4, 2] }` of each. `.to(a).to(b)` begins both at once, each with its own time. A `value()` or a function is followed. Taken names: see below.
+state: numbers, or lists of numbers. `.to({ angle: 2, high: 1 })` moves them together, softly; `.to({ apart: 1 }, { turn: 1 })` one after the other. They take the time there is; `{ d: 3 }` behind them: the seconds of all together, `{ d: [0.4, 2] }` of each. `.to(a).to(b)` begins both at once. A `value()` or a function is followed. Taken names: see below.
 
-`.jump({ sent: 0 })`: the same case again: what differs fades over in 0.9 s, or in `{ d }`; a `.to()` behind it waits.
+`.jump({ sent: 0 })`: the same case again: what differs fades over in 0.9 s, or in `{ d }`; a `.to()` behind it waits. The rest stays; `{ from: 'start' }`: as it was at first.
 
 `ends: { on: 0 }`: there it is over, as with `.out()`: what was just sent strikes it, traffic to it stops.
 
@@ -908,6 +908,8 @@ say`Out from the middle ${() => pic.to({ cut: 1 })}goes the radius. ${() => pic.
 A new picture begins whole, or near with `zoom(land.at('town'))` right after `show(land)`, in the same function or between the same two lines: the last one goes as it was seen, and no flight is seen, unless something of it stays or zoom has `{ d }`.
 
 x         a part, a piece of one, or a place that a drawing names: `pic.at('town')`. A part comes at most 2.2 times nearer. A place `[x, y, w, h]` is shown whole, with air round it, however small it is; one in the shape of the screen (16:9), in a drawing of the whole picture, is shown exactly, edge to edge.
+
+`zoom([a, b])`  so near that all of them are seen whole, with air round them.
 
 `zoom(x, 8)`  so many times nearer.
 
