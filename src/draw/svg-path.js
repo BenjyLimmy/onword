@@ -1,4 +1,4 @@
-import { addArc } from './path.js';
+import { addArc, OP_LENGTH } from './path.js';
 
 const NUMBERS_OF = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, a: 7, z: 0 };
 
@@ -87,19 +87,43 @@ const DRAW = {
   a(pen, a, ox, oy) {
     const ex = a[5] + ox;
     const ey = a[6] + oy;
-    addSvgArc(pen.out, pen.x, pen.y, a[0], a[3], a[4], ex, ey);
+    addSvgArc(pen.out, [pen.x, pen.y], a, [ex, ey]);
     pen.x = ex;
     pen.y = ey;
   },
 };
 
-/** Circular arcs only: rx is the radius. */
-function addSvgArc(out, x0, y0, r, large, sweep, x1, y1) {
+/** An arc of a circle, or of an ellipse: that is one of a circle in a plane which is turned and squeezed. */
+function addSvgArc(out, from, [rx, ry, degrees, large, sweep], to) {
+  const [wide, high] = [Math.abs(rx), Math.abs(ry)];
+  if (!wide || !high) {
+    out.push(1, ...to);
+    return;
+  }
+  if (wide === high) {
+    addCircleArc(out, from, wide, large, sweep, to);
+    return;
+  }
+  const turn = (degrees * Math.PI) / 180;
+  const [co, si] = [Math.cos(turn), Math.sin(turn)];
+  const squeeze = ([x, y]) => [(x * co + y * si) / wide, (y * co - x * si) / high];
+  const round = [];
+  addCircleArc(round, squeeze(from), 1, large, sweep, squeeze(to));
+  for (let i = 0; i < round.length; i += OP_LENGTH[2]) {
+    out.push(2);
+    for (let j = i + 1; j < i + OP_LENGTH[2]; j += 2) {
+      const [x, y] = [round[j] * wide, round[j + 1] * high];
+      out.push(x * co - y * si, x * si + y * co);
+    }
+  }
+}
+
+function addCircleArc(out, [x0, y0], least, large, sweep, [x1, y1]) {
   const dx = x1 - x0;
   const dy = y1 - y0;
   const d = Math.hypot(dx, dy);
   if (!d) return;
-  r = Math.max(r, d / 2);
+  const r = Math.max(least, d / 2);
   const h = Math.sqrt(Math.max(0, r * r - (d * d) / 4)) * (large === sweep ? -1 : 1);
   const cx = (x0 + x1) / 2 - (dy / d) * h;
   const cy = (y0 + y1) / 2 + (dx / d) * h;
