@@ -1,10 +1,10 @@
 // onword parts: what a film can show.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { writeInstead } from '../../problems.js';
+import { quote, writeInstead } from '../../problems.js';
 import { COMMAND } from '../../project.js';
 import { CACHE, Stop, scratch } from '../../system/index.js';
-import { exampleFilm } from '../example-film.js';
+import { coloursOf, exampleFilm } from '../example-film.js';
 import { inPage } from '../film-file.js';
 import { HELP, MORE } from '../parts-help.js';
 import { savePicture } from '../pictures.js';
@@ -24,9 +24,19 @@ function list(all) {
   console.log(`\n${COMMAND} parts <name>: its arguments, verbs, an example and its picture`);
 }
 
-function describe({ name, doc, example }) {
+/** The line that an example needs in the film around it; none when it has no colours. */
+export function declared(part) {
+  const colours = Object.entries(coloursOf(part));
+  if (!colours.length) return '';
+  const inWords = (hue) => (Array.isArray(hue) ? `[${hue.map(quote).join(', ')}]` : quote(hue));
+  const list = colours.map(([name, hue]) => `${name}: ${inWords(hue)}`).join(', ');
+  return `its film declares the colours: film('...', { colours: { ${list} } }, () => { ... })\n`;
+}
+
+function describe(part) {
+  const { name, doc, example } = part;
   const more = Object.hasOwn(MORE, name) ? `\n\n${MORE[name]()}` : '';
-  console.log(`${doc}${more}\n\nexample:\n${example}\n`);
+  console.log(`${doc}${more}\n\nexample:\n${example}\n${declared(part)}`);
 }
 
 /** Draws the example of a part. @returns {Promise<string>} the file of the picture */

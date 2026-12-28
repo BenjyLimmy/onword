@@ -3,6 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { add, box, focus, link, number, row, say, show } from 'onword';
+import { part } from '../../src/part/index.js';
+import { clock } from '../../src/time/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { LEAD, placeAt, wordStart } from '../support/probe.js';
@@ -51,6 +53,42 @@ test('making a part: the inbox of the example takes, puts, marks, holds, counts 
   ok(travelled > 50, `the letter went only ${travelled} px in 0.4 s`);
   near(placeAt(made, taken, start + 0.4).here, 1, 0.001, 'it is seen on its way:');
   near(placeAt(made, taken, made.duration).here, 1, 0.001, 'it is seen at the end:');
+});
+
+test('making a part: which kids there are while a frame is drawn is as the page says', () => {
+  ok(page.includes('`this.members.target(clock.t)`') && page.includes('`this.pieces`'), 'not told');
+  let counted;
+  const shelf = part('shelf', {
+    make() {
+      this.setKids([box('a')]);
+    },
+    size: () => ({ w: 900, h: 400 }),
+    arrange: (_pen, s) => s.kids.map((_, i) => ({ x: 300 * i, y: 100 })),
+    draw() {
+      counted = [this.kids, this.members.target(clock.t), this.pieces].map((list) => list.length);
+    },
+    verbs: {
+      put(x) {
+        return this.kid(x);
+      },
+    },
+  });
+  const film = build(() => {
+    const it = shelf();
+    show(it);
+    say`One two three ${() => it.put(box('b'))}four five six.`;
+  });
+  const at = (t) => {
+    film.frame(t);
+    return counted;
+  };
+  same(
+    [at(0.1), at(film.duration - 0.1)],
+    [
+      [2, 1, 2],
+      [2, 2, 2],
+    ],
+  );
 });
 
 /** Some parts: a file that names all of them is a list of parts, in which a new one belongs too. */

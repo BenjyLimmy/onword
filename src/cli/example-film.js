@@ -19,15 +19,22 @@ function bodyOf(example) {
   return `const it = ${example};\nshow(...(it.ends ? [row(...it.ends), it] : [it]));`;
 }
 
+/** The colours that the film of an example has to declare: those of the part, and what else is a colour in it. */
+export function coloursOf({ example, colours: named }) {
+  const colours = { ...named };
+  for (const [, used] of example.matchAll(/(?:\bas: |\.as\()'(\w+)'/g)) {
+    colours[used] ??= HUE[used] ?? REST[Object.keys(colours).length % REST.length];
+  }
+  return colours;
+}
+
 /**
  * The text of the film file.
  * @param part { name, example, colours }
  * @param names what a film can import
  */
-export function exampleFilm({ name, example, colours: named }, names) {
-  const colours = { ...named };
-  for (const [, used] of example.matchAll(/(?:\bas: |\.as\()'(\w+)'/g)) {
-    colours[used] ??= HUE[used] ?? REST[Object.keys(colours).length % REST.length];
-  }
+export function exampleFilm(part, names) {
+  const { name, example } = part;
+  const colours = coloursOf(part);
   return `import { ${names.join(', ')} } from '${NAME}';\nexport default film('${name}', { colours: ${JSON.stringify(colours)} }, () => {\n${bodyOf(example)}\n});\n`;
 }

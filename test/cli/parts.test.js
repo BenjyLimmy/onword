@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import * as onword from 'onword';
+import { declared } from '../../src/cli/commands/parts.js';
 import { exampleFilm } from '../../src/cli/example-film.js';
 import { HELP, MORE } from '../../src/cli/parts-help.js';
 import { ok, same } from '../support/assert.js';
@@ -30,6 +31,18 @@ for (const part of parts)
       same(film.failed ? film.problems.map((problem) => problem.what) : problems, []);
       expectNothingTooEarly(film);
     }));
+
+test('parts: the colours that an example needs are printed, as its film declares them', async () => {
+  const { bars, box } = Object.fromEntries(parts.map((part) => [part.name, part]));
+  ok(declared(bars).includes("film('...', { colours: { slow: 'red' } }, "), declared(bars));
+  same(declared({ ...box, example: "box('web')" }), '');
+  for (const part of parts) {
+    const [, colours] = /colours: (\{.*?\}) \}, \(\)/.exec(declared(part)) ?? [];
+    const film = exampleFilm(part, []);
+    const given = JSON.parse(/colours: (\{.*?\}) \}, \(\)/.exec(film)[1]);
+    same(colours ? Function(`return ${colours}`)() : {}, given, `${part.name}:`);
+  }
+});
 
 test('parts: an example has at most twelve lines, and a document fits a terminal', () => {
   for (const { name, doc, example } of parts) {
