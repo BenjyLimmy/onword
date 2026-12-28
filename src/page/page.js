@@ -3,6 +3,7 @@ import {
   drawEach,
   drawingsFail,
   examine,
+  goingOn,
   numbersAt,
   refusedAtOtherPaces,
   strips,
@@ -118,6 +119,7 @@ window.rig = {
   /** The film is built anew for this: nothing may be asked about it afterwards. */
   atOtherPaces: () => refusedAtOtherPaces(source, film),
   problemsAt,
+  goingOn: (t) => goingOn(film, t),
   look,
   sheet: ({ theme: asked } = {}) => sheet(film, { theme: asked ?? film.theme }),
   numbers: (times) => numbersAt(film, times),

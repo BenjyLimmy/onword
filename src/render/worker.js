@@ -8,7 +8,11 @@ const ROW_BYTES = WIDTH * 4;
 /** A video has whole blocks of 16 rows; those too many are cropped away. */
 const codedRows = (rows) => Math.ceil(rows / 16) * 16;
 const SAME_DB = 99;
-const SURE_DB = 58; // the right frame comes out at about 62: closer than 58 it is this one
+/**
+ * The right frame comes out at 50 to 62. Closer than this nobody tells it from the one beside it: in a slow fade the
+ * encoder shows a picture twice sooner than change all of it by so little, and what comes out is nearer to the other.
+ */
+const SEEN_DB = 45;
 
 // the page has one: it loads this file only to say why a worker cannot
 self.document ??= { fonts: self.fonts, createElement: () => new OffscreenCanvas(1, 1) };
@@ -183,7 +187,7 @@ const commands = {
     return alone(async () => {
       const own = await like(frame);
       const others = [];
-      if (own < SURE_DB) {
+      if (own < SEEN_DB) {
         for (const other of beside) others.push(await like(other));
       }
       return { own, others };

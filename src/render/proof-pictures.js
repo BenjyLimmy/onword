@@ -48,7 +48,7 @@ async function decode(file, start, frames, { fps, rows }) {
   return frames.map((_, i) => out.subarray(i * pictureBytes, (i + 1) * pictureBytes));
 }
 
-/** Decodes the frames at these moments; a worker compares each with the frame it should be. */
+/** Decodes the frames at these moments; a worker compares each with the frame it should be. @returns {Promise<{ wrong: { t, text }[], count, worst }>} */
 export async function provePictures(file, view, paint, { hashes, starts, rows, fps, times }) {
   const last = hashes.length - 1;
   const asked = times.map((t) => Math.max(0, Math.min(last, Math.round(t * fps))));
@@ -74,10 +74,14 @@ export async function provePictures(file, view, paint, { hashes, starts, rows, f
     });
     view.extra.delete(`frame-${frame}`);
     worst = Math.min(worst, own);
-    const name = `its picture at ${(frame / fps).toFixed(2)} s`;
-    if (own < LEAST_DB) wrong.push(`${name} is not the film's (${own.toFixed(0)} dB)`);
-    else if (others.some((other) => other > own + CLOSER_DB))
-      wrong.push(`${name} is the one of a frame beside it`);
+    const t = frame / fps;
+    const name = `its picture at ${t.toFixed(2)} s`;
+    const nearest = Math.max(...others);
+    if (own < LEAST_DB) wrong.push({ t, text: `${name} is not the film's (${own.toFixed(0)} dB)` });
+    else if (nearest > own + CLOSER_DB) {
+      const values = `${own.toFixed(0)} dB, and ${nearest.toFixed(0)} dB for that one`;
+      wrong.push({ t, text: `${name} is the one of a frame beside it (${values})` });
+    }
   };
   await eachOf(byChunk(wanted, starts), sideBySide(MOST_DECODERS), async ([start, frames]) => {
     const pictures = await decode(file, start, frames, { fps, rows });

@@ -13,6 +13,9 @@ import { count, printStage, stopwatch, timer } from './stages.js';
 import { drawFilm, openStudio } from './studio.js';
 import { speakRest, spokenIn } from './voice.js';
 
+/** Of what is wrong with an mp4. */
+const MOST_TOLD = 5;
+
 /** A film with captions has another shape, for another place, so it lies beside the one without. */
 async function targetOf({ full, base }, { out, captions }) {
   const name = captions ? `${base}.captions.mp4` : `${base}.mp4`;
@@ -78,8 +81,17 @@ const soundOf = (film, voice, frames) =>
       : [],
   });
 
+/** What is wrong with the pictures, each with the line of the film and what moves there. */
+const withLines = (view, wrong) =>
+  Promise.all(
+    wrong.slice(0, MOST_TOLD).map(async ({ t, text }) => {
+      const what = await view.call('goingOn', t);
+      return what ? `${text}: ${what}` : text;
+    }),
+  );
+
 /** Puts picture, sound, subtitles and chapters into one file and proves it. It is not kept when anything in it is wrong. */
-function assembled(target, { film, voice, made, sound, timed }) {
+function assembled(target, { view, film, voice, made, sound, timed }) {
   const { picture, rows, frames, seen } = made;
   const subs = subtitles(film.lines);
   const { title } = film;
@@ -98,9 +110,10 @@ function assembled(target, { film, voice, made, sound, timed }) {
       sound: { voice: Boolean(voice) },
     };
     const proof = await timed('prove file', proveFile(part, expected));
-    const wrong = [...seen.wrong, ...proof.wrong];
+    const wrong = [...(await withLines(view, seen.wrong)), ...proof.wrong];
     if (wrong.length) {
-      throw new Error(`the mp4 is not the film, and was not kept: ${wrong.slice(0, 5).join('; ')}`);
+      const told = wrong.slice(0, MOST_TOLD).join('; ');
+      throw new Error(`the mp4 is not the film, and was not kept: ${told}`);
     }
     return { lufs: proof.lufs, peak: proof.peak, compared: seen.count, worst: seen.worst };
   });
@@ -142,7 +155,10 @@ export async function makeFilm(file, { out, theme: asked, captions = false, spea
     const drawnNow = `${frames} frames, ${drawn} drawn; ${made.made} of ${chunks.length} chunks new`;
     printStage('picture', `${drawnNow}; and the sound`, lap());
 
-    const facts = await assembled(target, { film, voice, made, sound, timed });
+    const facts = await assembled(target, {
+      ...{ view: studio.view, film, voice, made },
+      ...{ sound, timed },
+    });
     const { size } = await stat(target);
     const loudness = voice ? `${facts.lufs} LUFS` : 'effects';
     const chapters = film.chapters.length ? 'chapters, ' : '';
