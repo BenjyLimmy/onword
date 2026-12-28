@@ -84,8 +84,11 @@ function refuseMeeting(a, b, say) {
   if (a.points[0].join() === b.points[0].join()) return;
   if (a.points.at(-1).join() === b.points.at(-1).join()) return;
   if (a.points.join() === b.points.toReversed().join()) return;
-  if (!stretches(a.points).some((p) => stretches(b.points).some((q) => meet(p, q, NEAR_PX))))
-    return;
+  // one that is led below a store may go square across the ways into that store
+  const isLed = [a, b].some(({ way }) => way.lane !== undefined);
+  const isFlat = ({ y0, y1 }) => y0 === y1;
+  const run = (p, q) => meet(p, q, NEAR_PX) && !(isLed && isFlat(p) !== isFlat(q));
+  if (!stretches(a.points).some((p) => stretches(b.points).some((q) => run(p, q)))) return;
   say(
     `the ways ${fromTo(a.way)} and ${fromTo(b.way)} run over each other`,
     'let one of them lead to the whole thing and not to a line in it, or put what they lead to in another order',

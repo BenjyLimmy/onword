@@ -435,6 +435,57 @@ test('system: a dead place shows it in its row, and its neighbour goes on', () =
   same(propAt(film, made.at('two'), 'state', film.duration) ?? null, null);
 });
 
+/** The same four lines in another order: where the job is sent, and when the row is written. */
+const inOrder = (runs) =>
+  system(
+    'in this order',
+    { API: { icon: 'server', runs }, PostgreSQL, queue, worker },
+    { ways: { 'UPDATE uploads': 'uploads', 'queue.send(job)': 'queue', queue: 'worker' } },
+  );
+const ORDERS = [
+  ['queue.send(job)', 'BEGIN', 'UPDATE uploads', 'COMMIT'],
+  ['BEGIN', 'queue.send(job)', 'UPDATE uploads', 'COMMIT'],
+  ['BEGIN', 'UPDATE uploads', 'queue.send(job)', 'COMMIT'],
+  ['BEGIN', 'UPDATE uploads', 'COMMIT', 'queue.send(job)'],
+];
+
+test('system: the way of a line is led below a store that stands in it, in every order of the lines', () => {
+  for (const runs of ORDERS) {
+    const { film, made } = filmOf(
+      () => inOrder(runs),
+      (one) => one.send('job', ['API', 'queue']),
+    );
+    same(problemsOf(film), [], runs[0]);
+    const store = placeAt(film, made.at('PostgreSQL'), 0.1);
+    const journey = film.events.find(({ kind }) => kind === 'journey');
+    const below = momentsBetween(journey.t, journey.t + journey.d, 0.1)
+      .map((t) => {
+        const job = film.drawn(t).find(({ node }) => node.def.name === 'parcel')?.node;
+        return job && placeAt(film, job, t);
+      })
+      .filter((one) => one && one.x + one.w / 2 > store.x && one.x + one.w / 2 < right(store));
+    ok(below.length > 3, `${runs[0]}: it is not seen on its way`);
+    for (const { y } of below) ok(y > bottom(store) - 4, `${runs[0]}: it goes through the store`);
+  }
+});
+
+test('system: orders that follow each other in one col() keep all columns where they are', () => {
+  const made = [];
+  const film = build(() => {
+    made.push(...ORDERS.map(inOrder));
+    const all = col(made[0]);
+    show(all);
+    for (const [i, next] of made.slice(1).entries())
+      say`Now ${() => all.swap(made[i], next)}the next order of the lines is here to be looked at.`;
+  });
+  same(problemsOf(film), []);
+  const xs = made.map((one, i) => {
+    const t = i ? film.lines[i - 1].words.at(-1).end : 0.1;
+    return NAMES.map((name) => Math.round(placeAt(film, one.at(name), t).x));
+  });
+  for (const own of xs) same(own, xs[0]);
+});
+
 test('system: a system stands under a title that is a text, as large as the rest allows', () => {
   let one;
   const film = build(() => {

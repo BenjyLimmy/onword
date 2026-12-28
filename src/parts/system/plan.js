@@ -7,7 +7,7 @@ import { FOOT_PX, OVER_PX, TITLE_PX } from './measures.js';
 import { boxOfPlace } from './place.js';
 
 /** A way that ends on another level turns so far before what it leads to; where the room is free, what is sent goes round the corner in full sight. */
-const TURN_PX = { usual: 40, low: 120 };
+const TURN_PX = { usual: 40, low: 120, down: 22 };
 /** Closer than that two levels are one. */
 const LEVEL_WITH_PX = 4;
 
@@ -51,7 +51,45 @@ function reach({ lines, places, level, isOver }, { levels, step, head, growth },
 }
 
 /** The points of a way from edge to edge: on its own level, with one turn at most just before its end. */
-export function wayPoints({ from, to, isLow }, { boxes, levels }) {
+export function wayPoints(way, plan) {
+  if (way.lane === undefined) return pointsBetween(way, plan);
+  const { from, to } = way;
+  const points = pointsBelow(
+    from.line ? { line: from, goal: to } : { line: to, goal: from },
+    way.lane,
+    plan,
+  );
+  return from.line ? points : points.reverse();
+}
+
+/** From a line down beside its program, below what stands between, and into what is behind it. */
+function pointsBelow({ line, goal }, lane, { boxes, levels }) {
+  const [a, b] = [boxes.get(line.thing), boxes.get(goal.thing)];
+  const side = b.x > a.x ? 1 : -1;
+  const [x1, x2] = side > 0 ? [a.x + a.w, b.x] : [a.x, b.x + b.w];
+  const [y1, low] = [levels[line.line.level], levels[lane]];
+  const isWhole = !goal.place && low > b.y + 20 && low < b.y + b.h - 20;
+  const y2 = isWhole ? low : levels[levelOf(goal) ?? 0];
+  const [down, up] = [x1 + side * TURN_PX.down, x2 - side * TURN_PX.usual];
+  return [
+    [x1, y1],
+    ...(lane === line.line.level
+      ? []
+      : [
+          [down, y1],
+          [down, low],
+        ]),
+    ...(Math.abs(y2 - low) < LEVEL_WITH_PX
+      ? []
+      : [
+          [up, low],
+          [up, y2],
+        ]),
+    [x2, y2],
+  ];
+}
+
+function pointsBetween({ from, to, isLow }, { boxes, levels }) {
   const [a, b] = [boxes.get(from.thing), boxes.get(to.thing)];
   const toRight = b.x > a.x;
   const [x1, x2] = toRight ? [a.x + a.w, b.x] : [a.x, b.x + b.w];

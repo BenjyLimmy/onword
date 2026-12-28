@@ -10,6 +10,7 @@ export const countLevels = (systems) =>
     ...systems.flatMap(({ things, ways }) => [
       ...things.map(({ lines, places }) => Math.max(lines.length, places.length)),
       ...passingUnder(things, ways).map(({ low, over }) => low + Math.max(1, over.places.length)),
+      ...ledBelow(things, ways).map((way) => floorOf(way, things, ways) + lanesOf(things, ways)),
     ]),
   );
 
@@ -27,9 +28,14 @@ export function giveLevels({ things, ways }, count) {
     for (const x of [one, ...one.places]) x.level = null;
   }
   for (const { low, over } of passingUnder(things, ways)) over.under = Math.max(over.under, low);
-  const kept = ways.filter(({ isReplaced }) => !isReplaced);
-  for (const places of lowPlaces(things, ways).values())
-    for (const [i, place] of places.entries()) place.level = count - places.length + i;
+  const led = ledBelow(things, ways);
+  for (const over of led.flatMap((way) => passedBy(way, things)))
+    over.under = Math.max(over.under, lanesOf(things, ways));
+  const kept = ways.filter((way) => !way.isReplaced && !led.includes(way));
+  for (const [{ under }, places] of lowPlaces(things, ways))
+    for (const [i, place] of places.entries()) place.level = count - under - places.length + i;
+  for (const way of ways) way.lane = undefined;
+  for (const way of led) giveLane(way, led, count);
   spread(kept, count);
   for (const { places } of things) {
     const left = places.filter(({ level }) => level === null);
@@ -48,6 +54,44 @@ export function giveLevels({ things, ways }, count) {
 function passedBy({ from, to }, things) {
   const [a, b] = [from.thing.column, to.thing.column].sort((p, q) => p - q);
   return things.filter(({ column }) => column > a && column < b);
+}
+
+/** A store with named places ends below the last one: a way can pass there. */
+const endsEarly = ({ lines, places }) =>
+  !lines.length && places.length > 0 && places.every(({ tracks }) => tracks.name.first);
+
+/** The ways from a line, or to one, that would run through a store: a line keeps its level, so they are led below it. */
+const ledBelow = (things, ways) =>
+  ways.filter((way) => {
+    if (way.isReplaced || !way.from.line === !way.to.line) return false;
+    const passed = passedBy(way, things);
+    if (!passed.length || !passed.every(endsEarly)) return false;
+    return (way.from.line ?? way.to.line).level < floorOf(way, things, ways);
+  });
+
+const farEnd = ({ from, to }) => (from.line ? to : from);
+/** Those that lead to the same thing go on one level. */
+const goalsOf = (led) => [...new Set(led.map((way) => farEnd(way).place ?? farEnd(way).thing))];
+const lanesOf = (things, ways) => goalsOf(ledBelow(things, ways)).length;
+
+/** So many levels are above such a way: those of what it passes, with the lines that write there. */
+function floorOf(way, things, ways) {
+  const passed = passedBy(way, things);
+  const writers = ways.filter(
+    ({ isReplaced, from, to }) => !isReplaced && from.line && passed.includes(to.thing),
+  );
+  return Math.max(
+    ...passed.map(({ places }) => places.length),
+    ...writers.map(({ from }) => from.line.level + 1),
+  );
+}
+
+/** What it leads to stands level with it, if nothing else has given that a level. */
+function giveLane(way, led, count) {
+  const goals = goalsOf(led);
+  const goal = farEnd(way);
+  way.lane = count - goals.length + goals.indexOf(goal.place ?? goal.thing);
+  if (levelOf(goal) === null) give(goal, way.lane, count);
 }
 
 const waysPassing = (things, ways) =>
