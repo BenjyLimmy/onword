@@ -515,6 +515,12 @@ test('system: a name can be a path, and one that occurs twice has to be', () => 
 
 const WIDE = 'a line of code that is much too long to stand beside others';
 const REFUSED = {
+  'a wrong name where one points': [
+    () => sends(),
+    (x) => x.mark('uplods'),
+    /has no piece 'uplods'/,
+    /it has 'uploads'/,
+  ],
   'a name that is not there': [
     () => sends(),
     (x) => x.at('uplods').to('x'),

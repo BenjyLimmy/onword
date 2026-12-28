@@ -94,7 +94,7 @@ say\`So the mail \${() => shop.send('order', ['orders', 'mail'], { copy: true })
     return ends.filter(Boolean).map(({ thing: one, place }) => place ?? one);
   },
   keys() {
-    return this.things.flatMap((one) => [nameOf(one), ...one.keys()]);
+    return this.things.flatMap((one) => [nameOf(one), ...one.def.keys.call(one)]);
   },
   verbs: systemVerbs,
 });
