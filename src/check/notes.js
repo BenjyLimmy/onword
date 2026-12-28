@@ -1,6 +1,7 @@
 // What the author has to judge: `check` tells it and does not refuse the film for it.
 import { isNamed, names } from '../film/index.js';
 import { called, lineOf, quote } from '../problems.js';
+import { deniedColours } from './denied.js';
 import { smallDrawings } from './filled.js';
 import { labelsThatTouch } from './labels-touch.js';
 import { emptyScreens } from './nothing-there.js';
@@ -207,4 +208,5 @@ export const notes = (film) =>
     ...smallDrawings(film),
     ...smallestWords(film),
     ...labelsThatTouch(film),
+    ...deniedColours(film),
   ].sort((a, b) => a.t - b.t);

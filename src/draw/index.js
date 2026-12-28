@@ -12,3 +12,4 @@ export { createPen } from './pen.js';
 export { badge, between, depth, dot, piece, ring, slot, tone } from './surfaces.js';
 export { parse } from './svg-path.js';
 export { HUES, RADIUS, STAGE, TEXT, themes, WIDTH } from './theme.js';
+export { tintFinder } from './tints.js';

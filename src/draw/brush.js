@@ -2,6 +2,7 @@
 // colour take it.
 import { mix, Swap, turns } from '../time/index.js';
 import { TEXT } from './theme.js';
+import { tintFinder } from './tints.js';
 
 const LEADING = 1.25;
 
@@ -132,25 +133,22 @@ export function brush(pen, tints) {
 
 /** [text, hue or null] for each stretch of a string, or null when no word in it has a colour. */
 function tinter(tints) {
-  if (!tints.size) return () => null;
-  const literal = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const words = [...tints.keys()].sort((a, b) => b.length - a.length).map(literal);
-  const finder = new RegExp(`(?<![\\p{L}\\p{N}_])(${words.join('|')})(?![\\p{L}\\p{N}_])`, 'gu');
+  const find = tintFinder(tints);
   const known = new Map();
   return (s) => {
-    if (!known.has(s)) known.set(s, stretches(s, finder, tints));
+    if (!known.has(s)) known.set(s, stretches(s, find(s)));
     return known.get(s);
   };
 }
 
-function stretches(s, finder, tints) {
+function stretches(s, ranges) {
   const out = [];
   let at = 0;
-  for (const m of s.matchAll(finder)) {
-    if (m.index > at) out.push([s.slice(at, m.index), null]);
-    out.push([m[0], tints.get(m[0])]);
-    at = m.index + m[0].length;
+  for (const { from, to, hue } of ranges) {
+    if (from > at) out.push([s.slice(at, from), null]);
+    out.push([s.slice(from, to), hue]);
+    at = to;
   }
   if (at < s.length) out.push([s.slice(at), null]);
-  return out.length > 1 || out[0]?.[1] ? out : null;
+  return ranges.length ? out : null;
 }
