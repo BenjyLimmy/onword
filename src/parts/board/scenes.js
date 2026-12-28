@@ -1,6 +1,6 @@
 // The scenes of a board: what an author writes of a thing, what a name means, and the next scene out of the last one.
 
-import { isOptions, known, problem } from '../../part/index.js';
+import { isOptions, known, PX, problem } from '../../part/index.js';
 import { near, quote } from '../../problems.js';
 
 /** What a thing is says its first word; without one of these it is a plate. */
@@ -18,7 +18,7 @@ const TAKES = {
   cells: ['cells', 'of', 'in', ...PLACE, 'as'],
   code: ['code', 'in', ...PLACE, 'size'],
   empty: ['empty', 'in', ...PLACE, 'w', 'h'],
-  way: ['state', 'as'],
+  way: ['short', 'state', 'as'],
 };
 const ARROW = ' -> ';
 
@@ -106,7 +106,18 @@ function merged(key, before, given) {
   const kind = kindOf(key, value);
   if (kind === 'draw') return value;
   if (kind === 'plate' && value.tray) tellWrongTray(key, value);
+  if (kind === 'words') tellWrongSize(key, value);
   return known(value, TAKES[kind], `${quote(key)}, a ${kind} on a board,`);
+}
+
+function tellWrongSize(key, value) {
+  const { size } = value;
+  if (size === undefined || Object.hasOwn(PX, size) || size > 0) return;
+  problem(
+    `the size of ${quote(key)} is ${quote(size)}`,
+    `write ${Object.keys(PX).map(quote).join(', ')}, or a number, size: 112: 'm' is ${PX.m}`,
+  );
+  delete value.size;
 }
 
 function tellWrongTray(key, value) {

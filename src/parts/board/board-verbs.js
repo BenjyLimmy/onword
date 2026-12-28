@@ -19,7 +19,7 @@ import { knownStart } from '../custom/jump.js';
 import { BLANK } from '../shared/content.js';
 import { isPatch, secondsFor, stepsAndOptions, timesOf } from '../shared/steps.js';
 import { slower } from './passing.js';
-import { wordsPx } from './room.js';
+import { lettersOf } from './room.js';
 import { isWay, kindOf, landingsIn, mean, ranOf, sceneAfter, waysIn } from './scenes.js';
 import { bar, card, freePlace, goingCard, guest, passingCard, plate, words } from './things.js';
 import { aheadOf, ordersIn } from './tray.js';
@@ -417,9 +417,9 @@ const MAKE = {
     return kind(wordsOn(value), { wide: w, crossed: crossed ? 1 : 0, sub, state, as });
   },
   words: (_board, _key, { words: text, size, as }) =>
-    words(String(text), { px: wordsPx({ size }), as }),
+    words(String(text), { letters: lettersOf({ size }), as }),
   bar: (_board, _key, { bar: share, name, sub, as }) => bar(share, { name, sub, as }),
-  way: (_board, _key, { state, as }) => way({ state, as }),
+  way: (_board, _key, { state, as, short = 0 }) => way({ state, as, short }),
   empty: () => freePlace({}),
   code: (board, key, { code: text, size }) => standing(board, key, code('', text, { size })),
   cells: (board, key, { cells: n, of, as }) => {
@@ -509,6 +509,7 @@ function update(step, node, before, value, isThere = false) {
 const CHANGE = {
   empty() {},
   way({ value, give }) {
+    give('short', value.short ?? 0);
     give('state', value.state);
     give('as', value.as);
   },
@@ -531,6 +532,7 @@ const CHANGE = {
     give('crossed', value.crossed ? 1 : 0);
   },
   words({ value, give }) {
+    give('letters', lettersOf(value));
     give('as', value.as);
     give('words', String(value.words));
   },
@@ -555,7 +557,7 @@ const CHANGE = {
 
 const PLACES = ['in', 'at', 'x', 'y', 'w', 'h'];
 /** What else makes a thing larger or smaller. */
-const SIZES = { card: ['card'], words: ['words'], plate: ['runs', 'holds', 'sub'] };
+const SIZES = { card: ['card'], words: ['words', 'size'], plate: ['runs', 'holds', 'sub'] };
 /** Half way through a change of words nothing of them is seen. */
 const HALF_S = 0.21;
 
@@ -571,7 +573,7 @@ function place(step, node, before, value) {
   const { record, d } = step;
   const kind = kindOf(node.key, value);
   const isMoved =
-    differs(before, value, ...PLACES) ||
+    differs(before, value, ...PLACES, 'size') ||
     isCarried(step, before, value) ||
     movedUp(step).includes(node.key);
   const hasTick = kind === 'card' && [before, value].filter(({ state }) => state === 'ok').length;

@@ -1,6 +1,6 @@
 // The things that stand on a board: plates, cards, words, bars, and real parts that are given their place there.
 
-import { clamp, part, Swap, share } from '../../part/index.js';
+import { clamp, PX, part, Swap, share } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { bothInOne } from '../custom/jump.js';
 import {
@@ -279,11 +279,11 @@ export const words = part('words', {
   ...standing,
   args: ['words'],
   main: 'words',
-  props: { words: 'text', px: ['fixed', 52], box },
-  hidden: ['label', 'box', 'px'],
+  props: { words: 'text', letters: ['number', PX.m], box },
+  hidden: ['label', 'box', 'letters'],
   rect,
   draw(pen, s) {
-    const size = s.px * this.board.plan.growth;
+    const size = s.letters * this.board.plan.growth;
     for (const [text, there] of contentsNow(s.words)) {
       const rows = String(text).split('\n');
       const top = s.h / 2 - ((rows.length - 1) / 2) * size * LINE_HEIGHT;

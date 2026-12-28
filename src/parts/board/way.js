@@ -20,9 +20,10 @@ export const way = part('way', {
   ownSign: 'no',
   ownGhost: true,
   sizes: false,
-  hidden: ['label', 'route'],
+  hidden: ['label', 'route', 'short'],
   empty: () => true,
-  props: { route: ['number', 0] },
+  /** short: so many px before its target it ends. */
+  props: { route: ['number', 0], short: ['number', 0] },
   get: {
     title() {
       return quote(this.key);
@@ -33,7 +34,7 @@ export const way = part('way', {
     const [from, to] = [i, Math.min(i + 1, this.routes.length - 1)].map(
       (n) => this.board.routeOf(this, n) ?? NOWHERE,
     );
-    this.points = blend(from, to, s.route - i);
+    this.points = shorter(blend(from, to, s.route - i), s.short);
     const [xs, ys] = [0, 1].map((axis) => this.points.map((point) => point[axis]));
     const [x, y] = [Math.min(...xs), Math.min(...ys)];
     return { x, y, w: Math.max(1, Math.max(...xs) - x), h: Math.max(1, Math.max(...ys) - y) };
@@ -57,6 +58,19 @@ export const way = part('way', {
     drawCross(pen, x, y, CROSS_PX, no);
   },
 });
+
+/** The same way, that ends so many px before its end. Something of it stays. */
+function shorter(points, short) {
+  if (!(short > 0)) return points;
+  const long = lengthOf(points);
+  const until = Math.max(long * 0.2, long - short);
+  const kept = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    if (lengthOf(points.slice(0, i + 1)) >= until) break;
+    kept.push(points[i]);
+  }
+  return [...kept, pointAt(points, until).slice(0, 2)];
+}
 
 /** 0 to 1: how sure it is that nothing goes this way, for what it comes from, or leads to, is over or not there yet. */
 function neverGone(node) {

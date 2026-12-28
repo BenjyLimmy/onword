@@ -72,7 +72,9 @@ say\`Without a pancreas \${() => body.jump({ pancreas: { state: 'no' }, meal: { 
     },
   },
   find(...keys) {
-    return keys.flat().flatMap((key) => nodesOf(this, key));
+    const names = keys.flat();
+    const inside = pieceIn(this, names);
+    return inside ? [inside].flat() : names.flatMap((key) => nodesOf(this, key));
   },
   keys() {
     return Object.keys(this.scene);
@@ -101,6 +103,13 @@ say\`Without a pancreas \${() => body.jump({ pancreas: { state: 'no' }, meal: { 
     },
   },
 });
+
+/** ['update', 2]: a piece of the code, the cells or the drawing that stands there, if no thing on the board is called so. */
+function pieceIn({ scene, things }, [name, key, ...more]) {
+  const own = scene[name] && things.get(name)?.kids[0];
+  if (key === undefined || more.length || !own?.def.find || scene[key]) return null;
+  return own.at(key);
+}
 
 /**
  * What a name means for a mark, a focus or the camera: a thing with the cards that it holds, a row, a line or a way.

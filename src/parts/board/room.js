@@ -47,7 +47,8 @@ const rowsOfText = (text) => String(text ?? '').split('\n');
 const widest = (pen, text, style) =>
   Math.max(...rowsOfText(text).map((row) => pen.measure(row, style)));
 
-export const wordsPx = ({ size = 'm' }) => PX[size] ?? PX.m;
+/** How large words are, by a name or a number of px: both grow with the other letters of the board. */
+export const lettersOf = ({ size = 'm' }) => PX[size] ?? size;
 const lineStyle = (runs) => (looksLikeCode(runs) ? CODE_STYLE : PLACE_STYLE);
 
 /** What of a thing takes room: pairs [px at growth 1, px that do not grow], for its width and for its height. */
@@ -60,7 +61,7 @@ export function needsOf(pen, key, value, room) {
       h: [[CONTENT_PX.h + (value.sub ? SUB_HIGH_PX : 0), 0]],
     };
   if (kind === 'words') {
-    const px = wordsPx(value);
+    const px = lettersOf(value);
     return {
       w: [[widest(pen, value.words, { ...WORDS_STYLE, size: px }), 0]],
       h: [[rowsOfText(value.words).length * px * LINE_HEIGHT, 0]],

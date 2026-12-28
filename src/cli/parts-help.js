@@ -87,6 +87,9 @@ const BOARD = `the ways of a card, in { move: { ... } } behind the patch:
 a drawing on it: { draw(pen, v) { }, w, h, tries: 0, is: 'READY' }: numbers glide, words turn over, numbers named in steps: ['tries'] too; in a plate it has v.w by v.h
 a plate with tray: true: its cards lie side by side as in a queue, the first at the right end ('left': at the left one); one that comes stands at the end, and when one leaves the others move up
 a card: { card: '47', w: 190 }: so wide at the least; { card: '', w: 66 }: one of many, without words; crossed: true: a line across it
+{ words, size: 'xl' }: s, m, l, xl or a number, size: 112, where m is 52; they grow with the other letters
+'a -> b': { state: 'ghost', short: 60 }: an arrow that ends 60 px before b
+.mark(['update', 2]), .at(['update', 'tries + 1']): a line or words of { code } called update; so for cells and the places of a drawing
 { empty: true, w, h }: a place that is kept free
 .only([ ... ]) shows them as they are now; a change there is one of the whole board too
 { letters: 1.2 } behind the things of a board: larger letters`;
