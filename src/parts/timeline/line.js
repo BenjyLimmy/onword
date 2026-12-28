@@ -19,6 +19,8 @@ import {
 
 const LINE_PX = 11;
 const CROSS_PX = 62;
+/** Between two rows it is smaller, so that a ring round either of them has room beside it. */
+const CROSS_BETWEEN_PX = 50;
 
 /** The rows that a line crosses, from top to bottom: [first, last, first, last], stretches of slots that follow each other. */
 export function stretchesOf(rows, slots) {
@@ -58,7 +60,7 @@ const crossing = { through: ['numbers', []], isWhole: 'fixed' };
 function placeFor({ timeline, key }, { through }, words, isRoom) {
   const start = Math.round(through[0] ?? 0);
   const place = timeline.plan.levels.places.get(placeId(key, start, words, isRoom));
-  return place && { x: place.x, y: heightOf(timeline.plan, start, place.level) };
+  return place && { x: place.x, y: heightOf(timeline.plan, start, place.level), start };
 }
 
 function colourOf(s) {
@@ -125,8 +127,9 @@ export const line = part('line of a timeline', {
         if (!place) continue;
         const x = place.x - (plan.x(s.at) - LINE_PX) + sign * no;
         const y = place.y - top;
+        const cross = (place.start ? CROSS_BETWEEN_PX : CROSS_PX) * plan.growth;
         pen.group({ alpha: alpha * clamp(2 * s.enter - 1) }, () => {
-          drawCross(pen, x - sign + (CROSS_PX / 2) * plan.growth, y, CROSS_PX * plan.growth, no);
+          drawCross(pen, x - sign + (CROSS_PX / 2) * plan.growth, y, cross, no);
           pen.text(text, x, y, style);
         });
       }
@@ -141,7 +144,7 @@ const heightOf = (plan, start, level) =>
     : plan.middle(start) -
       plan.high / 2 -
       OVER_PX -
-      (TOP_STYLE.size / 2 + 6 + level * TOP_PX) * plan.growth;
+      (TOP_STYLE.size / 2 - 4 + level * TOP_PX) * plan.growth;
 
 /** The time that a line leaves what is under way: a pale stretch behind the bars, up to where it cuts. */
 export const room = part('time that a line leaves', {
@@ -197,6 +200,7 @@ export const room = part('time that a line leaves', {
 /** The name of a column of ends. */
 export const title = part('title of the ends', {
   ...piece,
+  isHeading: true,
   args: ['text'],
   main: 'text',
   hidden: ['label'],

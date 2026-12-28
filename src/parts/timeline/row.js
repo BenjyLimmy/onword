@@ -28,6 +28,10 @@ const TURN_S = 0.2;
 /** So far beside its bar are words that have no room in it. */
 const BESIDE_PX = 20;
 
+/** So far outside of its bar and its name lies a ring round a row: in what is left between two rows stand the words of a line. */
+const RING_PX = 12;
+/** From the middle of a line of letters to its highest and lowest ink, in sizes. */
+const [ABOVE, BELOW] = [0.4, 0.53];
 const titled = {
   title() {
     return quote(this.text || this.key);
@@ -40,8 +44,17 @@ export const row = part('row of a timeline', {
   main: 'name',
   hidden: ['label', 'now'],
   props: { name: 'text', now: 'number' },
-  ring: [-26, -6],
-  get: titled,
+  get: {
+    ...titled,
+    ring() {
+      const { plan } = this.timeline;
+      if (plan.isOver) return [-26, -6];
+      const { size } = sized(NAME_STYLE, plan);
+      const outer = ((rowsOf(this.text).length - 1) / 2) * size * LINE_HEIGHT;
+      const out = (ink) => Math.max(plan.high / 2, outer + ink * size) + RING_PX - plan.step / 2;
+      return [-26, Math.min(-6, out(ABOVE)), Math.min(-6, out(BELOW))];
+    },
+  },
   rect() {
     const { plan } = this.timeline;
     return { x: 0, y: plan.rowAt(this.slot), w: SCREEN.w, h: plan.step };

@@ -16,8 +16,16 @@ function knownBy(node, t) {
   return /\p{L}/u.test(name) ? `${node.def.name}|${name}` : node;
 }
 
+/** A heading goes and comes with what stands under it. */
 const isThing = ({ homes, nodes, def, owner, site }) =>
-  homes.length && !nodes && !def.carrier && !def.overlay && !owner && !def.attach && lineOf(site);
+  homes.length &&
+  !nodes &&
+  !def.carrier &&
+  !def.overlay &&
+  !owner &&
+  !def.attach &&
+  !def.isHeading &&
+  lineOf(site);
 
 /** What is on the stage at t, by what it is known by. */
 const onStageAt = (film, nodes, t) =>

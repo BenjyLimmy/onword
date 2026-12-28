@@ -1,6 +1,7 @@
 // timeline: rows on one axis, a line that crosses them at one moment, and what came of each row at its end.
 import { test } from 'node:test';
 import { focus, say, show, timeline } from 'onword';
+import { returns } from '../../src/check/returns.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import {
@@ -11,6 +12,7 @@ import {
   momentsBetween,
   placeAt,
   right,
+  ringAt,
   sameBackwards,
   textsAt,
 } from '../support/probe.js';
@@ -203,6 +205,35 @@ test('timeline: a focus on one row leaves the others pale while it changes, and 
   same(first.s.quiet, 0);
   same(below.s.quiet, 0);
   near(second.s.quiet, 1);
+});
+
+test('timeline: a ring round a row goes round its bar and its name, and leaves free what a line says between two rows', () => {
+  for (const [name, over] of [
+    ['b', 'c'],
+    ['c', 'c'],
+  ]) {
+    const two = { bars: [0, 9], name: 'two lines\nof a name' };
+    const rows = { a: two, b: two, c: two };
+    const line = { line: 4, name: 'gone', state: 'no', rows: [over] };
+    const { film, time } = filmOf([{ ...rows, x: line }, { to: 9 }], (x) => x.mark(name));
+    const t = endOf(film, 0) - 0.3;
+    const ring = ringAt(film, t);
+    const [top, low] = [ring.y0, ring.y1];
+    const words = textsAt(film, t).find(({ text }) => text === 'gone');
+    const own = placeAt(film, time.at([name, 1]), t);
+    ok(top < own.y - 4 && low > bottom(own) + 4, `the ring of ${name} crosses its bar`);
+    const free = Math.max(top - words.y1, words.y0 - low);
+    ok(free > 0, `the ring of ${name} is ${-free} px in the words`);
+  }
+});
+
+test('timeline: the title over the ends goes with a jump and comes back with the next end, which is no fault', () => {
+  const end = { a: { end: { lost: 'all' } } };
+  const { film } = filmOf(
+    [{ a: [0, 9] }, { to: 9 }],
+    ...[(x) => x.to(end), (x) => x.jump({}), (x) => x.to(end)],
+  );
+  same(returns(film), []);
 });
 
 test('timeline: a bar and an end take other words with .to(), and what is said of one row leaves the others pale', () => {
