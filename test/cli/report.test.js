@@ -279,6 +279,28 @@ test('report: the pace has a row for each step', () => {
   same(steps.length, 2, lines.join('\n'));
 });
 
+test('report: of a kind with a weight that comes often the number is told and the five worst, with --all each', () => {
+  const small = Array.from({ length: 12 }, (_, i) => ({
+    ...{ kind: 'soon', line: i + 1, t: i, text: `picture ${i} goes`, fix: 'pause(2)', weight: i },
+  }));
+  const report = (options) => {
+    let left;
+    const lines = printed((say) => {
+      left = reportRemarks({ problems: [], findings: [], small }, { say, ...options });
+    });
+    return { text: lines.join('\n'), left: left.map(({ line }) => line) };
+  };
+  const { text: told, left } = report({});
+  ok(/^ {2}12 pictures that go before/m.test(told), told);
+  ok(/The worst 5 \(--all: each\):/.test(told.replace(/\s+/g, ' ')), told);
+  same(
+    told.match(/picture \d+ goes/g),
+    [11, 10, 9, 8, 7].map((i) => `picture ${i} goes`),
+  );
+  same(left, [12, 11, 10, 9, 8]); // the last line of check leads to these
+  same(report({ all: true }).text.match(/picture \d+ goes: pause/g).length, 12);
+});
+
 test('report: what the author has to judge stands among the remarks', () => {
   const lines = printed((say) => reportRemarks(examine(smallFilm()), { say }));
   ok(/nothing is ringed/.test(lines.join(' ')), lines.join('\n'));

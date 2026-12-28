@@ -2,6 +2,7 @@
 import { lineOf, short } from '../problems.js';
 import { LOOK_S } from './looks.js';
 import { passages } from './passed-through.js';
+import { goneTooSoon } from './too-soon.js';
 import { inSeconds } from './wording.js';
 import { lookAt, wordsSeen } from './words-seen.js';
 
@@ -114,11 +115,17 @@ export function wordsThatFlash(film) {
   });
 }
 
+/** Whether it is told that it goes too soon with its picture. */
+const isToldAnyway = (film, { text, to }) =>
+  goneTooSoon(film).some(
+    (one) => one.t < to && one.goes > to - 0.5 && one.texts.includes(text.trim()),
+  );
+
 const needOf = (text) => READING_S.find + READING_S.word * countOf(text);
 const isRead = ({ text, read, looks }) =>
   read > needOf(text) - SHORT_S || looks * LOOK_S >= PALE * needOf(text);
 
-/** New texts that stand for a shorter time than it takes to read them, unless the voice says them. @returns {{ line, t, text, fix }[]} */
+/** New texts that stand for a shorter time than it takes to read them, unless the voice says them, or too-soon.js tells of them. @returns {{ line, t, text, fix }[]} */
 export function wordsTooBrief(film) {
   const spoken = film.lines.flatMap(({ words }) => words);
   const isSaid = ({ text, from, to }) => {
@@ -128,7 +135,9 @@ export function wordsTooBrief(film) {
   const brief = stretches(film, (all) => {
     const known = all.findIndex(isRead); // who has read it once knows it again
     const fresh = known < 0 ? all : all.slice(0, known);
-    return fresh.filter((one) => one.looks * LOOK_S >= FLASH_S && !isSaid(one));
+    return fresh.filter(
+      (one) => one.looks * LOOK_S >= FLASH_S && !isSaid(one) && !isToldAnyway(film, one),
+    );
   });
   return together(film, brief).map(({ line, t, all }) => {
     const { names, isOne } = namesOf(all);

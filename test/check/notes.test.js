@@ -1,7 +1,7 @@
 // What check notes for the author to judge: none of it refuses a film.
 import { test } from 'node:test';
 import { ask, box, col, custom, link, number, row, ruler, say, show, value } from 'onword';
-import { smallDrawings } from '../../src/check/filled.js';
+import { emptyBelow, smallDrawings } from '../../src/check/filled.js';
 import {
   changesForNothing,
   lateNumbers,
@@ -235,6 +235,43 @@ test('check: a full-screen drawing that uses little of the screen for long gets 
   expectText(notesOn(large)[0], /^for \d s nothing is to be seen in "the plan"/);
   same(
     notesOn((pen) => pen.rect(300, 300, 900, 600, { fill: 'red' })),
+    [],
+  );
+});
+
+test('check: a drawing of the whole screen that leaves its lower part empty for long is told, with how far down it goes', () => {
+  const drawing = (height, name = 'the plan') =>
+    custom({
+      ...{ w: 1920, h: 1080, name },
+      draw: (pen) => pen.rect(300, 100, 1300, height, { fill: 'red' }),
+    });
+  const notesOn = (make) =>
+    emptyBelow(
+      build(() => {
+        show(make());
+        say`One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen.`;
+      }),
+    );
+  const [{ line, text: told, fix, weight }, ...more] = notesOn(() => drawing(400));
+  same(more, []);
+  ok(line > 0 && weight >= 6, `${line}, ${weight}`);
+  expectText(
+    told,
+    /^for \d s the lower part of the screen is empty: "the plan" ends at 46 % of its height$/,
+  );
+  expectText(fix, /^draw it larger/);
+  same(
+    notesOn(() => drawing(700)),
+    [],
+  );
+  // parts are placed by onword, and one of them alone stands in the middle
+  same(
+    notesOn(() => box('a')),
+    [],
+  );
+  // what uses next to nothing has a remark of its own
+  same(
+    notesOn(() => drawing(60)),
     [],
   );
 });

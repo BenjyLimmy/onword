@@ -6,7 +6,7 @@ import { cutByEdge } from './cut-by-edge.js';
 import { cutByWindow } from './cut-by-window.js';
 import { comeCutOff } from './cut-off.js';
 import { deniedColours } from './denied.js';
-import { smallDrawings } from './filled.js';
+import { emptyBelow, smallDrawings } from './filled.js';
 import { keptByJumps } from './kept.js';
 import { labelsThatTouch } from './labels-touch.js';
 import { emptyScreens } from './nothing-there.js';
@@ -18,6 +18,7 @@ import { silentLists } from './silent-lists.js';
 import { smallestWords } from './small-words.js';
 import { story } from './story.js';
 import { wordsStruckThrough } from './struck.js';
+import { goneTooSoon } from './too-soon.js';
 import { wordsThatFlash, wordsTooBrief } from './unread-words.js';
 import { unsaidWords } from './unsaid.js';
 import { movementsNotSeen } from './unseen-moves.js';
@@ -211,6 +212,7 @@ const NOTES = {
   unseen: movementsNotSeen,
   passed: passedThrough,
   flash: wordsThatFlash,
+  soon: goneTooSoon,
   brief: wordsTooBrief,
   pale: wordsInTurn,
   empty: emptyScreens,
@@ -230,6 +232,7 @@ const NOTES = {
   nothing: changesForNothing,
   struck: wordsStruckThrough,
   filled: smallDrawings,
+  low: emptyBelow,
   small: smallestWords,
   touch: labelsThatTouch,
   denied: deniedColours,

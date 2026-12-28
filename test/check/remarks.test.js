@@ -21,6 +21,16 @@ test('remarks: first what changes the meaning of a picture, then the rare kinds,
   );
 });
 
+test('remarks: of what has a weight ten are told in full, and of more than that the five worst', () => {
+  const heavy = (count) =>
+    some('soon', count).map((remark, i) => ({ ...remark, weight: (i * 7) % count }));
+  const [ten] = remarksByKind(heavy(10));
+  same([ten.isOften, ten.all.length], [false, 10]);
+  const [more] = remarksByKind(heavy(11));
+  same([more.isOften, more.worst.map(({ weight }) => weight)], [true, [10, 9, 8, 7, 6]]);
+  same(remarksByKind(some('pictures', 29))[0].worst, []);
+});
+
 test('remarks: every kind that check gives has a name for many of them', () => {
   const read = (file) => readFileSync(new URL(`../../src/check/${file}`, import.meta.url), 'utf8');
   const notes = read('notes.js').match(/const NOTES = \{([^}]*)\}/)[1];

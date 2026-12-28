@@ -2,6 +2,7 @@
 import { STAGE } from '../draw/index.js';
 import { bare, lineOf } from '../problems.js';
 import { boundsOf, itemsOf } from './drawn-items.js';
+import { oncePerFilm } from './once.js';
 import { strokes } from './strokes.js';
 
 const CELL_PX = 60;
@@ -61,7 +62,7 @@ const shareOf = (boxes) => squaresOf(boxes).size / (COLUMNS * ROWS);
 
 /** Of the screen: a picture that uses less looks lost on it. No film that was judged good uses less for so long. */
 const LITTLE = 0.08;
-const LONG_S = { small: 5, empty: 2 };
+const LONG_S = { small: 5, empty: 2, low: 6 };
 const LOOK_EVERY_S = 0.5;
 
 /** The drawing that is the whole picture at t, also while it draws nothing, with the camera on all of it. */
@@ -88,7 +89,7 @@ function placeIn({ x0, y0, x1, y1 }) {
 }
 
 /** The stretches in which all that a full-screen drawing shows, and the way that it goes, uses little of the screen. */
-function smallStretches(film) {
+const smallStretches = oncePerFilm((film) => {
   const list = [];
   let now = null;
   for (let t = LOOK_EVERY_S / 2; t < film.duration; t += LOOK_EVERY_S) {
@@ -110,17 +111,63 @@ function smallStretches(film) {
     Object.assign(now, { boxes: all, share, to: t + LOOK_EVERY_S / 2 });
   }
   return list.filter(({ from, to, boxes }) => to - from > LONG_S[boxes.length ? 'small' : 'empty']);
-}
+});
+
+const nameOf = (film, node, t) => bare(node, film, t).replace(/^custom$/, 'the drawing');
 
 /** @returns {{ line, t, text }[]} a full-screen drawing that stays small, or empty, for long */
 export function smallDrawings(film) {
   if (!film.nodes.some(({ def }) => def.scene)) return [];
   return smallStretches(film).map(({ node, from, to, share, boxes }) => {
-    const name = bare(node, film, from).replace(/^custom$/, 'the drawing');
+    const name = nameOf(film, node, from);
     const seconds = Math.round(to - from);
     const text = boxes.length
       ? `for ${seconds} s ${name} uses ${Math.max(1, Math.round(share * 100))} % of the screen, ${placeIn(boundsOf(boxes))}: draw it larger, or begin near it with zoom(drawing.at('its place'))`
       : `for ${seconds} s nothing is to be seen in ${name}: begin with what the first sentence is about`;
     return { line: lineOf(node.site), t: from, text };
   });
+}
+
+/** Down the screen: what holds nothing from here on stands in the upper part. */
+const LOWER = 0.62 * STAGE.h;
+const isAbove = ({ y1 }) => y1 < LOWER;
+
+/** How far down a drawing goes that shows something, and nothing in the lower part of the screen; else 0. */
+function lowAt(film, t) {
+  const filled = boxesAt(film, t, { lines: false });
+  if (!filled.length || !filled.every(isAbove)) return 0;
+  const lines = boxesAt(film, t, { lines: true });
+  return lines.every(isAbove) ? boundsOf(filled).y1 : 0;
+}
+
+/** @returns {{ line, t, text, fix, weight }[]} a full-screen drawing below which the screen stays empty for long; not the card of a part, and not what is told to be small */
+export function emptyBelow(film) {
+  const list = [];
+  let now = null;
+  const isSmall = (t) => smallStretches(film).some(({ from, to }) => t > from && t < to);
+  for (let t = LOOK_EVERY_S / 2; t < film.duration; t += LOOK_EVERY_S) {
+    const node = sceneAt(film, t);
+    const isDrawing = !!node && node.def.name !== 'card' && !isSmall(t);
+    const low = isDrawing ? lowAt(film, t) : 0;
+    if (!low) {
+      now = null;
+      continue;
+    }
+    if (now?.node !== node) {
+      now = { node, from: t - LOOK_EVERY_S / 2, low };
+      list.push(now);
+    }
+    now.to = t + LOOK_EVERY_S / 2;
+    now.low = Math.max(now.low, low);
+  }
+  return list
+    .map((one) => ({ ...one, seconds: one.to - one.from }))
+    .filter(({ seconds }) => seconds >= LONG_S.low)
+    .map(({ node, from, low, seconds }) => ({
+      line: lineOf(node.site),
+      t: from,
+      text: `for ${Math.round(seconds)} s the lower part of the screen is empty: ${nameOf(film, node, from)} ends at ${Math.round((low / STAGE.h) * 100)} % of its height`,
+      fix: 'draw it larger, or bring below it what the sentence speaks of',
+      weight: seconds,
+    }));
 }

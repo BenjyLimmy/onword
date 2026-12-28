@@ -96,7 +96,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
   <img src="../../docs/media/busy-and-simple-light.webp" alt="“Till three is free, so the next one goes there.” Busy: tilted tills with badges, everybody on the way, crossing arrows, a clock. Simple: equal tills and grey people in rows, one blue person on a dotted line to till three." width="640">
 </picture>
 
-- **Large.** What is read has 52 px (`'m'`) or more: on a phone everything is a fifth of its size. What is spoken of first is half as high as the screen, or the camera begins near it, with nothing cut by the edge. Two to four things of a map get a picture of their own: `show(map.only(['queue', 'worker']))`.
+- **Large.** What is read has 52 px (`'m'`) or more: on a phone everything is a fifth of its size. What is spoken of first is half as high as the screen, or the camera begins near it, with nothing cut by the edge and nothing empty below. Two to four things of a map get a picture of their own: `show(map.only(['queue', 'worker']))`.
 - **A shape and a colour mean one thing** in the whole film. Three colours are enough. What turns bad gets its colour with `as` at the word, not by its name.
 - **Colours from the subject, not from the examples.** The theme is light, or `{ theme: 'night' }`; another ground is a first `pen.rect` over the whole screen. A mix of two is a colour: `['red', 'yellow', 0.5]` is orange.
 - **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`. One that returns is changed first, then shown: `pic.to({ map: 0 }); show(pic)`. What is to be seen moving stands after `show(pic)`: before it, it is over when the picture comes, whatever its `{ d }`.
@@ -110,7 +110,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **An answer in several steps is named before it plays.** Write the steps on the stage, a few words each, and colour each at the word where it happens.
 - **One new name a sentence**, in the voice's words, on the thing it belongs to.
 - **`ask` is the question that the viewer has now**, one to three in a film or `part()`. `think(5)` after it gives time to answer, with a sign that shows the time left. In a question longer than 2.5 s the thing it is about changes or is ringed at its word.
-- **Where the answer is seen, nobody speaks for 3 to 5 s**: `pic.to({ water: 1 }, { d: 5 })` at the last word before it, or `pause(3)` where something flows. The word for what was seen comes after it.
+- **Where the answer is seen, nobody speaks for 3 to 5 s**: `pic.to({ water: 1 }, { d: 5 })` at the last word before it, or `pause(3)` where something flows. The word for what was seen comes after it. A result stands 1.4 s before the next picture: let it come earlier.
 - **End in the picture of the question**, changed to the answer. The last sentence says what follows from it.
 - Spoken language, 20 words a sentence at most.
 

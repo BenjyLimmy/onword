@@ -90,8 +90,17 @@ function reportRemark({ line, t, text, fix }, say) {
   for (const [i, part] of wrap(said, WIDTH - 7).entries()) say(`${i ? '       ' : '  '}${part}`);
 }
 
-/** The remarks of a kind that comes too often to be read one by one. */
-function reportOften({ often, all }, say) {
+/** The remarks of a kind that comes too often to be read one by one: how many, and where; or the worst of them. */
+function reportOften({ often, all, worst }, say) {
+  if (worst.length) {
+    const told = wrap(
+      `${all.length} ${often}. The worst ${worst.length} (--all: each):`,
+      WIDTH - 7,
+    );
+    for (const [i, part] of told.entries()) say(`${i ? '       ' : '  '}${part}`);
+    for (const remark of worst) reportRemark({ ...remark, fix: undefined }, say);
+    return;
+  }
   for (const [i, part] of wrap(`${all.length} ${often}: ${linesOf(all)}`, WIDTH - 7).entries()) {
     say(`${i ? '       ' : '  '}${part}`);
   }
@@ -117,7 +126,7 @@ export function reportRemarks(found, { all = false, say = console.log } = {}) {
   list(says, 'on what the picture says, or does not let anybody see: the first to mend');
   const rest = others.some(isShort) ? '; a kind that comes often is one line (--all: each)' : '';
   list(others, `${says.length ? 'more, ' : ''}on what can be read and on the pace${rest}`);
-  return says.flatMap((kind) => kind.all);
+  return says.flatMap((kind) => (isShort(kind) && kind.worst.length ? kind.worst : kind.all));
 }
 
 /**

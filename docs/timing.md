@@ -131,7 +131,13 @@ Everything else that `check` says about the pace is a remark and does not refuse
 - A new text that goes before it can be read. It needs 0.15 s, and 0.25 s for each of its words, from when it is complete. Words that the voice says at that moment, or that stood long enough before, need nothing.
 - Two texts that lie on each other for 0.15 s or more while one gives way to the other.
 
+What comes last in a picture is mostly its result, often one number, and it has to be found and understood before the next picture takes it away: from when it has arrived 1.4 s, or as long as the words take to read that the voice does not say. `check` names each picture that goes sooner, what came last and for how long it stood. Mostly it can come earlier in its sentence; only where that cannot be does it need a pause, and `check` says how long a one. Of more than ten such pictures it tells the number and the five worst (`--all`: each). The card of a part, the marks of an axis, a clock and what the next picture has as well do not count.
+
 A number that counts, words that somebody writes, a card on its way, the same words in the next picture and what fades with its picture are none of these.
+
+### A drawing in the upper part
+
+A drawing of the whole screen (1920 × 1080) that uses less than 8 % of it for more than 5 s is a remark, and so is one that holds nothing below 62 % of the height for 6 s or more: parts are made as large as may be by onword, a drawing is not.
 
 ## What comes when
 

@@ -24,6 +24,10 @@ const KINDS = {
     SAYS,
     'texts that are there for a moment only: .jump() leaves out what lies between two states',
   ],
+  soon: [
+    SAYS,
+    'pictures that go before anybody has taken in what came last, mostly the result: let it come earlier in its sentence, and only where that cannot be write pause() before the next picture',
+  ],
   brief: [
     SAYS,
     'new texts that go before they can be read: let each come at an earlier word or stay longer, or write fewer words',
@@ -48,6 +52,10 @@ const KINDS = {
   touch: [SEEN, 'words that touch each other'],
   shrunk: [SEEN, 'pictures that were made smaller'],
   filled: [SEEN, 'drawings that leave most of the screen empty'],
+  low: [
+    SEEN,
+    'drawings that leave the lower part of the screen empty for long: draw them larger, or bring below them what the sentence speaks of',
+  ],
   small: [SEEN, 'pictures with small words'],
   series: [PACE, 'messages in a row, too fast to follow each of them'],
   steps: [PACE, 'sentences with several steps'],
@@ -73,16 +81,31 @@ const KINDS = {
 const ORDER = Object.keys(KINDS);
 /** So many of one kind are told in full. */
 const IN_FULL = { [SAYS]: 8, [SEEN]: 3, [PACE]: 3 };
+/** The same of what has a `weight`; and of more than that so many, the worst. */
+const WEIGHED = { inFull: 10, worst: 5 };
+
+const inFull = ([{ weight }], about) => (weight === undefined ? IN_FULL[about] : WEIGHED.inFull);
+const worstOf = (all) =>
+  all[0].weight === undefined
+    ? []
+    : all.toSorted((a, b) => b.weight - a.weight).slice(0, WEIGHED.worst);
 const ABOUT = [SAYS, SEEN, PACE];
 
 /**
- * @param {{ kind, line, t, text, fix? }[]} list
- * @returns {{ kind, about: 'says' | 'seen' | 'pace', often: string, isOften: boolean, all: object[] }[]} the kinds, those first that say something else than is meant, and of the others the rare ones first; `often`: what many of them are called
+ * @param {{ kind, line, t, text, fix?, weight? }[]} list
+ * @returns {{ kind, about: 'says' | 'seen' | 'pace', often: string, isOften: boolean, all: object[], worst: object[] }[]} the kinds, those first that say something else than is meant, and of the others the rare ones first; `often`: what many of them are called; `worst`: of those that have a `weight` the heaviest, the heaviest first
  */
 export function remarksByKind(list) {
   const groups = [...Map.groupBy(list, ({ kind }) => kind)].map(([kind, all]) => {
     const [about, often] = KINDS[kind] ?? [PACE, short(all[0].text)];
-    return { kind, about, often, isOften: all.length > IN_FULL[about], all };
+    return {
+      kind,
+      about,
+      often,
+      isOften: all.length > inFull(all, about),
+      all,
+      worst: worstOf(all),
+    };
   });
   const isLast = ({ about, isOften }) => about !== SAYS && isOften;
   const rank = ({ about }) => ABOUT.indexOf(about);
