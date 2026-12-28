@@ -18,6 +18,7 @@ import { silentLists } from './silent-lists.js';
 import { smallestWords } from './small-words.js';
 import { story } from './story.js';
 import { wordsStruckThrough } from './struck.js';
+import { wordsThatFlash, wordsTooBrief } from './unread-words.js';
 import { unsaidWords } from './unsaid.js';
 import { movementsNotSeen } from './unseen-moves.js';
 import { standsIn } from './where.js';
@@ -209,6 +210,8 @@ export function unseenFindings(film) {
 const NOTES = {
   unseen: movementsNotSeen,
   passed: passedThrough,
+  flash: wordsThatFlash,
+  brief: wordsTooBrief,
   pale: wordsInTurn,
   empty: emptyScreens,
   comesCut: comeCutOff,

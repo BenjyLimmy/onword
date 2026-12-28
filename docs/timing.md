@@ -123,6 +123,16 @@ With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So most o
 
 Everything else that `check` says about the pace is a remark and does not refuse the film.
 
+### Words that nobody can read
+
+`check` looks at every word on the screen 20 times a second, also in the drawings of the film's own, and remarks on three things that a picture at rest does not show:
+
+- A text that flashes: it is seen for less than 0.45 s, and gone. Most often a number chooses the words, and on its way from the first to the third the second is seen.
+- A new text that goes before it can be read. It needs 0.15 s, and 0.25 s for each of its words, from when it is complete. Words that the voice says at that moment, or that stood long enough before, need nothing.
+- Two texts that lie on each other for 0.15 s or more while one gives way to the other.
+
+A number that counts, words that somebody writes, a card on its way, the same words in the next picture and what fades with its picture are none of these.
+
 ## What comes when
 
 A viewer reads everything that is on the stage, also what nobody speaks of yet, and misses what is said meanwhile. So `check` begins with a short list of the sentences with which too much comes, or something too early:

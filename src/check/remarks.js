@@ -20,6 +20,15 @@ const KINDS = {
     SAYS,
     'words that a drawing shows only on the way from one state to another: .jump() to the new one',
   ],
+  flash: [
+    SAYS,
+    'texts that are there for a moment only: .jump() leaves out what lies between two states',
+  ],
+  brief: [
+    SAYS,
+    'new texts that go before they can be read: let each come at an earlier word or stay longer, or write fewer words',
+  ],
+  pale: [SAYS, 'words that lie on others while one text gives way to another'],
   old: [SAYS, 'things that come back as they were when they left, and change only then'],
   empty: [SAYS, 'stretches with nothing on the stage'],
   denied: [SAYS, 'words behind "not" in the colour of what they mean'],
@@ -36,7 +45,6 @@ const KINDS = {
   window: [SEEN, 'things that a window cuts'],
   sign: [SEEN, 'signs of think() on something'],
   struck: [SEEN, 'words with a line through them'],
-  pale: [SEEN, 'words that go while others come in the same place'],
   touch: [SEEN, 'words that touch each other'],
   shrunk: [SEEN, 'pictures that were made smaller'],
   filled: [SEEN, 'drawings that leave most of the screen empty'],

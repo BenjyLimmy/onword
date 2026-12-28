@@ -1,6 +1,7 @@
 // A state that is a step and goes there as an amount does: from the third word to the first a drawing shows the second one on the way, and that was never so.
 import { bare, short } from '../problems.js';
 import { itemsOf } from './drawn-items.js';
+import { oncePerFilm } from './once.js';
 
 const LOOK_S = 0.05;
 const READ_S = 0.7; // what stands longer is there to be read: a drawing that goes through its phases
@@ -86,13 +87,15 @@ function noteOn(film, node, changes) {
     {
       line: cue?.source ?? film.lines.find((line) => line.start > t)?.line ?? 0,
       t,
+      until: t + d,
+      words: new Set(words.map(([text]) => text)),
       text: `${names.join(', ')} ${stand} in ${bare(node, film, t)} for ${longest.toFixed(1)} s${way}${beside}: it is never so there. A number that chooses a word, or a count that begins again, is no amount that goes there: .jump({ ${patch} }) lets the old fade out and the new fade in${steps}`,
     },
   ];
 }
 
-/** One note for all that one drawing does at one moment. */
-export function passedThrough(film) {
+/** One entry for all that one drawing does at one moment: its note, `until` when it goes on, and all the `words` that are seen on the way only. */
+export const passages = oncePerFilm((film) => {
   const changes = film.trackChanges.filter(
     (change) => !change.isUnseen && skips(change) && !isJump(change),
   );
@@ -110,4 +113,7 @@ export function passedThrough(film) {
       all.map(({ change }) => change),
     ),
   );
-}
+});
+
+export const passedThrough = (film) =>
+  passages(film).map(({ line, t, text }) => ({ line, t, text }));

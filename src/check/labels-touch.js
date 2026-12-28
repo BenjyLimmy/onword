@@ -2,9 +2,9 @@
 import { called, lineOf, short } from '../problems.js';
 import { isDrawing } from './drawing-repairs.js';
 import { commonOf, hasLetters, isSolid, itemsOf, shareIn } from './drawn-items.js';
+import { LOOK_S, looksInChange } from './looks.js';
 import { isInMessage, isLaid, partOnStage } from './where.js';
 
-const LOOK_S = 0.05; // from one look to the next
 const GLANCE_LOOKS = 6; // what lasts no longer than 0.3 s is not noticed
 const TOUCH_PX = 6; // words no farther apart than this read as one
 const LINES_SHARE = 0.15; // of the size of the letters
@@ -85,25 +85,12 @@ const passing = (looks) =>
     return before && Math.hypot(at[0] - before.at[0], at[1] - before.at[1]) * size > MOVES_PX;
   });
 
-/** The looks at which something changes or goes on by itself: only then can a label go past another one. */
-function looksOf(film) {
-  const looks = new Set();
-  const all = [
-    ...film.events.map(({ t, d }) => [t, t + d]),
-    ...film.flows.map(({ t, until }) => [t, until ?? film.duration]),
-  ];
-  for (const [from, to] of all) {
-    const last = Math.min(to, film.duration - LOOK_S);
-    for (let i = Math.floor(from / LOOK_S); i * LOOK_S <= last; i++) looks.add(i);
-  }
-  return [...looks].sort((a, b) => a - b).map((i) => i * LOOK_S);
-}
-
 /** Every stretch in which two labels touch: { a, b, looks }[]. */
 function stretchesOf(film) {
   const open = new Map();
   const done = [];
-  for (const t of looksOf(film)) {
+  // only while something changes can a label go past another one
+  for (const t of looksInChange(film).map((i) => i * LOOK_S)) {
     const now = new Set();
     for (const [key, a, b] of touchingAt(film, t)) {
       now.add(key);
