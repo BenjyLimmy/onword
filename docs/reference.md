@@ -16,7 +16,7 @@ export default film('A server', settings, () => {
 });
 ```
 
-`colours` gives a meaning one of six hues: `blue`, `green`, `yellow`, `red`, `purple`, `teal`. A part takes it with `as: 'ready'`, and a list such as `wanted: ['yellow', 'ivy']` colours these words wherever they appear, in lines of code too. Words together win over one of them (`open: ['red', 'not sent']`), and a word behind "not" or "no" keeps the colour of its text. `terms` tells the voice how to say a word, or words together: `'been read': 'been red'` leaves every other "read" as it is. `sounds: 'named'` leaves of all effects only those that have `{ sound: ... }` in their cue, and the one of what fails, `state: 'no'`: for a long film whose parts sound at every step. `theme: 'night'` is the dark one. All can be left out.
+`colours` gives a meaning one of six hues: `blue`, `green`, `yellow`, `red`, `purple`, `teal`. A part takes it with `as: 'ready'`, and a list such as `wanted: ['yellow', 'ivy']` colours these words wherever they appear, in lines of code too. Words together win over one of them (`open: ['red', 'not sent']`), and a word behind "not" or "no" keeps the colour of its text. `terms` tells the voice how to say a word, or words together: `'been read': 'been red'` leaves every other "read" as it is. `sounds: 'named'` leaves of all effects only those that have `{ sound: ... }` in their cue, and the one of what fails, `state: 'no'`: for a long film whose parts sound at every step. What fails is heard by itself, so a drawing that shows the same needs no `sound` beside it. `theme: 'night'` is the dark one. All can be left out.
 
 A long film is written in several files, one function for each `part()`. Every part makes its own boxes; what two parts share is an argument.
 
@@ -43,9 +43,9 @@ export default film('What does it cost?', settings, cost);
 | `` say`...` `` | A line of the narrator. A function inside it runs at the word after it, or at the end of the line |
 | `` say.quick`...` `` | The same without the second of rest after a change, for a quick series |
 | `` ask`...` `` | A line of the learner, the second voice |
-| `pause(n)` | `n` more seconds of silence, 1 without a number |
-| `think(n)` | `n` seconds, 3 or more, 5 without a number, in which nobody speaks and the viewer finds the answer. A pause sign in a free corner shows how much of them is left |
-| `part('What does it cost?', { found: 'a look now and then' })` | A new part of the film: a card with the titles of all parts, this one in a frame, and a rest. `found` is what the part comes to, in a few words: the card of the next part shows it, and `check` notes one that no card shows. The mp4 has a chapter for each part. `{ list: false }`: the card has the number and the title of this part alone, for a film of many parts |
+| `pause(n)` | `n` seconds of silence, 1 without a number, from the last word or movement on. Before a new picture and before the other voice some pass anyway: a pause that is no longer adds nothing, and `check` notes it |
+| `think(n)` | `n` seconds, 3 or more, 5 without a number, in which nobody speaks and the viewer finds the answer. A pause sign shows how much of them is left, in one corner for the whole film, the one that is free most often: keep 190 px free there. The next picture comes when they are over |
+| `part('What does it cost?', { found: 'a look now and then' })` | A new part of the film: a card with the titles of all parts, this one in a frame, and a rest. `found` is what the part comes to, in a few words: the card of the next part shows it, and `check` notes one that no card shows. The mp4 has a chapter for each part. `{ list: false }`: the card has the number and the title of this part alone, for a film of many parts: from the fourth on the list tells little that is new |
 | `show(a, b, ...)` | Replaces the picture. What is in both moves to its new place |
 | `add(a, ...)`, `remove(a, ...)` | Changes the picture that is there. `add(x, { from: a })`: a becomes x; words of a text, code, box, list or table leave their place there empty, go to the same words in x, and the rest of x comes round them. `{ from: [a, b] }`: each goes to its own place; `copy: true` leaves them where they are too |
 | `focus(a, ...)` | The rest goes pale until the line ends |
@@ -907,7 +907,7 @@ say`Out from the middle ${() => pic.to({ cut: 1 })}goes the radius. ${() => pic.
 
 A new picture begins whole, or near with `zoom(land.at('town'))` right after `show(land)`, in the same function or between the same two lines: the last one goes as it was seen, and no flight is seen, unless something of it stays or zoom has `{ d }`.
 
-x         a part, a piece of one, or a place that a drawing names: `pic.at('town')`. A part comes at most 2.2 times nearer. A place `[x, y, w, h]` is shown whole, with air round it, however small it is; one in the shape of the screen (16:9), in a drawing of the whole picture, is shown exactly, edge to edge.
+x         a part, a piece of one, or a place that a drawing names: `pic.at('town')`. A part comes at most 2.2 times nearer. A place `[x, y, w, h]` is shown whole, with air round it, however small it is; one in the shape of the screen (16:9), in a drawing of the whole picture, is shown exactly, edge to edge. check notes what the edge of the screen cuts while the camera rests.
 
 `zoom([a, b])`  so near that all of them are seen whole, with air round them.
 
