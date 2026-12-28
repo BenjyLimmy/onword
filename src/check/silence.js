@@ -75,6 +75,12 @@ const gapsOf = (film) =>
     return { before, after, t: before.end, d: (after?.start ?? film.duration) - before.end };
   });
 
+/** The sentences behind which only a pause() makes the silence one on purpose: without it the film would be refused. */
+export function silentByPause(film, all) {
+  const gaps = gapsOf(film).filter((gap) => hasPause(gap) && isTooLong(film, gap, all));
+  return new Set(gaps.map(({ before }) => before.line));
+}
+
 /**
  * The silences that are too long, but for those on purpose.
  * @returns {{ before, after, t, d, during, main }[]} before, after: the rows of the storyboard round it, no `after` at the end of the film; during: the steps in it; main: the one that takes the time, or null

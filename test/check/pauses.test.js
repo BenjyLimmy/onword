@@ -1,6 +1,7 @@
 // A pause that adds nothing to the silence that is there anyway.
 import { test } from 'node:test';
-import { ask, box, pause, say, show } from 'onword';
+import { ask, box, pause, row, say, show, think, value } from 'onword';
+import { findings } from '../../src/check/pace-findings.js';
 import { pausesForNothing } from '../../src/check/pauses.js';
 import { near, ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
@@ -39,6 +40,28 @@ test('pauses: one that is heard is not told: without a new picture, or longer th
     filmWith(() => {}),
   ])
     same(pausesForNothing(film), []);
+});
+
+test('pauses: one without which the film is refused for its silence is not told', () => {
+  const withMoves = (between) =>
+    build(() => {
+      const [n, m] = [value(0), value(0)];
+      show(row(box(n), box(m)));
+      say`One two three four ${() => n.run(1)}five.`;
+      m.run(1);
+      between();
+      say`${() => show(box('two'))}One two three four five.`;
+    });
+  const refused = (film) => findings(film).filter(({ kind }) => kind === 'silence');
+  const [paused, without] = [withMoves(() => pause(1)), withMoves(() => {})];
+  near(silenceOf(paused), silenceOf(without), 0.01, 'it adds something, so this shows nothing:');
+  same(refused(without).length, 1);
+  same([refused(paused), pausesForNothing(paused)], [[], []]);
+});
+
+test('pauses: time to think is none, for its sign is seen', () => {
+  const film = filmWith(() => think(3));
+  same([film.rests.length, pausesForNothing(film)], [1, []]);
 });
 
 test('pauses: before the other voice a short one adds nothing', () => {
