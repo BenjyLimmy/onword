@@ -15,23 +15,45 @@ export function site() {
   return mark;
 }
 
-/**
- * @returns {{ file: string, line: number, column: number } | null} the first place outside this package
- */
-export function place(mark) {
-  if (!mark?.stack) return null;
-  if (mark.found === undefined) mark.found = firstOutside(String(mark.stack));
-  return mark.found;
+/** The places outside this package in a stack, the innermost first: [{ file, line }]. */
+function placesOf(mark) {
+  if (!mark?.stack) return [];
+  mark.places ??= String(mark.stack)
+    .split('\n')
+    .flatMap((line) => {
+      const at = line.match(/((?:https?|file):\/\/[^\s)]+?|\/[^\s:)]+):(\d+):(\d+)\)?$/);
+      return at && !isOurs(line)
+        ? [{ file: at[1].replace(/[?#].*$/, ''), line: Number(at[2]) }]
+        : [];
+    });
+  return mark.places;
 }
 
-function firstOutside(stack) {
-  for (const line of stack.split('\n')) {
-    const at = line.match(/((?:https?|file):\/\/[^\s)]+?|\/[^\s:)]+):(\d+):(\d+)\)?$/);
-    if (at && !isOurs(line)) {
-      return { file: at[1].replace(/[?#].*$/, ''), line: Number(at[2]), column: Number(at[3]) };
-    }
-  }
-  return null;
+/** The files in which a sentence of the film is said. What another file does was called from one of them. */
+const speaking = new Set();
+/** A film is built. Its first run tells where it speaks, and the later ones know it. */
+export const forgetSentences = () => speaking.clear();
+/** The line of a sentence. */
+export function lineOfSentence(mark) {
+  const [at] = placesOf(mark);
+  if (at) speaking.add(at.file);
+  return lineOf(mark);
+}
+
+/**
+ * The place that an author looks for, and by which ways it came to the place that is meant. A function
+ * that many call is not that place: neither one in a file that says nothing, nor one that stands
+ * above the sentence, or above the statement, that calls it.
+ */
+function placeOf(mark, maker) {
+  const own = placesOf(mark);
+  const isInFilm = (at) => speaking.has(at.file);
+  const all = own.length && !own.some(isInFilm) ? [...own, ...placesOf(maker)] : own;
+  const { file } = all.find(isInFilm) ?? {};
+  if (!file) return { at: all[0], ways: [] };
+  const call = all.findLast((at) => at.file === file);
+  const i = all.findIndex((at) => at.file === file && at.line >= call.line);
+  return { at: all[i], ways: all.slice(0, i).reverse() };
 }
 
 /**
@@ -41,18 +63,22 @@ function firstOutside(stack) {
 const LINES_OF_A_FILE = 100_000;
 let filmFile = '';
 let beside = [];
+/** A line that was reached through a function that others call too is a little more than its number: so many millionths tell which of these ways it was. */
+const WAYS_OF_A_LINE = 1_000_000;
+let ways = [];
 
 /** A film file is opened: every other file is one beside it. */
 export function beginFile(url) {
   filmFile = url;
   beside = [];
+  ways = [];
 }
 
-/** The files beside the film from which a line was told of, by their paths from the film. */
-export const filesBeside = () => beside;
+/** What the numbers of lines stand for: the files beside the film from which a line was told of, by their paths from the film, and the ways to a line. */
+export const placesTold = () => ({ beside, ways });
 /** For the program outside the page, which has the numbers from there. */
-export function knowFilesBeside(files) {
-  beside = files;
+export function knowPlaces(known) {
+  ({ beside, ways } = known);
 }
 
 function pathFrom(from, to) {
@@ -69,19 +95,40 @@ export function lineIn(file, line) {
   return line + LINES_OF_A_FILE * (beside.indexOf(name) + 1);
 }
 
-export function lineOf(mark) {
-  const at = place(mark);
-  return at ? lineIn(at.file, at.line) : 0;
+/** The line of the film from which a thing was made or done, 0 where none is known. `maker`: the site of the part that does it, for what nobody calls: a function that draws. */
+export function lineOf(mark, maker = null) {
+  const { at, ways: through } = placeOf(mark, maker);
+  if (!at) return 0;
+  const line = lineIn(at.file, at.line);
+  if (!through.length) return line;
+  const way = [...new Set(through.map((one) => lineIn(one.file, one.line)))].join(' ');
+  if (!ways.includes(way)) ways.push(way);
+  return line + (ways.indexOf(way) + 1) / WAYS_OF_A_LINE;
 }
 
 export const isInFilmFile = (line) => line < LINES_OF_A_FILE;
+/** The number of the line in its file. */
+export const rowOf = (line) => Math.floor(line % LINES_OF_A_FILE);
 
-/** A line as it is told: '6', or '6 of shapes/road.js'; `short` for a table: 'road.js:6'. */
-export function lineText(line, { short = false } = {}) {
+/** 'road.js:6', and 'line 6' of the film file. */
+function shortText(line) {
+  if (isInFilmFile(line)) return `line ${rowOf(line)}`;
+  return `${beside[Math.floor(line / LINES_OF_A_FILE) - 1].split('/').at(-1)}:${rowOf(line)}`;
+}
+
+/** By which functions that others call too it came to the line: 'road.js:6', or ''. */
+function wayTo(line) {
+  const way = ways[Math.round((line % 1) * WAYS_OF_A_LINE) - 1];
+  return way ? way.split(' ').map(Number).map(shortText).join(', ') : '';
+}
+
+/** A line as it is told: '6', or '6 of shapes/road.js'; with `way`, behind it the function that was called there: '6 (through road.js:2)'; `short` for a table: 'road.js:6'. */
+export function lineText(line, { short = false, way = false } = {}) {
   if (!line) return '?';
-  if (isInFilmFile(line)) return String(line);
-  const [file, n] = [beside[Math.floor(line / LINES_OF_A_FILE) - 1], line % LINES_OF_A_FILE];
-  return short ? `${file.split('/').at(-1)}:${n}` : `${n} of ${file}`;
+  if (short) return isInFilmFile(line) ? String(rowOf(line)) : shortText(line);
+  const file = isInFilmFile(line) ? '' : ` of ${beside[Math.floor(line / LINES_OF_A_FILE) - 1]}`;
+  const through = way ? wayTo(line) : '';
+  return `${rowOf(line)}${file}${through && ` (through ${through})`}`;
 }
 
 export function quote(value) {

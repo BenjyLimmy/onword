@@ -36,7 +36,7 @@ onword is plain JavaScript modules without a build step. Commands run in Node. F
 | `system/` | child processes, cache folders, the error that ends a command |
 | `cli/` | the commands and what they print; `setup`, which looks for what they need |
 
-Three files stand beside them. `index.js` is what a film imports. `problems.js` finds the line that caused a problem, in the film file or in a file that it imports. `project.js` holds the name of the project.
+Three files stand beside them. `index.js` is what a film imports. `problems.js` finds the line that caused a problem, in the film file or in a file that it imports: the line that speaks or draws, not that of a function which it calls. `project.js` holds the name of the project.
 
 ## Who may import whom
 

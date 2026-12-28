@@ -10,7 +10,7 @@ import {
 } from '../check/index.js';
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
-import { beginFile, explain, filesBeside, lineOf } from '../problems.js';
+import { beginFile, explain, lineOf, placesTold } from '../problems.js';
 import { framesOfMade } from './made.js';
 import { canvas, movements, passages, png, sheet, tiles, words } from './tiles.js';
 
@@ -110,7 +110,7 @@ const parts = () =>
     .map(([name, { def }]) => ({ name, doc: def.doc, example: def.example, colours: def.colours }));
 
 window.rig = {
-  filesBeside,
+  placesTold,
   open,
   check() {
     const undrawable = drawingsFail(film);

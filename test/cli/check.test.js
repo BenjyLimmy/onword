@@ -167,7 +167,10 @@ export default film('Where does it go?', () => {
     writeFileSync(beside, roadWith('colour'));
     const wrong = await onword(['check', file, ...none], { cache });
     same(wrong.code, 1, wrong.out);
-    ok(/line 5 of road\.js: .*has no style 'colour'/.test(wrong.out), wrong.out);
+    ok(
+      /line 4 \(through road\.js:4, road\.js:5\): .*has no style 'colour'/.test(wrong.out),
+      wrong.out,
+    );
     writeFileSync(beside, roadWith('fill'));
     const right = await onword(['check', file, ...none], { cache });
     same(right.code, 0, right.out);

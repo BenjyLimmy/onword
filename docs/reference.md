@@ -36,7 +36,7 @@ export default film('A queue', settings, () => {
 export default film('What does it cost?', settings, cost);
 ```
 
-`check`, `look` and `make` tell a line of such a file as `line 8 of parts/cost.js`. The voice keeps each line by its words, so nothing is spoken again when a part moves to another file.
+`check`, `look` and `make` tell a line of such a file as `line 8 of parts/cost.js`. What a function does that several places call is told at the line that called it, with the way there: `line 8 of parts/cost.js (through kit.js:6)`. The voice keeps each line by its words, so nothing is spoken again when a part moves to another file.
 
 | Function | Does |
 |---|---|

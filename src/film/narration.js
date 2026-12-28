@@ -1,7 +1,7 @@
 // A line of speech: when each of its words is said,
 // and which of its sentences wait for the picture.
 
-import { lineOf, site } from '../problems.js';
+import { lineOfSentence, site } from '../problems.js';
 import { clamp, LAST, REST, SILENT, STAND } from '../time/index.js';
 import { endsClause, parse, restAfter, sentences } from './sentences.js';
 import { estimate } from './spoken-length.js';
@@ -79,7 +79,7 @@ export const narration = {
       start,
       unpaused: startWithoutPause(this, who, firstWord),
       end: start + spoken.duration,
-      line: lineOf(at),
+      line: lineOfSentence(at),
       cues: [],
       rests: [],
       quick,

@@ -1,11 +1,12 @@
 // What an author is told of mistakes in the film file: the line, what is wrong, and a repair.
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import * as onword from 'onword';
 import { cells, custom, number, over, pause, say, show } from 'onword';
 import { guessedNames, insteadOf } from '../src/guessed-names.js';
-import { beginFile, explain, filesBeside, lineIn, lineText } from '../src/problems.js';
+import { beginFile, explain, lineIn, lineText, placesTold } from '../src/problems.js';
 import { ok, same } from './support/assert.js';
 import { build, load, problemsOf } from './support/build.js';
 import { expectText } from './support/problems.js';
@@ -214,7 +215,7 @@ test('problems: a line in a file beside the film is told with the file, and is n
       ['6', '6 of shapes/road.js', '1 of ../name.js', '7 of shapes/road.js'],
     );
     same(lineText(lines[1], { short: true }), 'road.js:6');
-    same(filesBeside(), ['shapes/road.js', '../name.js']);
+    same(placesTold().beside, ['shapes/road.js', '../name.js']);
     same(new Set(lines).size, 4);
     same(lineText(0), '?');
   } finally {
@@ -227,4 +228,63 @@ test('problems: a name that a file beside the film does not have is told of with
     new SyntaxError("The requested module '../name.js' does not provide an export named 'NAME'"),
   );
   same([what, fix], ['../name.js has no "NAME"', 'write export before it in ../name.js']);
+});
+
+/** A film in two files, that takes its pictures and one change from a third one. */
+const IN_PARTS = {
+  'film.js': `import { film } from 'onword';
+import { first } from './parts/first.js';
+export default film('t', { colours: { good: 'green' } }, () => {
+  first();
+});
+`,
+  'parts/first.js': `import { say } from 'onword';
+import { drawing, next, paint } from '../kit.js';
+const own = (name) => drawing(name, 'nobody says this');
+export function first() {
+  const a = drawing('a'), b = own('b');
+  say\`One \${next(null, a)}two three.\`;
+  say\`Four
+    \${() => {
+      paint(b);
+    }}five \${next(a, b)}six.\`;
+}
+`,
+  'kit.js': `import { custom, show } from 'onword';
+export const drawing = (name, words = '') => custom({ w: 1920, h: 1080, name, state: { n: 0 }, draw: (pen, s) => sign(pen, words, s) });
+export const next = (old, pic) => () => { show(pic); pic.to({ m: 1 }); };
+export const paint = (pic) => pic.as('goood');
+const sign = (pen, words, s) => pen.icon(s.n ? 'servr' : words && 'servr' || 'server', 90, 90, 80);
+`,
+};
+
+test('problems: what a function in a shared file does is told at the line of the film that called it, with the way there', async () => {
+  await withTempFolder(async (folder) => {
+    await mkdir(path.join(folder, 'parts'));
+    for (const [name, text] of Object.entries(IN_PARTS)) {
+      await writeFile(path.join(folder, name), text);
+    }
+    const file = path.join(folder, 'film.js');
+    beginFile(pathToFileURL(file).href);
+    try {
+      const told = (await problemsInFile(file)).map(
+        ({ line, what }) => `${lineText(line, { way: true })}: ${what}`,
+      );
+      const isTold = (pattern) =>
+        ok(
+          told.some((text) => pattern.test(text)),
+          told.join('\n'),
+        );
+      // each use of the function is told of, at its own sentence
+      isTold(/^6 of parts\/first\.js \(through kit\.js:3\): .*"m"/);
+      isTold(/^7 of parts\/first\.js \(through kit\.js:3\): .*"m"/);
+      // a line of a longer cue is told, and not the one where its sentence begins
+      isTold(/^9 of parts\/first\.js \(through kit\.js:4\): .*"goood"/);
+      // a fault inside a drawing leads to the line that made it, also through a function of the same file
+      isTold(/^5 of parts\/first\.js \(through first\.js:3, kit\.js:2, kit\.js:5\): .*'servr'/);
+      same(lineText(lineIn(pathToFileURL(file).href, 4)), '4');
+    } finally {
+      beginFile('');
+    }
+  });
 });

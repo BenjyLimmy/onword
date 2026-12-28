@@ -187,9 +187,10 @@ export class Film extends Stage {
     return null;
   }
 
+  /** `where`: a remembered site or a line number, for an error that has no place in the film. */
   crash(error, where = 0, who = '') {
     const [what, fix] = explain(error);
-    const line = lineOf(error);
+    const line = lineOf(error, where);
     this.problem(
       who ? `${who}: ${what}` : what,
       line ? fix : `${fix} (inside ${NAME}, ${placeIn(error)})`,

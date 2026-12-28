@@ -1,6 +1,6 @@
 // What a command prints about a film. It starts nothing and draws nothing, so that a test can read it.
 import { remarksByKind, twoSentences, verdict } from '../check/index.js';
-import { isInFilmFile, lineText } from '../problems.js';
+import { isInFilmFile, lineText, rowOf } from '../problems.js';
 import { COMMAND } from '../project.js';
 
 const WIDTH = 130; // letters of a printed line
@@ -57,12 +57,15 @@ function repairOf(problem, cut) {
 function reportProblem(problem, i, source, say) {
   const { line, t, what, split, other } = problem;
   const at = t === null || t === undefined ? '' : `, ${t.toFixed(1)} s`;
-  const head = `${String(i + 1).padStart(3)}  line ${lineText(line)}${at}: `;
+  const head = `${String(i + 1).padStart(3)}  line ${lineText(line, { way: true })}${at}: `;
   const more = other ? ` (with ${other} more that come${other > 1 ? '' : 's'} of it)` : '';
   const [first, ...rest] = wrap(`${what}${more}`, WIDTH - head.length);
   say(`${head}${first}`);
   for (const text of rest) say(`       ${text}`);
-  const cut = split && isInFilmFile(split.line) && twoSentences(source, split);
+  const cut =
+    split &&
+    isInFilmFile(split.line) &&
+    twoSentences(source, { ...split, line: rowOf(split.line) });
   say(`       mend: ${repairOf(problem, cut)}`);
   if (!cut) return;
   say(`         ${cut.old}`);
@@ -72,7 +75,7 @@ function reportProblem(problem, i, source, say) {
 
 /** The lines of several remarks, those of one file together: 12, 40; src/road.js 7, 9. */
 function linesOf(remarks) {
-  const lines = [...new Set(remarks.map(({ line }) => line))].sort((a, b) => a - b);
+  const lines = [...new Set(remarks.map(({ line }) => Math.floor(line)))].sort((a, b) => a - b);
   const byFile = Map.groupBy(lines.map(lineText), (text) => text.split(' of ')[1] ?? '');
   return [...byFile]
     .map(([file, texts]) => {
@@ -83,7 +86,7 @@ function linesOf(remarks) {
 }
 
 function reportRemark({ line, t, text, fix }, say) {
-  const said = `line ${lineText(line)}, ${t.toFixed(1)} s: ${text}${fix ? `: ${fix}` : ''}`;
+  const said = `line ${lineText(line, { way: true })}, ${t.toFixed(1)} s: ${text}${fix ? `: ${fix}` : ''}`;
   for (const [i, part] of wrap(said, WIDTH - 7).entries()) say(`${i ? '       ' : '  '}${part}`);
 }
 
@@ -136,7 +139,7 @@ const LONGEST_NAME = 36;
 /** How the author calls a value: the name before its value() on that line of the file. */
 function nameOfValue({ line, nth }, lines) {
   const made = [
-    ...((isInFilmFile(line) && lines[line - 1]) || '').matchAll(/(\w+)\s*[=:]\s*value\(/g),
+    ...((isInFilmFile(line) && lines[rowOf(line) - 1]) || '').matchAll(/(\w+)\s*[=:]\s*value\(/g),
   ];
   return made[nth - 1]?.[1] ?? 'a value';
 }
@@ -240,7 +243,9 @@ export function reportLeft(
     say(`no problems left${until}: ${COMMAND} make ${file}`);
     return;
   }
-  const lines = [...new Set(problems.map((p) => p.line))].filter(Boolean).sort((a, b) => a - b);
+  const lines = [...new Set(problems.map((p) => Math.floor(p.line)))]
+    .filter(Boolean)
+    .sort((a, b) => a - b);
   say(
     `${n} ${plural(n, 'problem')} left, on ${plural(n, 'line')} ${lines.map((line) => lineText(line)).join(', ') || '?'}`,
   );
@@ -336,7 +341,7 @@ export function reportOtherPaces(found, say = console.log) {
   for (const { line, t, pace, what, fix } of found) {
     const at = t === null || t === undefined ? '' : `, ${t.toFixed(1)} s`;
     const [first, ...rest] = wrap(`${pace}: ${what}: ${fix}`, WIDTH - 7);
-    say(`  line ${lineText(line)}${at}, ${first}`);
+    say(`  line ${lineText(line, { way: true })}${at}, ${first}`);
     for (const text of rest) say(`       ${text}`);
   }
 }

@@ -1,7 +1,7 @@
 // Builds a film: its body runs until what one run tells the next one no longer changes.
 
 import { known, madeOutsideFilm, Node, rig } from '../part/index.js';
-import { site } from '../problems.js';
+import { forgetSentences, site } from '../problems.js';
 import { setClock } from '../time/index.js';
 import { Film } from './film.js';
 
@@ -44,6 +44,7 @@ function takeStrays(outside) {
 }
 
 function build(made, times) {
+  forgetSentences();
   const run = (lastRun) => runBody(made, times, lastRun);
   let film = run(null);
   if (film.broken) return film;

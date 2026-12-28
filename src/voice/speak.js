@@ -14,7 +14,7 @@ let calls = 0;
 /** What a voice is given of a film. */
 export const plain = ({ lines, terms = {} }) => ({
   terms,
-  lines: lines.map(({ who, text, line }) => ({ who, text, line })),
+  lines: lines.map(({ who, text, line }) => ({ who, text, line: line && Math.floor(line) })),
 });
 
 const runVoice = ([program, words], say) =>
