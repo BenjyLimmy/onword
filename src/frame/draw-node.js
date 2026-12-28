@@ -76,7 +76,7 @@ export function drawings(view) {
       p = view.place(node);
       s = view.live(node);
     } catch (error) {
-      film.crash(error, node.site, node.title);
+      film.crashInFrame(error, node);
       return;
     }
     if (p !== NOWHERE) {
@@ -101,7 +101,7 @@ export function drawings(view) {
       try {
         node.def.draw?.call(node, pen, s, node.home?.parent?.s);
       } catch (error) {
-        film.crash(error, node.site, node.title);
+        film.crashInFrame(error, node);
       }
       if (s.state) sign(node, s);
       pen.even = false;

@@ -1,19 +1,39 @@
-// Whether the drawings of the author can be painted at every moment: an error in one of them would
-// stop `make` in the middle of its frames.
+// Whether everything can be drawn at every moment: what stops while a frame is drawn is missing in it, and
+// what cannot be painted would stop `make` in the middle of its frames.
 import { paint } from '../draw/index.js';
 import { near, quote } from '../problems.js';
 
 const LOOK_EVERY_S = 0.2;
-/** The first frame of a change: there a length is still next to nothing. */
-const JUST_BEGUN_S = 1 / 60;
+const FPS = 60;
 /** Nobody sees this canvas: it is as small as may be, and refuses what a large one refuses. */
 const CANVAS = { width: 48, height: 27, frame: 1920 };
 
+/** These seconds as the frames of the film that they are in, each once: many things change in the same one. */
+function framesAt(film, times) {
+  const last = film.duration * FPS;
+  const frames = new Set(times.map((t) => Math.round(t * FPS)).filter((i) => i >= 0 && i < last));
+  return [...frames].sort((a, b) => a - b).map((i) => i / FPS);
+}
+
+/**
+ * The first frame of every change, where a length is still next to nothing, its middle and its last one: between two
+ * values there may be what neither of them is.
+ */
+const insideChanges = ({ events }) =>
+  events.flatMap(({ t, d }) => {
+    const first = (Math.floor(t * FPS) + 1) / FPS;
+    return d ? [first, t + d / 2, (Math.ceil((t + d) * FPS) - 1) / FPS] : [first];
+  });
+
 function momentsOf(film) {
-  const begins = film.events.map((e) => e.t + JUST_BEGUN_S);
   const steps = Array.from({ length: Math.ceil(film.duration / LOOK_EVERY_S) }, (_, i) => i);
-  const times = [...begins, ...steps.map((i) => i * LOOK_EVERY_S)];
-  return [...new Set(times)].filter((t) => t >= 0 && t < film.duration).sort((a, b) => a - b);
+  return framesAt(film, [...insideChanges(film), ...steps.map((i) => i * LOOK_EVERY_S)]);
+}
+
+/** Draws these seconds, or each change of the film: what stops meanwhile is told by the film itself. */
+export function drawEach(film, times = insideChanges(film)) {
+  if (film.broken) return;
+  for (const t of framesAt(film, times)) film.frame(t);
 }
 
 /** Why it cannot be painted, and what to write instead. */

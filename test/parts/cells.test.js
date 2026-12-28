@@ -41,6 +41,23 @@ test('cells: a scattered fill goes on while the words are said, and leaves out t
   same(problemsOf(film), []);
 });
 
+test('cells: a small icon without a colour takes one and gives it back, and is seen all the while', () => {
+  let heap;
+  const film = build(() => {
+    heap = cells(300, { icon: 'lock' });
+    show(heap);
+    say`Now ${() => heap.at(3).as('bad')}one of them is red, ${() => heap.at(3).as(null)}and then it is not.`;
+  });
+
+  ok(placeAt(film, heap.at(3), 0).w < 56, 'it is not small');
+  for (const { t, d } of film.events.filter(({ kind }) => kind === 'change'))
+    for (const at of momentsBetween(t, t + d)) {
+      const [icon] = drawnFor(film, heap.at(3), at).filter(({ kind }) => kind === 'icon');
+      ok(icon, `no icon at ${at}`);
+    }
+  same(problemsOf(film), []);
+});
+
 test('cells: the count of the filled ones follows a value', () => {
   let heap;
   const film = build(() => {

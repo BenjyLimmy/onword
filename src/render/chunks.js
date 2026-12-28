@@ -55,6 +55,12 @@ async function hashFrames(paint, frames) {
     from: Math.min(frames, worker * share),
     to: Math.min(frames, (worker + 1) * share),
   }));
+  const undrawn = (await paint.all('undrawn')).flat();
+  if (undrawn.length) {
+    const t = Math.min(...undrawn);
+    const error = new Error(`something in the picture at ${t.toFixed(2)} s cannot be drawn`);
+    throw Object.assign(error, { undrawnAt: t });
+  }
   return parts.flat();
 }
 

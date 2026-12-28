@@ -6,6 +6,13 @@ import { ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { expectAmong, expectText } from '../support/problems.js';
 
+/** An error whose stack has no line of the film. */
+function lineOfOnword() {
+  throw Object.assign(new Error('it has no colour'), {
+    stack: 'Error: it has no colour\n    at node:internal/colours:1:1',
+  });
+}
+
 /** What check says of a film with nothing but this drawing. */
 const problemsInDrawing = (options) => {
   const film = build(() => {
@@ -40,6 +47,28 @@ test('check: of two texts of one drawing the lower one may be hidden by a shape 
     'nothing between them:',
   );
   same(timesNamed(frameOnTop), 1, 'only a frame round them:');
+});
+
+test('check: what stops inside onword while it changes is told, with its line, its second and what to do', () => {
+  const film = build(() => {
+    const web = box('web');
+    show(web);
+    say`Now it ${() => web.as('bad')}takes a colour for a moment.`;
+    // stands for a part that cannot draw what lies between two colours
+    const { draw } = web.def;
+    web.def = {
+      ...web.def,
+      draw(pen, s, up) {
+        if (Array.isArray(s.as)) lineOfOnword();
+        draw.call(this, pen, s, up);
+      },
+    };
+  });
+  const [problem, ...more] = examine(film).problems;
+  same(more, []);
+  expectText(problem.what, /^box "web" cannot be drawn at \d\.\d s: it has no colour$/);
+  expectText(problem.fix, /a fault of onword and not of the film/);
+  ok(problem.line > 0, 'it has no line');
 });
 
 test('check: under a glass that a drawing lays over a real part nothing collides, without the ground of the glass it does', () => {

@@ -1,5 +1,12 @@
 // Runs in the headless page: loads a film file, builds it, answers questions about it.
-import { drawingsFail, examine, numbersAt, refusedAtOtherPaces, strips } from '../check/index.js';
+import {
+  drawEach,
+  drawingsFail,
+  examine,
+  numbersAt,
+  refusedAtOtherPaces,
+  strips,
+} from '../check/index.js';
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { beginFile, explain, filesBeside, lineOf } from '../problems.js';
@@ -82,6 +89,7 @@ const OF_THE_PEN = /\bpen: |cannot be drawn at/;
 
 /** What is wrong with the film when these seconds of it are drawn, or all of them without any. */
 function problemsAt(times) {
+  drawEach(film, times);
   drawingsFail(film, times);
   const { problems } = about();
   return { problems, isUndrawn: problems.some(({ what }) => OF_THE_PEN.test(what)) };

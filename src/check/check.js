@@ -1,6 +1,7 @@
 // What a viewer would notice, found on the built film. Each check names a line of the film file and a repair.
 import { unsayable } from '../film/index.js';
 import { reportCrossings } from './crossings.js';
+import { drawEach } from './drawable.js';
 import { laidOnOthers } from './laid.js';
 import { linesNotDrawn, linesRoundTheBack } from './lines.js';
 import { checkMoment, reportWordsPastEdge } from './moment.js';
@@ -53,6 +54,7 @@ function checkMoments(film) {
 /** Adds what is wrong to the problems of the film. The order counts: some checks leave out what an earlier one has told. */
 export function check(film) {
   if (film.broken) return film.problems;
+  drawEach(film);
   judge(film);
   namesNotSeen(film);
   partsMadeTwice(film);

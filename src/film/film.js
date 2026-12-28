@@ -8,7 +8,7 @@ import { solve } from '../layout/index.js';
 import { explain, lineOf, near, quote, site } from '../problems.js';
 import { NAME } from '../project.js';
 import { HOME, onItsWay, Stage } from '../stage/index.js';
-import { LAST, Track } from '../time/index.js';
+import { clock, LAST, Track } from '../time/index.js';
 import { aboutDuring } from './about.js';
 import { cues } from './cues.js';
 import { journeys } from './journeys.js';
@@ -41,6 +41,8 @@ export class Film extends Stage {
   flows = [];
   values = [];
   problems = [];
+  /** The seconds of the frames in which something could not be drawn. */
+  undrawn = [];
   /** The parts of the film: { t, until, title, found, line }; until: the end of the rest on its card. */
   chapters = [];
   /** What pause() and think() asked for: { from, until, isToThink, site, adds }; of a pause() of the author its `site`, and the seconds that it `adds` to those that pass there anyway. */
@@ -188,8 +190,24 @@ export class Film extends Stage {
     const line = lineOf(error);
     this.problem(
       who ? `${who}: ${what}` : what,
-      line ? fix : `${fix} (inside ${NAME}, ${String(error.stack).split('\n')[1]?.trim()})`,
+      line ? fix : `${fix} (inside ${NAME}, ${placeIn(error)})`,
       line || where,
+    );
+  }
+
+  /** Something stops while a frame is drawn, which then lacks it. */
+  crashInFrame(error, node) {
+    this.undrawn.push(clock.t);
+    if (lineOf(error)) {
+      this.crash(error, node.site, node.title);
+      return;
+    }
+    const [what] = explain(error);
+    this.problem(
+      `${node.title} cannot be drawn at ${clock.t.toFixed(1)} s: ${what}`,
+      `this is a fault of ${NAME} and not of the film: tell of it with this line, ${placeIn(error)}`,
+      node.site,
+      `undrawn ${node.title} ${what}`,
     );
   }
 
@@ -284,6 +302,8 @@ export class Film extends Stage {
     return Object.assign(this, frames);
   }
 }
+
+const placeIn = (error) => String(error.stack).split('\n')[1]?.trim();
 
 /**
  * Two marks, or two focuses, in close succession are one that moves on. The last one stays: nothing

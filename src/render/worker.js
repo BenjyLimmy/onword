@@ -134,6 +134,9 @@ const commands = {
     });
   },
 
+  /** The seconds of those hashed so far in which something could not be drawn. */
+  undrawn: () => film.undrawn,
+
   /** A slot is a file in the storage of the browser, which ffmpeg reads from the profile folder. */
   async slot({ id, mark }) {
     const folder = await navigator.storage.getDirectory();

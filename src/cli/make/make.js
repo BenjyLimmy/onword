@@ -62,6 +62,13 @@ async function checkedFilm(view, { full, folder, voice, theme }, lap) {
   return { film, sheet };
 }
 
+/** What cannot be drawn in one of the frames is told as `check` tells it, which looks at fewer of them. */
+async function refuseUndrawn(error, view, full) {
+  if (error.undrawnAt === undefined) throw error;
+  await refuseFor(await view.call('problemsAt', [error.undrawnAt]), full, 'no film was made');
+  throw error;
+}
+
 const soundOf = (film, voice, frames) =>
   track({
     duration: frames / FULL.fps,
@@ -126,7 +133,9 @@ export async function makeFilm(file, { out, theme: asked, captions = false, spea
 
     const frames = Math.round(film.duration * FULL.fps);
     const [made, sound] = await Promise.all([
-      drawFilm(studio, { film, full, voice: voice?.lines, theme, captions, frames, timed }),
+      drawFilm(studio, { film, full, voice: voice?.lines, theme, captions, frames, timed }).catch(
+        (error) => refuseUndrawn(error, studio.view, full),
+      ),
       timed('sound', soundOf(film, voice, frames)),
     ]);
     const { rows, drawn, chunks, hashes } = made;

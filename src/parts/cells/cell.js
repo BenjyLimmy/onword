@@ -14,13 +14,12 @@ const drawFilled = (pen, s, draw) =>
   pen.group({ x: 0, y: 0, cx: s.w / 2, cy: s.h / 2, scale: 0.75 + 0.25 * s.on, alpha: s.on }, draw);
 
 function drawBareIcon(pen, s, one, as) {
-  const hue = tint(as, (h) => h);
   const drawIcon = (look) => pen.icon(s.icon, s.w / 2, s.h / 2, one * 0.94, look);
   if (s.on < 1) pen.group({ alpha: 1 - s.on }, () => drawIcon({ stroke: 'faint' }));
   drawFilled(pen, s, () =>
     drawIcon({
-      stroke: one < 56 && hue ? hue : 'ink',
-      fill: hue ? tint(as, (h) => h ?? 'surface') : 'surface',
+      stroke: one < 56 ? tint(as, (hue) => hue ?? 'ink') : 'ink',
+      fill: tint(as, (hue) => hue ?? 'surface'),
     }),
   );
 }

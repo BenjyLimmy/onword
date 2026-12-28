@@ -33,6 +33,29 @@ test('make: a file that is no JavaScript is refused with the line where it break
     ok(/line 2\b/.test(out), out);
   }));
 
+test('make: what cannot be drawn in one frame, at which check does not look, stops it with its line and its second', () =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'brief.js');
+    const film = `import { custom, film, say, show } from 'onword';
+export default film('Brief', {}, () => {
+  const dot = custom({ w: 900, h: 500, name: 'the dot', state: { u: 0 }, draw(pen, s) {
+    if (s.u > 0.3 && s.u < 0.304) pen.circle(s.nowhere.x, 90, 50);
+    pen.circle(100 + 700 * s.u, 250, 50, { fill: 'blue' });
+  } });
+  show(dot);
+  say\`Now \${() => dot.to({ u: 1 }, { d: 4, even: true })}it goes to the other side, slowly enough that all of us can follow it.\`;
+});`;
+    writeFileSync(file, film);
+    const { code, out } = await onword(['make', file, '--voice', 'none'], { cache });
+    same(code, 1, out);
+    ok(/^check +no problems/m.test(out), `check saw it, so this shows nothing: ${out}`);
+    ok(/line 4\b.*the dot.*reading 'x'/.test(out), out);
+    same(
+      filesUnder(cache).filter((name) => name.endsWith('.mp4')),
+      [],
+    );
+  }));
+
 test('make: a film in which nobody speaks is refused', () =>
   withTempFolder(async (cache) => {
     const file = path.join(cache, 'silent.js');
