@@ -39,10 +39,10 @@ export const stops = {
     this.rests.at(-1).isToThink = true;
   },
 
-  /** A card with all parts of the film, on which this one is framed, and a rest; the mp4 has a chapter from here on. `found`: what the part comes to, which the next card shows. */
+  /** A card with all parts of the film, on which this one is framed, and a rest; the mp4 has a chapter from here on. `found`: what the part comes to, which the next card shows. `list: false`: the card has this part alone. */
   beginPart(given, options = {}) {
     if (isInLine(this, 'part()')) return;
-    const { found } = known(options, ['found'], 'part()');
+    const { found, list = true } = known(options, ['found', 'list'], 'part()');
     const title = String(given ?? '')
       .trim()
       .replace(OWN_NUMBER, '');
@@ -52,17 +52,21 @@ export const stops = {
     }
     const before = this.chapters.at(-1);
     const n = this.chapters.length + 1;
-    if (n > MOST_PARTS) {
-      this.problem(`this is part ${n} of the film`, `${MOST_PARTS} parts at most: make two films`);
+    const isListed = list !== false;
+    if (n > MOST_PARTS && (isListed || this.chapters.some((one) => one.isListed))) {
+      this.problem(
+        `this is part ${n} of the film, and the list on a card has room for ${MOST_PARTS}`,
+        "make two films, or give each part { list: false }: part('What does it cost?', { list: false })",
+      );
       return;
     }
     if (this.lines.length) this.pause(BEFORE_CARD_S);
-    const card = rig.card(n, title, { at: Math.max(1, n - 1) });
+    const card = rig.card(n, title, { at: Math.max(1, n - 1), list: isListed });
     this.show([card]);
     const { t, site: at } = this.pictures.at(-1);
-    this.chapters.push({ t, title, found: found && String(found), line: lineOf(at) });
+    this.chapters.push({ t, title, found: found && String(found), line: lineOf(at), isListed });
     this.still = false; // a film that begins with a card goes on from it as from any picture
-    if (before) card.goOn(before.found ? readingOf(before.found) : 0);
+    if (before && isListed) card.goOn(before.found ? readingOf(before.found) : 0);
     this.pause(readingOf(title));
     this.chapters.at(-1).until = this.lineFrom;
   },

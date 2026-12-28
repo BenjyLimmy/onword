@@ -96,6 +96,29 @@ test('part: inside a sentence, without a title, or with a finding that no card s
   expectAmong(problemsOf(last), /what part 1 found is never seen: 'nothing'/);
 });
 
+test('part: with list: false its card has its number and title alone, and a film may have more than nine', () => {
+  const inTwelve = (options) =>
+    build(() => {
+      for (let i = 1; i <= 12; i++) {
+        part(`Question ${'abcdefghijkl'[i - 1]}`, options(i));
+        show(box('store'));
+        say`One two three.`;
+      }
+    });
+  const film = inTwelve(() => ({ list: false }));
+  same(problemsOf(film), []);
+  same(film.chapters.length, 12);
+  same(wordsAt(film, film.chapters[10].until - 0.05).sort(), ['11', 'Question k']);
+  const listed = inTwelve((i) => ({ list: i > 1 ? false : undefined }));
+  expectAmong(problemsOf(listed), /part 10 of the film, and the list on a card has room for 9/);
+  const long = build(() => {
+    part(`What ${'happens to all of the letters '.repeat(4)}now?`, { list: false });
+    show(box('store'));
+    say`One two three.`;
+  });
+  expectAmong(problemsOf(long), /the title of part 1 is \d+ px too wide for its card/);
+});
+
 test('part: words that have no room in their row are a problem', () => {
   const film = build(() => {
     part('What happens to all the letters that nobody has read?', {

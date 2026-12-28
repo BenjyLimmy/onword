@@ -1,4 +1,4 @@
-// The card with which a part of a film begins: all its parts in a list, those that are over with what they found, the present one in a frame.
+// The card with which a part of a film begins: all its parts in a list, those that are over with what they found, the present one in a frame; or this part alone.
 
 import { piece, STAGE } from '../draw/index.js';
 import { clamp, LAST, part, rig } from '../part/index.js';
@@ -19,6 +19,9 @@ const SIZES = [
   { title: 60, found: 52 },
   { title: 52, found: 44 },
 ];
+
+/** Of a title that stands alone: the first size in which it fits, and its number before it. */
+const ALONE = { sizes: [92, 80, 68, 60, 52], circle: 0.72, apart: 0.55 };
 
 const titleStyle = ({ title }) => ({ size: title, weight: 800 });
 const foundStyle = ({ found }) => ({ size: found, weight: 600 });
@@ -42,7 +45,41 @@ const sizesFor = (film) => {
   return film.cardSizes;
 };
 
+/** The size of a title that stands alone, how wide it is with its number, and how much of that is the number. */
+function alone(pen, title) {
+  const measured = ALONE.sizes.map((size) => {
+    const number = size * (2 * ALONE.circle + ALONE.apart);
+    return { size, number, w: number + pen.measure(title, titleStyle({ title: size })) };
+  });
+  return measured.find(({ w }) => w <= WIDE_PX) ?? measured.at(-1);
+}
+
+function drawAlone(pen, n, title) {
+  const { size, number, w } = alone(pen, title);
+  const [left, y, r] = [(STAGE.w - w) / 2, STAGE.h / 2, size * ALONE.circle];
+  pen.circle(left + r, y, r, { fill: 'ink' });
+  pen.text(n, left + r, y, { size: size * 0.84, weight: 800, align: 'center', fill: 'ground' });
+  pen.text(title, left + number, y, { ...titleStyle({ title: size }), fill: 'ink' });
+}
+
+/** The titles that stand alone and are wider than the picture. */
+function tellTooLong(film) {
+  for (const [i, { title, line }] of film.chapters.entries()) {
+    const px = Math.ceil(alone(film.pen(), title).w - WIDE_PX);
+    if (px <= 0) continue;
+    film.problem(
+      `the title of part ${i + 1} is ${px} px too wide for its card: "${title}"`,
+      'a shorter title',
+      line,
+    );
+  }
+}
+
 function tellTooWide(film) {
+  if (!film.chapters.some(({ isListed }) => isListed)) {
+    tellTooLong(film);
+    return;
+  }
   const sizes = sizesFor(film);
   for (const [i, one] of film.chapters.entries()) {
     const px = Math.ceil(tooWide(film.pen(), one, sizes));
@@ -78,11 +115,15 @@ function drawRow(pen, { title, found }, { n, y, high, here, seen, told, sizes })
 const card = part('card', {
   args: ['n', 'title'],
   main: 'title',
-  /** at: the number of the part in the frame; told: how much is there of what the part before found. */
-  props: { n: 'fixed', title: 'text', at: ['number', 1], told: ['amount', 0] },
+  /** at: the number of the part in the frame; told: how much is there of what the part before found; list: whether the others stand there too. */
+  props: { n: 'fixed', title: 'text', at: ['number', 1], told: ['amount', 0], list: 'fixed' },
   scene: STAGE,
   size: () => ({ w: STAGE.w, h: STAGE.h }),
   draw(pen, s) {
+    if (!s.list) {
+      drawAlone(pen, s.n, s.title);
+      return;
+    }
     const { chapters } = rig.film;
     const sizes = sizesFor(rig.film);
     const apart = Math.min(ROW.most, ROW.all / chapters.length);
