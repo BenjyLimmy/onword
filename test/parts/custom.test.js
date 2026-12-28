@@ -429,6 +429,38 @@ test('custom: a value in state is followed', () => {
   );
 });
 
+test('custom: every name that onword writes into s is refused as a state, or the state goes before it', () => {
+  const drawnWith = (state) => {
+    let last;
+    const film = build(() => {
+      const pic = custom({
+        w: 600,
+        h: 300,
+        name: 'the drawing',
+        state,
+        draw(pen, s) {
+          last = { ...s };
+          pen.rect(0, 0, 600, 300, { fill: 'surface' });
+        },
+      });
+      show(row(pic, box('a')));
+      say`One ${() => pic.mark()}two three ${() => pic.set({ as: 'good', state: 'busy' })}four five.`;
+      say`One ${() => pic.out()}two three four five.`;
+    });
+    film.frame(film.duration - 0.1);
+    return { film, last };
+  };
+  const names = Object.keys(drawnWith({ own: 7 }).last).filter((name) => name !== 'own');
+  ok(names.length > 15, names.join());
+  for (const name of names) {
+    const { film, last } = drawnWith({ [name]: 7 });
+    const isRefused = film.problems.some(({ what }) =>
+      what.includes(`the state "${name}" of a cu`),
+    );
+    ok(isRefused || last[name] === 7, `the state "${name}" does nothing, and nobody says so`);
+  }
+});
+
 test('custom: a state with a name that onword fills in itself is refused', () => {
   const film = build(() => {
     const draw = (pen, s) => pen.rect(0, 0, 10 + s.t, 9, { fill: 'ink' });

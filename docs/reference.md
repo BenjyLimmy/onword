@@ -905,7 +905,7 @@ upTo: 0..1 draws the first part of a line or of words. cap: 'flat' ends a line w
 halo: 'ground' keeps a line behind words off them. digits: 'even' gives all the same room. base: 'line' puts their foot at y. head: 'both', 'none'. smooth: a curve through all points
 rotate: degrees, clockwise. alpha: 0..1. quiet: 0..1 lets a group sink into the ground, as focus() does. scope: 'terminal' gives it the colours of a terminal
 light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in the middle, nothing at the rim
-state: names that are taken: t w h k px as hue tone ink out off state label size called kids enter outline of
+state: names that are taken: t w h k px as hue tone ink out wentOut off quiet state label size called kids enter outline of
 .to(state, { d, even, sound }): d is the time of all that stands in this call, so a word that only appears gets a call of its own.
   Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
   sound: arrive leave send ok no write count tick; leave and send are heard when the movement begins, write all along, the others when it ends. Without it a drawing is silent

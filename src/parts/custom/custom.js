@@ -29,9 +29,11 @@ import {
 } from './jump.js';
 import { namedPlace, tellEmptyPlaces } from './named-places.js';
 
-/** Names of `s` that get their values from here. */
+/** Names of `s` that get their values from here: a state with one of them would never be seen. The documents list them from here, and a test finds each that is missing. */
 export const OWN_NAMES =
-  't w h k px as hue tone ink out off state label size called kids enter outline of'.split(' ');
+  't w h k px as hue tone ink out wentOut off quiet state label size called kids enter outline of'.split(
+    ' ',
+  );
 
 const isFollowed = (v) => v?.isValue || typeof v === 'function';
 
