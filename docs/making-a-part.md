@@ -109,7 +109,7 @@ Colours are theme names, never hex. A hue only ever comes from `s.tone` or `s.in
 
 ## The pen
 
-The methods are those of the class `Pen` in `src/draw/pen.js`; `onword parts custom` lists the most used. In a part there are three more: `pen.block(text, x, y, { width, size, upTo })` for text of several lines, `pen.blockSize(text, style)`, `pen.lines(text, style)`. Ready pieces from `src/part/index.js`: `panel(pen, s, x, y, w, h)` (the face of a box in its colour and state; returns its middle), `slot` (an empty place), `ring`, `badge`, `dot`.
+The methods are those of the class `Pen` in `src/draw/pen.js`; `onword parts custom` lists the most used. In a part there are three more: `pen.block(text, x, y, { width, size, upTo })` for text of several lines, `pen.blockSize(text, style)`, `pen.lines(text, style)`. `alpha`, 0 to 1, in the style of a call fades what that call draws. Ready pieces from `src/part/index.js`: `panel(pen, s, x, y, w, h)` (the face of a box in its colour and state; returns its middle), `slot` (an empty place), `ring`, `badge`, `dot`.
 
 ## In a verb
 
@@ -126,9 +126,29 @@ Return what was made or taken, otherwise `this`.
 - Kids in an order (items, rows, bars): take `...ordered` from `src/parts/shared/ordered-verbs.js` into the verbs. It has push, pop, shift, insert, swap, sort, to and walk, with one choreography: who leaves goes first, who passes others is lifted over them, a sort fills place after place.
 - `problem('what is wrong', 'the repair')`: goes into the report with the line of the film file. Never throw.
 
+## Where a new part is named
+
+Its own code goes in `src/parts/`. Then, in this order:
+
+| File | What to write there |
+|---|---|
+| `src/index.js` | the line that exports it |
+| `test/index.test.js` | its name in `PARTS` |
+| `test/support/calls/parts.js` | a sample with every option it takes |
+| `test/support/calls/more-verbs.js`, `more-pieces.js` | a sample for its verbs, and for each kind of piece |
+| `test/support/every-part.js` | a sample, so that it is tried beside, in and at every other part |
+| `test/part/silent-calls.test.js` | only a call that may change nothing, with why, in `RIGHT_AS_IT_IS` |
+| `examples/parts/<name>.js` | a film with every verb |
+| `skills/onword/parts.md` | its row under "What there is" |
+| `scripts/pictures/shots.js` | in `PARTS`, the second of its example that is drawn |
+| `docs/reference.md`, `docs/media/sources.json` | nothing by hand: `node scripts/pictures.js <name>` writes them and draws the pictures |
+
+`doc` has at most 1500 letters and `example` at most 12 lines (`test/cli/parts.test.js`).
+
 ## Prove it
 
-1. Add `test/parts/<family>.test.js`. The helpers in `test/support/` build a film in node and read places, props and texts at any second. Go through a film with every verb frame by frame: no frame is empty, nothing jumps or appears at once, and a second gives the same picture whichever second was asked for before it.
-2. Add a film with every verb of the part to `examples/parts/`. The tests find it there by themselves: `check` may refuse nothing in it, and everything in it must have a place.
-3. Run `npm test`.
-4. Look at frames in full size, also in the middle of a change: `onword look film.js 3.2 3.4 3.6`, or `--from 3 --to 4` for 12 frames of a stretch. Look with `--night` too.
+1. First look at strips between two steps, from one verb to the next: `onword look film.js --from 3 --to 4` gives 12 frames of that stretch. Then the same with `--night`, which writes files of its own.
+2. Add `test/parts/<family>.test.js`. The helpers in `test/support/` build a film in node and read places, props and texts at any second. A film measures its words with its fonts, which node lacks: import `test/support/build.js`, or in a script of your own `test/support/browser.js`, which stands in for them and awaits `loadFonts()`. Without it: "measure() before loadFonts() has finished". Go through a film with every verb frame by frame: no frame is empty, nothing jumps or appears at once, and a second gives the same picture whichever second was asked for before it.
+3. Add a film with every verb of the part to `examples/parts/`. The tests find it there by themselves: `check` may refuse nothing in it, and everything in it must have a place.
+4. Run `npm test`.
+5. Look at frames in full size: `onword look film.js 3.2 3.4 3.6`.

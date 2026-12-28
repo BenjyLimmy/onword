@@ -1,5 +1,6 @@
 // docs/making-a-part.md: its example works as it is written, with everything it claims.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { add, box, focus, link, number, row, say, show } from 'onword';
 import { near, ok, same } from '../support/assert.js';
@@ -50,4 +51,51 @@ test('making a part: the inbox of the example takes, puts, marks, holds, counts 
   ok(travelled > 50, `the letter went only ${travelled} px in 0.4 s`);
   near(placeAt(made, taken, start + 0.4).here, 1, 0.001, 'it is seen on its way:');
   near(placeAt(made, taken, made.duration).here, 1, 0.001, 'it is seen at the end:');
+});
+
+/** Some parts: a file that names all of them is a list of parts, in which a new one belongs too. */
+const SOME_PARTS = ['brace', 'histogram', 'lanes', 'ruler', 'shapes', 'terminal'];
+const ROOT = path.resolve(import.meta.dirname, '../..');
+
+/** The files under these folders that hold such a list; tests of single parts, of calls and of this page aside. */
+function listsOfParts(...folders) {
+  return folders
+    .flatMap((folder) =>
+      readdirSync(path.join(ROOT, folder), { recursive: true }).map((file) =>
+        path.join(folder, file),
+      ),
+    )
+    .filter((file) => /\.(js|json|md)$/.test(file) && !/^test.(docs|parts|part)\b/.test(file))
+    .filter((file) => {
+      const text = readFileSync(path.join(ROOT, file), 'utf8');
+      return SOME_PARTS.every((name) => new RegExp(`\\b${name}\\b`).test(text));
+    })
+    .map((file) => file.split(path.sep).join('/'));
+}
+
+/** The text under a heading. */
+const sectionOf = (heading) => page.split(`\n## ${heading}\n`)[1]?.split('\n## ')[0] ?? '';
+
+test('making a part: every file that lists the parts is named', () => {
+  const lists = listsOfParts('src', 'scripts', 'skills', 'test', 'docs');
+  ok(lists.includes('src/index.js'), lists);
+  const named = sectionOf('Where a new part is named');
+  same(
+    lists.filter((file) => !named.includes(`\`${file}\``)),
+    [],
+  );
+});
+
+test('making a part: the strips between two steps and the night are the first step of the proof, not the last', () => {
+  const [, first] = /^1\. (.*)$/m.exec(sectionOf('Prove it'));
+  for (const word of ['--from', '--to', '--night', 'between two steps']) {
+    ok(first.includes(word), `${word} is not in: ${first}`);
+  }
+});
+
+test('making a part: it says what stands in for the fonts when a film is built in node', () => {
+  const proof = sectionOf('Prove it');
+  for (const word of ['test/support/build.js', 'test/support/browser.js', 'loadFonts()']) {
+    ok(proof.includes(word), word);
+  }
 });
