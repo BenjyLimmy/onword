@@ -3,6 +3,7 @@ export { drawingsFail } from './drawable.js';
 export { examine } from './examine.js';
 export { sentenceFrames, sheetFrames } from './moments.js';
 export { numbersAt } from './numbers.js';
+export { refusedAtOtherPaces } from './other-paces.js';
 export { SMALLEST_PX } from './size.js';
 export { story } from './story.js';
 export { twoSentences } from './two-sentences.js';

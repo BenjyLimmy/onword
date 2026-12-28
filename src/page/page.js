@@ -1,11 +1,13 @@
 // Runs in the headless page: loads a film file, builds it, answers questions about it.
-import { drawingsFail, examine, numbersAt } from '../check/index.js';
+import { drawingsFail, examine, numbersAt, refusedAtOtherPaces } from '../check/index.js';
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { beginFile, explain, filesBeside, lineOf } from '../problems.js';
 import { canvas, png, sheet, tiles, words } from './tiles.js';
 
 let film = null;
+/** What the film file exports. */
+let source = null;
 let loads = 0;
 
 /**
@@ -17,20 +19,19 @@ async function open(url, voice) {
   await loadFonts();
   loads += 1;
   beginFile(new URL(url).href);
-  let made;
   try {
-    made = (await import(`${url}?${loads}`)).default;
+    source = (await import(`${url}?${loads}`)).default;
   } catch (error) {
     return failed(error);
   }
-  if (!made?.build) {
+  if (!source?.build) {
     return failed(
       { message: 'the file does not export a film' },
       'write: export default film(title, () => { ... })',
     );
   }
   const spoken = voice && new Map(voice.map((v) => [`${v.who}|${v.text}`, v]));
-  film = made.build(spoken && ((who, text) => spoken.get(`${who}|${text}`)));
+  film = source.build(spoken && ((who, text) => spoken.get(`${who}|${text}`)));
   if (film.broken) return { problems: about().problems, failed: true };
   return about();
 }
@@ -94,6 +95,8 @@ window.rig = {
     const undrawable = drawingsFail(film);
     return { ...examine(film), undrawable };
   },
+  /** The film is built anew for this: nothing may be asked about it afterwards. */
+  atOtherPaces: () => refusedAtOtherPaces(source, film),
   look,
   sheet: ({ theme: asked } = {}) => sheet(film, { theme: asked ?? film.theme }),
   numbers: (times) => numbersAt(film, times),

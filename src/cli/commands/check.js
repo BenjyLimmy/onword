@@ -9,6 +9,7 @@ import { saveSheet } from '../pictures.js';
 import {
   reportComes,
   reportLeft,
+  reportOtherPaces,
   reportPace,
   reportProblems,
   reportSounds,
@@ -68,6 +69,8 @@ export async function check([file], { all, story, theme, voice: asked }) {
       console.log(`sheet: ${await saveSheet(view, folder, theme)}`);
       reportStrip(found, file);
     }
+    // last, because the film is built again for it
+    if (!speaker.call && !problems.length) reportOtherPaces(await view.call('atOtherPaces'));
     if (!found.broken) await speakBeside(full, folder, speaker, voice);
     reportLeft(problems, file, { isEstimated });
     return problems.length ? PROBLEMS_LEFT : 0;

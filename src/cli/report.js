@@ -246,6 +246,21 @@ const PACE_HEAD = {
   more: '',
 };
 
+const OTHER_PACES =
+  'to judge before there is a voice: make would refuse this too if it speaks a fifth faster or slower than the estimate';
+
+/** What refuses the film only with a voice of another pace. */
+export function reportOtherPaces(found, say = console.log) {
+  if (!found.length) return;
+  for (const text of wrap(`${OTHER_PACES} (${found.length}):`, WIDTH)) say(text);
+  for (const { line, t, pace, what, fix } of found) {
+    const at = t === null || t === undefined ? '' : `, ${t.toFixed(1)} s`;
+    const [first, ...rest] = wrap(`${pace}: ${what}: ${fix}`, WIDTH - 7);
+    say(`  line ${lineText(line)}${at}, ${first}`);
+    for (const text of rest) say(`       ${text}`);
+  }
+}
+
 /** One row per step: what starts it, what goes where and how fast, what that leads to, how long the result stands before the next step. Below it what is for the author to judge. */
 export function reportPace({ pace, small = [] }, say = console.log) {
   const lineOfStep = ({ line }) => (line ? lineText(line, { short: true }) : '');

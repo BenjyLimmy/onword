@@ -5,6 +5,7 @@ import { examine } from '../../src/check/index.js';
 import {
   reportComes,
   reportLeft,
+  reportOtherPaces,
   reportPace,
   reportProblems,
   reportSounds,
@@ -296,6 +297,17 @@ test('report: nothing is said where nothing still stands', () => {
   });
   same(
     printed((say) => reportStands(examine(film), say)),
+    [],
+  );
+});
+
+test('report: what a voice of another pace would have refused is told with that pace and its repair', () => {
+  const found = { line: 7, t: 3.21, pace: 'faster', what: '"a" goes too fast', fix: 'give it 2 s' };
+  const lines = printed((say) => reportOtherPaces([found], say));
+  ok(/^to judge before there is a voice: .*\(1\):$/.test(lines.slice(0, -1).join(' ')), lines[0]);
+  same(lines.at(-1), '  line 7, 3.2 s, faster: "a" goes too fast: give it 2 s');
+  same(
+    printed((say) => reportOtherPaces([], say)),
     [],
   );
 });

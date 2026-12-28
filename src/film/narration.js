@@ -54,7 +54,7 @@ export const narration = {
       );
       return;
     }
-    const spoken = this.times?.(who, text, this.lines.length) ?? estimate(words, who);
+    const spoken = this.times?.(who, text, this.lines.length, words) ?? estimate(words, who);
     if (spoken.words.length !== words.length) {
       this.problem(
         `the voice has ${spoken.words.length} words for a line of ${words.length}`,
