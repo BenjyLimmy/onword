@@ -65,6 +65,24 @@ test('tests: a path or a test file that fits no file is refused before a test ru
     ok(/draw\/text\.test\.js is in the group node/.test(run.out), run.out);
   }));
 
+test('tests: of several files each one runs, and a word that fits none stops all of them', () =>
+  withTempFolder((folder) => {
+    const run = runnerIn(folder, {
+      'parts/a.test.js': PASSES,
+      'draw/b.test.js': PASSES,
+      'draw/c.test.js': FAILS,
+    });
+    same(run('parts/a.test.js', 'draw/b'), 0, run.out);
+    ok(/^2 of 2 passed/m.test(run.out), run.out);
+    same(run('draw/b', 'draw'), 1, 'a file that fails, named second:');
+    ok(/^1 of 2 passed/m.test(run.out), `a file that two words fit runs once: ${run.out}`);
+    for (const word of ['draw/bb.test.js', 'nothing']) {
+      same(run('parts/a.test.js', word), 1, word);
+      ok(run.out.includes(`no test file fits "${word}"`), run.out);
+      ok(!/passed|FAILED/.test(run.out), `a test ran: ${run.out}`);
+    }
+  }));
+
 test('tests: what a test writes with console.log is shown', () =>
   withTempFolder((folder) => {
     const says = "require('node:test').test('one', () => console.log('seen', 6 * 7));";

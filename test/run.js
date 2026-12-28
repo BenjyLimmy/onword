@@ -1,6 +1,6 @@
-// node test/run.js [--group=node|make|voice|budget] [word]
+// node test/run.js [--group=node|make|voice|budget] [word ...]
 // Runs the files whose path has the word in it, or else the tests whose name has it. ONWORD_WORKERS files run at a time, at most 4.
-// A word that is a path, or ends in .test.js, means a file: if none fits it, nothing runs.
+// A word that is a path, or ends in .test.js, means a file, and so does each of several words: if none fits one of them, nothing runs.
 // It imports nothing of the program, and where there is no test yet it ends with 0.
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -38,9 +38,8 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { group: { type: 'string' } },
 });
-const [given] = positionals;
-// as it is typed beside test/, or in it
-const word = given?.replace(/^(\.\/)?(test\/)?/, '');
+/** As it is typed beside test/, or in it. */
+const bareWord = (given) => given.replace(/^(\.\/)?(test\/)?/, '');
 if (values.group && values.group !== 'node' && !Object.hasOwn(GROUPS, values.group)) {
   throw new Error(
     `there is no group "${values.group}"; there is node, ${Object.keys(GROUPS).join(', ')}`,
@@ -61,8 +60,8 @@ const found = readdirSync(import.meta.dirname, { recursive: true }).filter((file
 const all = found
   .filter((file) => !values.group || groupOf(file) === values.group)
   .sort((a, b) => slownessOf(a) - slownessOf(b) || a.localeCompare(b));
-const fits = (file) => file.includes(word);
-const named = word ? all.filter(fits) : all;
+const fits = (file, given) => file.includes(bareWord(given));
+const named = all.filter((file) => positionals.some((given) => fits(file, given)));
 
 /** How many letters have to be put in, left out or changed to make one word of the other. */
 function distance(a, b) {
@@ -79,26 +78,33 @@ function distance(a, b) {
 }
 
 /** Why no file fits a word that means one: it is in another group, or these are the nearest. */
-function noFile() {
-  const elsewhere = found.filter(fits);
-  if (elsewhere.length) {
-    const file = elsewhere[0];
+function noFile(given) {
+  const file = found.find((one) => fits(one, given));
+  if (file) {
     return `${file} is in the group ${groupOf(file)}: node test/run.js ${given}`;
   }
   const bare = (name) => name.replace(/\.test\.js$/, '');
   const far = (file) =>
-    Math.min(...[file, path.basename(file)].map((name) => distance(bare(word), bare(name))));
+    Math.min(
+      ...[file, path.basename(file)].map((name) => distance(bare(bareWord(given)), bare(name))),
+    );
   const nearest = all.toSorted((a, b) => far(a) - far(b)).slice(0, 3);
   return `no test file fits "${given}"; the nearest: ${nearest.join(', ')}`;
 }
 
-const meansFile = word && /^\S+\/\S*$|\.test\.js$/.test(word);
-if (meansFile && !named.length) {
-  console.log(noFile());
+const meansFile = (given) =>
+  positionals.length > 1 || /^\S+\/\S*$|\.test\.js$/.test(bareWord(given));
+const wrong = positionals.filter(
+  (given) => meansFile(given) && !all.some((file) => fits(file, given)),
+);
+if (wrong.length) {
+  console.log(wrong.map(noFile).join('\n'));
   process.exit(1);
 }
+const [word] = positionals;
 const files = named.length ? named : all;
-const pattern = named.length || !word ? undefined : word.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+const pattern =
+  named.length || !word ? undefined : bareWord(word).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
 let passed = 0;
 let failed = 0;
