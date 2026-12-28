@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { add, box, link, row, say, show } from 'onword';
 import { createPen, inspect } from '../../src/draw/index.js';
-import { ok, same } from '../support/assert.js';
+import { near, ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
 import { momentsBetween } from '../support/probe.js';
 
@@ -23,6 +23,45 @@ test('pen: an arrow that is shorter than its head is not drawn, whether it is th
   same(drawnFor(300, { upTo: 0.5 }), 2);
   same(drawnFor(300), 2);
   same(drawnFor(12, { head: 'none' }), 1, 'a line without a head may be as short as it likes:');
+});
+
+/** The way in which a head points, in turns: from the middle of its back to its tip. */
+function pointsTo(style, ...points) {
+  const [, head] = createPen()
+    .arrow(points, { width: 'bold', ...style })
+    .finish();
+  const [, tipX, tipY, , upX, upY, , downX, downY] = head[1];
+  const turn = Math.atan2(tipY - (upY + downY) / 2, tipX - (upX + downX) / 2) / (2 * Math.PI);
+  return Math.round(turn * 1000) / 1000;
+}
+
+test('pen: the head of an arrow points where its last piece goes, also when that is shorter than the head', () => {
+  const down = [
+    [0, 0],
+    [300, 0],
+  ];
+  for (const style of [{}, { radius: 'm' }, { width: 12 }]) {
+    near(pointsTo(style, ...down, [300, 18]), 0.25, 0.003, JSON.stringify(style));
+    near(pointsTo(style, ...down, [300, 200]), 0.25, 0.003, 'a long last piece:');
+  }
+  const smooth = [
+    [0, 0],
+    [100, 0],
+    [180, 30],
+    [220, 100],
+  ];
+  ok(pointsTo({ smooth: true }, ...smooth) < 0.25, 'a curve ends in a curve');
+});
+
+test('pen: a head that rides the front of its line turns at a corner without a jump', () => {
+  const corner = [
+    [0, 0],
+    [100, 0],
+    [100, 100],
+  ];
+  const turns = Array.from({ length: 200 }, (_, i) => pointsTo({ upTo: 0.3 + i / 300 }, ...corner));
+  const jumps = turns.slice(1).map((turn, i) => Math.abs(turn - turns[i]));
+  ok(Math.max(...jumps) < 0.04, `it turns by ${Math.max(...jumps)} at once`);
 });
 
 test('pen: a stroke that is 0 wide is no stroke, whatever is drawn', () => {

@@ -1,7 +1,7 @@
 // Records an arrow: its line, and its head on the front of it.
 import { clampShare, fromTheme, strokeWidth } from './arguments.js';
 import { pathThrough, reversedPath } from './path.js';
-import { firstPart, pathLengths } from './path-length.js';
+import { firstPart, pathLengths, straightEnd } from './path-length.js';
 import { RADIUS } from './theme.js';
 
 /** An arrowhead, in stroke widths. */
@@ -21,19 +21,16 @@ export function drawArrow(pen, points, style) {
   const k = long / (lw * HEAD.long);
   if (len < lw * HEAD.long) return pen;
   const tip = firstPart(whole, len);
-  const shaft = firstPart(whole, Math.max(0.01, len - long * HEAD.back));
+  // behind a last piece that is shorter than its head lies a corner: the head does not lean into it
+  const under = straightEnd(whole, lw, long * HEAD.back);
+  const shaft = firstPart(whole, Math.max(0.01, len - under));
   let from = shaft.path;
   if (head === 'both')
-    from = firstPart(reversedPath(from), Math.max(0.01, len - 2 * long * HEAD.back)).path;
+    from = firstPart(reversedPath(from), Math.max(0.01, len - under - long * HEAD.back)).path;
   pen.path(from, { ...st, upTo: 1, cap: head === 'both' ? 'flat' : undefined });
-  drawHead(
-    pen,
-    tip.x,
-    tip.y,
-    Math.atan2(tip.y - shaft.y, tip.x - shaft.x) || tip.dir,
-    lw * k,
-    st.stroke,
-  );
+  const isPoint = tip.x === shaft.x && tip.y === shaft.y;
+  const dir = isPoint ? tip.dir : Math.atan2(tip.y - shaft.y, tip.x - shaft.x);
+  drawHead(pen, tip.x, tip.y, dir, lw * k, st.stroke);
   if (head === 'both') {
     const [a, b] = points;
     drawHead(pen, a[0], a[1], Math.atan2(a[1] - b[1], a[0] - b[0]), lw * k, st.stroke);

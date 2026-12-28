@@ -1,5 +1,5 @@
 // How long a path is, and its first part up to a length.
-import { OP_LENGTH } from './path.js';
+import { OP_LENGTH, pathPoints } from './path.js';
 
 /** Béziers are measured by 12 chords. */
 const CHORDS = 12;
@@ -47,6 +47,30 @@ export function pathLengths(p) {
 }
 
 const endOf = (p, i) => [p[i + OP_LENGTH[p[i]] - 2], p[i + OP_LENGTH[p[i]] - 1]];
+
+/** A piece that goes another way than the last one by so many radians lies behind a corner. */
+const CORNER = 0.44;
+
+/**
+ * How many px before its end a path begins to go the way it ends in, but at most `most`. A piece
+ * shorter than `least` goes nowhere, and a path that ends in a curve has no such place.
+ */
+export function straightEnd(p, least, most) {
+  const { each } = pathLengths(p);
+  const at = pathPoints(p);
+  const ops = [];
+  for (let i = 0; i < p.length; i += OP_LENGTH[p[i]]) ops.push(p[i]);
+  const last = each.findLastIndex((long) => long >= least);
+  if (last < 1 || ops[last] !== 1) return most;
+  const wayOf = (k) => Math.atan2(at[k][1] - at[k - 1][1], at[k][0] - at[k - 1][0]);
+  const isOther = (k) => Math.cos(wayOf(k) - wayOf(last)) < Math.cos(CORNER);
+  let long = 0;
+  for (let k = each.length - 1; k > 0 && long < most; k--) {
+    if (each[k] >= least && (ops[k] !== 1 || isOther(k))) return long;
+    long += each[k];
+  }
+  return most;
+}
 
 /** The first `len` px of a path, and where and in which direction it ends. */
 export function firstPart(p, len) {
