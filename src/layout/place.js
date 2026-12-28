@@ -1,17 +1,24 @@
 // Gives everything its place, from the middle of the frame outwards.
 import { clamp, setClock, travel } from '../time/index.js';
 import { current, paceAt } from './current.js';
-import { BESIDE_GAP, FRAME } from './measures.js';
+import { BESIDE_GAP } from './measures.js';
 import { heldSize, kidsOf, leastSize, natural } from './natural.js';
 import { placesIn } from './phases.js';
 
 const nobody = () => {};
 
 export function placePhase(phase, size, k, fn) {
-  const w = Math.min(FRAME.w / k, size.max[0]);
-  const h = Math.min(FRAME.h / k, size.max[1]);
+  const { frame } = current;
+  const w = Math.min(frame.w / k, size.max[0]);
+  const h = Math.min(frame.h / k, size.max[1]);
   const [x, y] = phase.shift ?? [0, 0];
-  const box = { x: 960 - (w * k) / 2 + x, y: 540 - (h * k) / 2 + y, w: w * k, h: h * k, k };
+  const box = {
+    x: frame.x + (frame.w - w * k) / 2 + x,
+    y: frame.y + (frame.h - h * k) / 2 + y,
+    w: w * k,
+    h: h * k,
+    k,
+  };
   placeNode(phase.root, box, null, { t: phase.t, fn, shift: null, scaled: false });
 }
 

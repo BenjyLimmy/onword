@@ -92,8 +92,8 @@ export function drawings(view) {
   function drawOwn(node, p, s, alpha) {
     s.enter = entered(node);
     if (node.def.ownMark) s.marked = markOn(film, node);
-    const sunk = Math.max(quiet(film, node), dim(film, node), 0.7 * s.off, 0.8 * s.out);
-    const group = { x: p.x, y: p.y, scale: p.k, alpha, quiet: sunk, scope: scopeOf(node) };
+    s.quiet = Math.max(quiet(film, node), dim(film, node), 0.7 * s.off, 0.8 * s.out);
+    const group = { x: p.x, y: p.y, scale: p.k, alpha, quiet: s.quiet, scope: scopeOf(node) };
     pen.group(group, () => {
       pen.even = node.counted;
       const body = node.def.body ? node.def.body.call(node, pen, s) : [0, 0, p.w, p.h];
@@ -197,7 +197,7 @@ export function drawings(view) {
   function sign(node, s) {
     const [x, y] = node.def.framed ? [s.w - 10, 10] : [s.w + 36, s.h / 2];
     for (const kind of ['ok', 'no', 'busy']) {
-      const on = share(s.state, kind);
+      const on = kind === node.def.ownSign ? 0 : share(s.state, kind);
       if (!on) continue;
       pen.group({ x, y, scale: 0.6 + 0.4 * on, alpha: Math.min(1, on * 2) }, () =>
         badge(pen, 0, 0, kind, { turn: s.t * 0.7, p: on, size: 48 }),

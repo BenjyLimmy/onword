@@ -26,6 +26,16 @@ export function layoutsIn(root, t, out = new Set()) {
   return out;
 }
 
+/** Whether a part that is `wide` stands in the picture at any time of it. */
+export const holdsWide = (list) =>
+  list.some(({ root, times }) =>
+    times.some((t) =>
+      [root, ...[...layoutsIn(root, t)].flatMap(({ members }) => members.target(t))].some(
+        (node) => node?.def.wide,
+      ),
+    ),
+  );
+
 export function phasesOf(film, picture) {
   const { t0, t1 } = current;
   const roots = [{ t: t0, root: picture.root }, ...(picture.roots ?? [])];

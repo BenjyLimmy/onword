@@ -87,7 +87,10 @@ function stateOf(view, node, end) {
   const p = view.presence(node);
   if (!(p > 0.1)) return null;
   const box = view.whole(node);
-  return box.k ? { box, p, rests: Math.hypot(box.x - end.x, box.y - end.y) < 6 } : null;
+  // what fills the screen makes room by getting smaller where it stands
+  const shrinks = node.def.wide && box.h * box.k > end.h * end.k + 6;
+  const rests = !shrinks && Math.hypot(box.x - end.x, box.y - end.y) < 6;
+  return box.k ? { box, p, rests } : null;
 }
 
 const wordsAt = (view, t) =>

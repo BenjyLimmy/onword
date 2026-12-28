@@ -1,7 +1,7 @@
 // How large a picture is drawn, and that neighbours have one scale.
 import { current, secondsShown } from './current.js';
 import { roomForDetours, roomForHindered } from './lines.js';
-import { FRAME, LARGER, LEAST, STAGE_HIGH, STEPS } from './measures.js';
+import { LARGER, LEAST, STAGE_HIGH, STEPS } from './measures.js';
 import { natural } from './natural.js';
 import { layoutsIn, leavingTimes } from './phases.js';
 
@@ -24,7 +24,10 @@ function fitsAt(sizes, k, room, more = 1) {
   const [x, y] = roomBesideLines(k, more);
   return sizes.every((size) => {
     const [w, h] = room(size);
-    return w * k <= Math.min(FRAME.w * more + 0.5, x) && h * k <= Math.min(FRAME.h * more + 0.5, y);
+    return (
+      w * k <= Math.min(current.frame.w * more + 0.5, x) &&
+      h * k <= Math.min(current.frame.h * more + 0.5, y)
+    );
   });
 }
 
@@ -41,8 +44,8 @@ const timesTooLarge = (sizes) =>
   Math.max(
     0,
     ...sizes.flatMap(({ min }) => [
-      (min[0] * STEPS.at(-1)) / FRAME.w,
-      (min[1] * STEPS.at(-1)) / FRAME.h,
+      (min[0] * STEPS.at(-1)) / current.frame.w,
+      (min[1] * STEPS.at(-1)) / current.frame.h,
     ]),
   );
 
@@ -149,8 +152,8 @@ function scaleOfLow(sizes, k) {
 
 export const largest = (sizes, k) => Math.max(...sizes.map((s) => s.h * k));
 
-export const fills = (sizes, k) =>
-  Math.max(largest(sizes, k) / FRAME.h, Math.max(...sizes.map((s) => s.w * k)) / FRAME.w) > 0.8;
+export const fills = (sizes, k, frame) =>
+  Math.max(largest(sizes, k) / frame.h, Math.max(...sizes.map((s) => s.w * k)) / frame.w) > 0.8;
 
 /**
  * Pictures that follow each other and share things take the scale of the smaller one, where that is

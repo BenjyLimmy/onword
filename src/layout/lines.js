@@ -83,10 +83,11 @@ function goesRound(one, other) {
  */
 export function gapBetween(a, b, across, name = 'normal') {
   const size = current.close ? CLOSE : GAPS;
-  const own = size[name] ?? size.normal;
-  const room = { least: own, wish: own };
   const before = [a].flat();
   const after = [b].flat();
+  const isWide = [...before, ...after].every(({ def }) => def.wide);
+  const own = isWide ? size.near : (size[name] ?? size.normal);
+  const room = { least: own, wish: own };
   const widen = (link, least, wish) => {
     if (least > room.least) room.by = link;
     room.least = Math.max(room.least, least);

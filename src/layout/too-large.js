@@ -119,11 +119,12 @@ function longestWord(link, across) {
 }
 
 export function explainScale(list, sizes, k, picture) {
-  const shares = sizes.map((s) => Math.max((s.w * STEPS[4]) / FRAME.w, (s.h * STEPS[4]) / FRAME.h));
+  const { frame } = current;
+  const shares = sizes.map((s) => Math.max((s.w * STEPS[4]) / frame.w, (s.h * STEPS[4]) / frame.h));
   const i = shares.indexOf(Math.max(...shares));
   const s = sizes[i];
-  const axis = s.h / FRAME.h > s.w / FRAME.w ? 1 : 0;
-  const need = Math.round(axis ? s.h - FRAME.h : s.w - FRAME.w);
+  const axis = s.h / frame.h > s.w / frame.w ? 1 : 0;
+  const need = Math.round(axis ? s.h - frame.h : s.w - frame.w);
   const phase = list[i];
   current.phase = phase;
   natural(phase.root, phase.t);
@@ -137,11 +138,12 @@ export function explainScale(list, sizes, k, picture) {
 }
 
 export function reportTooLarge(film, states, { site }) {
-  const share = ({ size }) => Math.max(size.min[0] / FRAME.w, size.min[1] / FRAME.h);
+  const { frame } = current;
+  const share = ({ size }) => Math.max(size.min[0] / frame.w, size.min[1] / frame.h);
   const worst = states.reduce((a, b) => (share(b) > share(a) ? b : a));
   const { size, root, t } = worst;
-  const axis = size.min[0] / FRAME.w > size.min[1] / FRAME.h ? 0 : 1;
-  const room = (axis ? FRAME.h : FRAME.w) / 0.9;
+  const axis = size.min[0] / frame.w > size.min[1] / frame.h ? 0 : 1;
+  const room = (axis ? frame.h : frame.w) / 0.9;
   current.phase = worst.phase;
   natural(root, worst.phase.t);
   const over = size.min[axis] - room;

@@ -2,6 +2,8 @@
 import { TRAVEL } from '../time/index.js';
 
 export const FRAME = { x: 96, y: 96, w: 1728, h: 888 };
+/** The same for a picture with a part that is `wide`. Below it is room for the captions of a player. */
+export const WIDE_FRAME = { x: 40, y: 40, w: 1840, h: 976 };
 export const STEPS = [1.5, 1.35, 1.2, 1.1, 1, 0.9];
 export const LARGER = [1.75, 2];
 export const STAGE_HIGH = 1080;

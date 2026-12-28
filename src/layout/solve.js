@@ -7,10 +7,10 @@ import { current, paceAt, secondsShown, setCurrent } from './current.js';
 import { noteHugs } from './hug.js';
 import { keepPlaces } from './keep.js';
 import { makeRoomLate } from './make-room.js';
-import { LARGER, LEAST, STAGE_HIGH, STEPS } from './measures.js';
+import { FRAME, LARGER, LEAST, STAGE_HIGH, STEPS, WIDE_FRAME } from './measures.js';
 import { glideToMiddle } from './middle.js';
 import { natural, roomsOf } from './natural.js';
-import { phasesOf } from './phases.js';
+import { holdsWide, phasesOf } from './phases.js';
 import { placeOwnKids, placePhase } from './place.js';
 import { evenBoxes, fills, largest, largestScale, levelScales, NEARLY } from './scale.js';
 import { setPlaces } from './set-places.js';
@@ -148,6 +148,7 @@ function layPicture(film, picture, plan, before, final) {
   };
   const told = film.problems.length;
   let { list, sizes } = again();
+  current.frame = holdsWide(list) ? WIDE_FRAME : FRAME;
   let k = plan?.k;
   if (plan) {
     film.problems.push(...plan.told.filter((x) => !film.problems.some((y) => y.key === x.key)));
@@ -173,6 +174,7 @@ function layPicture(film, picture, plan, before, final) {
     ({ list, sizes } = glideToMiddle(roomy, k, again));
   }
   noteScales(film, picture, k);
+  const { frame } = current;
   const own = {
     p: picture,
     k,
@@ -184,7 +186,7 @@ function layPicture(film, picture, plan, before, final) {
     rooms: current.rooms,
     opening: current.opening,
     even: !!current.even,
-    fills: (at) => fills(sizes, at),
+    fills: (at) => fills(sizes, at, frame),
     high: (at) => largest(sizes, at),
     phases: plan?.shifts ? null : measurePhases(list, k),
   };
@@ -236,7 +238,7 @@ function chooseScale(film, picture, { list, sizes }, again, before) {
  */
 function likeBefore(picture, k, sizes, { scales, last }) {
   if (scales.has(picture.root) && scales.get(picture.root) <= k) return scales.get(picture.root);
-  return last && k > last && k <= last * NEARLY && fills(sizes, last) ? last : k;
+  return last && k > last && k <= last * NEARLY && fills(sizes, last, current.frame) ? last : k;
 }
 
 /** Every part gets one size: what it can have in the fullest state of the picture. */
