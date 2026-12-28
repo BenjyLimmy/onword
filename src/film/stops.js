@@ -26,7 +26,7 @@ function isInLine(film, verb) {
 
 export const stops = {
   /** Nobody speaks, the picture stands, and a sign shows how much of the time is left. */
-  think(seconds = 5) {
+  think(seconds = 5, at = undefined) {
     if (isInLine(this, 'think()')) return;
     if (!(seconds >= LONG_REST_S)) {
       this.problem(
@@ -35,7 +35,7 @@ export const stops = {
       );
       return;
     }
-    this.pause(seconds);
+    this.pause(seconds, at);
     this.rests.at(-1).isToThink = true;
   },
 

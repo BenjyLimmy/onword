@@ -45,7 +45,7 @@ export const pause = (seconds) => {
 
 /** Time for the viewer to find the answer: a sign shows how much of it is left. */
 export const think = (seconds) => {
-  running('think').think(seconds);
+  running('think').think(seconds, site());
 };
 /** A new part of the film: a card with all of them, and a chapter in the mp4. `found`: what it comes to, for the next card. */
 export const part = (title, options) => {

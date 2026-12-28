@@ -1,12 +1,14 @@
 // Where a film stops on purpose: the card of a part, and time to think.
 import { test } from 'node:test';
 import { add, ask, box, custom, link, part, pause, row, say, show, text, think } from 'onword';
+import { coveredSigns } from '../../src/check/covered-sign.js';
 import { examine } from '../../src/check/index.js';
 import { unseenFindings } from '../../src/check/notes.js';
+import { lineOf } from '../../src/problems.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem, problemsOf } from '../support/build.js';
 import { wordsAt } from '../support/probe.js';
-import { expectAmong } from '../support/problems.js';
+import { expectAmong, expectText } from '../support/problems.js';
 import { seenAt } from '../support/screen.js';
 
 const remarksOn = (film) => examine(film).findings.map(({ kind }) => kind);
@@ -198,6 +200,54 @@ test('think: the sign goes to a corner in which nothing lies', () => {
       },
     });
   same(cornerOf(thinking(taken)), ['right', 'top']);
+});
+
+/** A film with these things in the way, each while the viewer thinks once. */
+const thinkingBefore = (...draws) =>
+  build(() => {
+    for (const [i, draw] of draws.entries()) {
+      show(custom({ w: 1920, h: 1080, name: `map ${i}`, draw }));
+      say`One two three four five.`;
+      think(6);
+    }
+    say`Nothing at all.`;
+  });
+
+const signCorners = (film) =>
+  film.rests
+    .filter((rest) => rest.isToThink)
+    .map(({ from }) => {
+      const sign = seenAt(film, from + 2).filter(({ kind }) => kind === 'circle');
+      return [sign[0].x0 > 960 ? 'right' : 'left', sign[0].y0 > 540 ? 'bottom' : 'top'];
+    });
+
+const nothing = (pen) => pen.rect(300, 300, 200, 200, { fill: 'green' });
+const atBottomRight = (pen) => pen.rect(1600, 800, 300, 250, { fill: 'green' });
+const wordAt = (x, y) => (pen) => pen.text('forty', x, y, { size: 60 });
+
+test('think: the sign stands in one corner for the whole film, the first that is free in every rest', () => {
+  const film = thinkingBefore(nothing, atBottomRight, nothing);
+  same(signCorners(film), Array(3).fill(['right', 'top']));
+  same(coveredSigns(film), []);
+});
+
+test('think: where no corner is free in every rest it lies on things rather than on words, and a note tells where', () => {
+  const words = [wordAt(1760, 110), wordAt(60, 110), wordAt(60, 970)];
+  const film = thinkingBefore(...words, atBottomRight);
+  same(signCorners(film), Array(4).fill(['right', 'bottom']));
+  const [{ line, text }, ...more] = coveredSigns(film);
+  same(more, []);
+  same(line, lineOf(film.rests.at(-1).site));
+  expectText(
+    text,
+    /^the sign of think\(\) lies on something at \d+\.\d s \(line \d+\)\. .*the bottom right:/,
+  );
+});
+
+test('think: the note tells the word under the sign', () => {
+  const words = [wordAt(1760, 970), wordAt(1760, 110), wordAt(60, 110), wordAt(60, 970)];
+  const [{ text }] = coveredSigns(thinkingBefore(...words));
+  expectText(text, /lies on "forty" at/);
 });
 
 test('think: it is no part of the time for which a picture stands still under the voice', () => {
