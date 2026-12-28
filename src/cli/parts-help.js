@@ -79,8 +79,19 @@ state: names that are taken: ${OWN_NAMES.join(' ')}
 A drawing that draws nothing keeps a place free: lines go through it.
 add(f, { from: [pic.at('r')], copy: true }) lets the term r of a formula set out from the place named r`;
 
+const BOARD = `the ways of a card, in { move: { ... } } behind the patch:
+  { job: 'queue' }: from there, for one that is new   { job: ['a', [900, 200]] }: past these to its new place   { 'GET /': ['a', 'b'] }: words that only pass
+  onto: 'a card', in the patch: it takes the place of that card
+  { sound: 'arrive' }, or false, is heard on arrival
+  a card arrives, then the row changes: .to({ job: { in: 'w2' } }, { row: { holds: ['taken'] } }, { d: [0.8, 0.4] })
+a drawing on it: { draw(pen, v) { }, w, h, tries: 0, is: 'READY' }: numbers glide, words turn over, numbers named in steps: ['tries'] too; in a plate it has v.w by v.h
+{ empty: true, w, h }: a place that is kept free
+.only([ ... ]) shows them as they are now; a change there is one of the whole board too
+{ letters: 1.2 } behind the things of a board: larger letters`;
+
 /** Told below the document of the part with this name. */
 export const MORE = {
+  board: () => BOARD,
   icon: () => `names, and in brackets other words that give the same one:\n${iconNames()}`,
   custom: () => CUSTOM,
 };

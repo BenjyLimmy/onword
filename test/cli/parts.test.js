@@ -52,6 +52,13 @@ test('parts: an example has at most twelve lines, and a document fits a terminal
   }
 });
 
+test('parts board: its first ten lines say what runs at once and what one after the other', () => {
+  const lines = onword.board.def.doc.split('\n').slice(0, 10);
+  const about = (verb) => lines.find((line) => line.startsWith(verb)) ?? '';
+  ok(/one after the other/.test(about('.to(a, b)')), 'in turn');
+  ok(/at once/.test(about('.to(a).to(b)')), 'at once');
+});
+
 test('parts icon: every name that is drawn stands there, the other words for it too', () => {
   const names = MORE.icon();
   ok(/^ {2}server \(.*backend.*\)$/m.test(names), names);

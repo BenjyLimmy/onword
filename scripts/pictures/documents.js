@@ -53,7 +53,7 @@ export function textOf(name) {
     .get(name)
     .doc.split('\n')
     .map((line) => marked(line.trim()));
-  if (name === 'custom') lines.push(`\`\`\`text\n${MORE.custom()}\n\`\`\``);
+  if (['board', 'custom'].includes(name)) lines.push(`\`\`\`text\n${MORE[name]()}\n\`\`\``);
   return lines.join('\n\n');
 }
 

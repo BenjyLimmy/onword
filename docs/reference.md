@@ -504,7 +504,35 @@ say`So the mail ${() => shop.send('order', ['orders', 'mail'], { copy: true })}g
 
 ### board
 
-`board({ gut: { at: [1, 1] }, 'gut -> blood': {} })`: named things in one picture. `.to({ name: { ... } })` is the next scene: all else stands still, numbers glide, a new name comes, null goes. A thing is a `plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], sub: 'small words', name }`. Or `{ card: 'words', in: 'a plate or row', sub }`, `{ words, size }`: without at, at the foot, `{ bar: 0.4, name, sub }`, `{ cells: 3, of: 8 }`, `{ code: 'text' }`, `{ draw(pen, v) { }, w, h, angle: 0 }`: `v.angle` glides, `{ empty: true, w, h }`: kept free. Each may stand in a plate, with in: a drawing has `v.w` by `v.h` there. `'a -> b'`: `{}` is an arrow between things, lines or rows. Each takes as, and `state: 'no'` (dead), `'off'`, `'ghost'` (unsure), `'ok'`; null takes a value back. `at: [1, [2, 3]]` is column 1, rows 2 to 3; or px, its middle. A card with another in goes there along the arrows; with `onto: 'a card'` it takes the place of that. `.to(patch, { move: { job: 'queue' } })`: a new one starts there; `{ job: ['a', [900, 200]] }`: past these; `{ 'GET /': ['a', 'b'] }`: words that only pass. The rest changes on arrival; `{ sound: 'arrive' }`, or false, is heard then. `.jump({ ... })`: the first scene again, with this patch; `{ from: 'here' }`: the last one. `.only(['queue', 'worker'])`: a board of these alone, as they are now, large; a change there is one of map too. `board(things, { like: map })`: its columns and letters; `{ letters: 1.2 }`: larger. `.mark(['a', 'a line'])`, `zoom([map.at('a')])` take any names.
+`board({ gut: { at: [1, 1] }, 'gut -> blood': {} })`: named things in one picture.
+
+`.to({ name: { ... } })` is the next scene: all else stands still, numbers glide, a new name comes, null goes.
+
+`.to(a, b)`: one after the other, b when all of a is over; `{ d: 4 }` behind them: the seconds of all, `{ d: [0.4, 2] }` of each.
+
+`.to(a).to(b)`: both at once. Where a sends a card, b begins on its arrival, together with what a changes then.
+
+A card with another in goes there along the arrows, and the rest of its patch changes on arrival. `.to(patch, { move: { job: 'queue' } })`: a new one starts there; more ways of it below.
+
+`.jump({ ... })`: the first scene again, with this patch; `{ from: 'here' }`: the last one.
+
+A thing is a `plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], sub: 'small words', name }`. Or `{ card: 'words', in: 'a plate or row', sub }`, `{ words, size }`: without at, at the foot, `{ bar: 0.4, name, sub }`, `{ cells: 3, of: 8 }`, `{ code: 'text' }`, `{ draw(pen, v) { }, w, h, angle: 0 }`: `v.angle` glides. Each may stand in a plate, with in. `'a -> b'`: `{}` is an arrow between things, lines or rows.
+
+`at: [1, [2, 3]]` is column 1, rows 2 to 3; or px, its middle. Each takes as, a colour, and `state: 'no'` (dead), `'off'`, `'ghost'` (unsure), `'ok'`; null takes a value back.
+
+`.only(['queue', 'worker'])`: a board of these alone, large. `board(things, { like: map })`: its columns and letters. `.mark(['a', 'a line'])`, `zoom([map.at('a')])` take any names.
+
+```text
+the ways of a card, in { move: { ... } } behind the patch:
+  { job: 'queue' }: from there, for one that is new   { job: ['a', [900, 200]] }: past these to its new place   { 'GET /': ['a', 'b'] }: words that only pass
+  onto: 'a card', in the patch: it takes the place of that card
+  { sound: 'arrive' }, or false, is heard on arrival
+  a card arrives, then the row changes: .to({ job: { in: 'w2' } }, { row: { holds: ['taken'] } }, { d: [0.8, 0.4] })
+a drawing on it: { draw(pen, v) { }, w, h, tries: 0, is: 'READY' }: numbers glide, words turn over, numbers named in steps: ['tries'] too; in a plate it has v.w by v.h
+{ empty: true, w, h }: a place that is kept free
+.only([ ... ]) shows them as they are now; a change there is one of the whole board too
+{ letters: 1.2 } behind the things of a board: larger letters
+```
 
 ```js
 const body = board({
@@ -865,21 +893,23 @@ say`And one ${() => left.to('1 - 0.99^k ~= 0.63')}minus that is what remains.`;
 
 ### custom
 
-`custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) })`: a drawing of the film's own. name: for messages.
+`custom({ w, h, name, state, steps, places, ends, draw(pen, s, { ease, mix }) })`: a drawing of the film's own. name: for messages.
 
-w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(road, web)` puts web on the road. What is drawn may run off the screen, its words may not.
+w, h: up to 1728 x 888 px at full size. 1920 x 1080 is the whole picture: `show(road, web)` puts web on the road. Shapes may run off the screen, words may not.
 
-state: numbers, or lists of numbers. `.to({ angle: 2, high: 1 })` moves them together, softly; `.to({ apart: 1 }, { turn: 1 })` one after the other. They take the time there is; `{ d: 3 }` behind them: the seconds of all together, `{ d: [0.4, 2] }` of each. `.to(a).to(b)` begins both at once. A `value()` or a function is followed. Taken names: see below.
+state: numbers, or lists of them, glide: `.to({ angle: 2, high: 1 })` together, softly; `.to({ apart: 1 }, { turn: 1 })` in turn, in the time there is, `{ d: 3 }` for all or `{ d: [0.4, 2] }` for each. `.to(a).to(b)` begins both at once. A `value()` or a function is followed. Taken names: see below.
+
+Words, `{ is: 'READY' }`, and numbers named in `steps: ['tries']` turn over: the old fades, the new comes.
 
 `.jump({ sent: 0 })`: the same case again: what differs fades over in 0.9 s, or in `{ d }`; a `.to()` behind it waits. The rest stays; `{ from: 'start' }`: as it was at first.
 
 `ends: { on: 0 }`: there it is over, as with `.out()`: what was just sent strikes it, traffic to it stops.
 
-s: the state now; `s.t`, the second of the film; `s.of(web)` gives `{ x, y, w, h }` of a real part of the picture in px of the drawing, also while it moves. `pen.part(web)` draws that part in the drawing.
+s: the state now; `s.t`: the second of the film; `s.of(web)`: `{ x, y, w, h }` of a real part in px of the drawing, also while it moves. `pen.part(web)` draws it here.
 
 `places: { radius: (s) => [x, y, w, h], tip: [x, y], wheel: { x, y, r } }`: `pic.at('radius')` can be marked, braced, linked; the mark of a circle is a ring. `pic.at('tip').put(web)` stands a real part there; it goes where the place goes, in its usual size, or as small as `[x, y, w, h]`.
 
-`ease(x, a, b)`: 0 before a, 1 after b, softly in between. `mix(a, b, u)`: u = 0 is a, 1 is b. pen: see below.
+`ease(x, a, b)`: 0 before a, 1 after b, softly between. `mix(a, b, u)`: u = 0 is a, 1 is b. pen: see below.
 
 ```text
 pen, in px of the drawing; each takes the style that stands there, all of it may be left out:
@@ -908,6 +938,9 @@ light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in
 state: names that are taken: t w h k px as hue tone ink out wentOut off quiet state label size called kids enter outline of
 .to(state, { d, even, sound }): d is the time of all that stands in this call, so a word that only appears gets a call of its own.
   Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
+  A state that is a word turns over at once, in 0.6 s; in one step with numbers that glide, at the half of their time. So does a number named in steps: ['tries'].
+  Any other number passes all that lies between: from 0 to 5 a counter shows 1, 2, 3 and 4, and a list of words the words between
+  A value() that a state follows goes over with .jump() too: name it, .jump({ now: 0 }), or .set() it in the same function. A .to() or .run() of it behind that begins when the jump is over
   sound: arrive leave send ok no write count tick; leave and send are heard when the movement begins, write all along, the others when it ends. Without it a drawing is silent
   .to(a, b, { d: 4, sound: 'arrive' }) is heard at each step, a and b. Once, when all is over: .to(a, b, { d: 4 }).to({}, { d: 4, sound: 'arrive' })
 A drawing that draws nothing keeps a place free: lines go through it.

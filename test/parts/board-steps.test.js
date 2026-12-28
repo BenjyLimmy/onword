@@ -115,3 +115,30 @@ test('board steps: two calls begin at once, and an option that there is not is t
   const { film } = boardOf((x) => x.to({ a: { sub: 'first' } }, { seconds: 3 }));
   same(toldBy(film), ['board.to() has no option "seconds"']);
 });
+
+test('board steps: two .to() begin at once, or where the first sends a card on its arrival, with what that changes', () => {
+  const begins = (first) => {
+    let map;
+    const film = build(() => {
+      map = board({
+        a: { at: [1, 1] },
+        b: { at: [2, 1] },
+        c: { at: [3, 1] },
+        'a -> b': {},
+        job: { card: 'job', in: 'a' },
+      });
+      show(map);
+      say`one two three four ${() => map.to(first).to({ c: { state: 'no' } })}five six seven eight nine ten.`;
+    });
+    const [b, c] = ['b', 'c'].map((name) => map.things.get(name).tracks.state.keys.at(-1).t);
+    const { trip } = map.things.get('job').tracks;
+    const goes = trip.keys.at(-1);
+    return { b, c, cue: film.cues[0].t, arrives: goes && goes.t + goes.d };
+  };
+  const together = begins({ b: { state: 'ok' } });
+  near(together.b, together.cue, 0.01);
+  near(together.c, together.cue, 0.01);
+  const sent = begins({ job: { in: 'b' }, b: { state: 'ok' } });
+  near(sent.b, sent.arrives, 0.01);
+  near(sent.c, sent.arrives, 0.01);
+});

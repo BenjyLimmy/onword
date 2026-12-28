@@ -11,13 +11,15 @@ import { ringEach } from './rings.js';
 import { findIn, mean } from './scenes.js';
 
 export const board = part('board', {
-  doc:
-    "board({ gut: { at: [1, 1] }, 'gut -> blood': {} }): named things in one picture. .to({ name: { ... } }) is the next scene: all else stands still, numbers glide, a new name comes, null goes. " +
-    "A thing is a plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], sub: 'small words', name }. Or { card: 'words', in: 'a plate or row', sub }, { words, size }: without at, at the foot, { bar: 0.4, name, sub }, { cells: 3, of: 8 }, { code: 'text' }, { draw(pen, v) { }, w, h, angle: 0 }: v.angle glides, { empty: true, w, h }: kept free. Each may stand in a plate, with in: a drawing has v.w by v.h there. 'a -> b': {} is an arrow between things, lines or rows. " +
-    "Each takes as, and state: 'no' (dead), 'off', 'ghost' (unsure), 'ok'; null takes a value back. at: [1, [2, 3]] is column 1, rows 2 to 3; or px, its middle. " +
-    "A card with another in goes there along the arrows; with onto: 'a card' it takes the place of that. .to(patch, { move: { job: 'queue' } }): a new one starts there; { job: ['a', [900, 200]] }: past these; { 'GET /': ['a', 'b'] }: words that only pass. The rest changes on arrival; { sound: 'arrive' }, or false, is heard then. .jump({ ... }): the first scene again, with this patch; { from: 'here' }: the last one. " +
-    ".only(['queue', 'worker']): a board of these alone, as they are now, large; a change there is one of map too. board(things, { like: map }): its columns and letters; { letters: 1.2 }: larger. " +
-    ".mark(['a', 'a line']), zoom([map.at('a')]) take any names.",
+  doc: `board({ gut: { at: [1, 1] }, 'gut -> blood': {} }): named things in one picture.
+.to({ name: { ... } }) is the next scene: all else stands still, numbers glide, a new name comes, null goes.
+.to(a, b): one after the other, b when all of a is over; { d: 4 } behind them: the seconds of all, { d: [0.4, 2] } of each.
+.to(a).to(b): both at once. Where a sends a card, b begins on its arrival, together with what a changes then.
+A card with another in goes there along the arrows, and the rest of its patch changes on arrival. .to(patch, { move: { job: 'queue' } }): a new one starts there; more ways of it below.
+.jump({ ... }): the first scene again, with this patch; { from: 'here' }: the last one.
+A thing is a plate: { at: [column, row], icon, runs: ['a line'], ran: 1, holds: ['a row'], sub: 'small words', name }. Or { card: 'words', in: 'a plate or row', sub }, { words, size }: without at, at the foot, { bar: 0.4, name, sub }, { cells: 3, of: 8 }, { code: 'text' }, { draw(pen, v) { }, w, h, angle: 0 }: v.angle glides. Each may stand in a plate, with in. 'a -> b': {} is an arrow between things, lines or rows.
+at: [1, [2, 3]] is column 1, rows 2 to 3; or px, its middle. Each takes as, a colour, and state: 'no' (dead), 'off', 'ghost' (unsure), 'ok'; null takes a value back.
+.only(['queue', 'worker']): a board of these alone, large. board(things, { like: map }): its columns and letters. .mark(['a', 'a line']), zoom([map.at('a')]) take any names.`,
   example: `const body = board({
   gut: { at: [1, 1] }, blood: { at: [2, [1, 2]] }, muscle: { at: [3, [1, 2]], sub: 'doors shut' }, pancreas: { at: [1, 2] },
   'gut -> blood': {}, 'pancreas -> blood': {}, 'blood -> muscle': { state: 'no' },
