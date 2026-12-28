@@ -71,17 +71,6 @@ export const stops = {
     this.chapters.at(-1).until = this.lineFrom;
   },
 
-  /** What the last part found is on no card. */
-  tellUnseenFinding() {
-    const last = this.chapters.at(-1);
-    if (!last?.found) return;
-    this.problem(
-      `what part ${this.chapters.length} found is never seen: ${quote(last.found)}`,
-      'the card of the next part shows it, and none comes: leave found out, and say it',
-      last.line,
-    );
-  },
-
   /** Whether the film stops between two moments: for a part of it, or for a long rest. */
   stopsBetween(from, to) {
     const isIn = (t) => t > from - LEAVES_S && t < to;

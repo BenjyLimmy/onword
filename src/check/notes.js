@@ -1,6 +1,6 @@
 // What the author has to judge: `check` tells it and does not refuse the film for it.
 import { isNamed, names } from '../film/index.js';
-import { called, lineOf } from '../problems.js';
+import { called, lineOf, quote } from '../problems.js';
 import { smallDrawings } from './filled.js';
 import { labelsThatTouch } from './labels-touch.js';
 import { smallestWords } from './small-words.js';
@@ -175,8 +175,25 @@ export function changesForNothing(film) {
     });
 }
 
+/** What a part found stands on the later cards; after the last one, and in a part that is tried alone, there is none. */
+export function unseenFindings(film) {
+  const last = film.chapters.findLastIndex(({ isListed }) => isListed);
+  return film.chapters.flatMap(({ found, line, t }, i) =>
+    found && i >= last
+      ? [
+          {
+            line,
+            t,
+            text: `no card shows what part ${i + 1} found, ${quote(found)}: only a card with the whole list does, of a later part; if none is to come, leave found out and say it`,
+          },
+        ]
+      : [],
+  );
+}
+
 export const notes = (film) =>
   [
+    ...unseenFindings(film),
     ...messagesOnTheClock(film),
     ...questionsWithoutSign(film),
     ...stillAtWork(film),

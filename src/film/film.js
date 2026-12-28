@@ -262,7 +262,6 @@ export class Film extends Stage {
   }
 
   finish() {
-    this.tellUnseenFinding();
     this.nodes = this.nodes.filter((node) => !node.isOnlyPlace);
     this.events = this.events.filter(({ node }) => !node?.isOnlyPlace);
     const readBy = Math.min(this.readableAt, this.lineFrom + MOST_READING_S);

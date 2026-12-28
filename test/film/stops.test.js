@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import { add, ask, box, custom, link, part, pause, row, say, show, text, think } from 'onword';
 import { examine } from '../../src/check/index.js';
+import { unseenFindings } from '../../src/check/notes.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem, problemsOf } from '../support/build.js';
 import { wordsAt } from '../support/probe.js';
@@ -75,7 +76,7 @@ test('part: a number of its own is not told twice', () => {
   same(film.chapters[0].title, 'What do we need?');
 });
 
-test('part: inside a sentence, without a title, or with a finding that no card shows, it is a problem', () => {
+test('part: inside a sentence or without a title it is a problem', () => {
   const show3 = () => show(box('store'));
   const inside = build(() => {
     show3();
@@ -88,12 +89,23 @@ test('part: inside a sentence, without a title, or with a finding that no card s
     say`One two three.`;
   });
   expectAmong(problemsOf(bare), /part\(\) has no title/);
-  const last = build(() => {
-    part('What now?', { found: 'nothing' });
-    show3();
-    say`One two three.`;
-  });
-  expectAmong(problemsOf(last), /what part 1 found is never seen: 'nothing'/);
+});
+
+test('part: what the last part found is told and refuses nothing, for the others may come yet', () => {
+  const made = (...options) =>
+    build(() => {
+      for (const more of options) {
+        part('What now?', { found: 'nothing', ...more });
+        show(box('store'));
+        say`One two three.`;
+      }
+    });
+  const told = (...options) =>
+    unseenFindings(made(...options)).map(({ text }) => text.match(/part \d found, '\w+'/)?.[0]);
+  same(problemsOf(made({})), []);
+  same(told({}), ["part 1 found, 'nothing'"]);
+  same(told({}, { found: undefined }), []);
+  same(told({}, { list: false, found: undefined }), ["part 1 found, 'nothing'"]);
 });
 
 test('part: with list: false its card has its number and title alone, and a film may have more than nine', () => {
