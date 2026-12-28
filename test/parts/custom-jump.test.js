@@ -1,6 +1,7 @@
 // A drawing that starts again: .jump() of a custom().
 import { test } from 'node:test';
 import { box, custom, say, show } from 'onword';
+import { keptByJumps } from '../../src/check/kept.js';
 import { inspect } from '../../src/draw/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, everyProblem } from '../support/build.js';
@@ -135,4 +136,28 @@ test('custom: a real part at a place that a jump moves is told of, one at a plac
     /stands at 'parcel' of custom "the road" would be somewhere else/,
   );
   ok(!problemsAt('end').some((what) => /somewhere else/.test(what)));
+});
+
+test('custom: a jump keeps what it does not name, or goes from the start; check tells what was kept until one says so', () => {
+  const after = (next) => {
+    const { film, pic } = jumping(next);
+    const state = ['sent', 'crash'].map((name) => propAt(film, pic, name, film.duration));
+    return { state, told: keptByJumps(film).map(({ text }) => text) };
+  };
+  const kept = after((pic) => pic.jump({ sent: 0 }));
+  same(kept.state, [0, 1]);
+  same(kept.told.length, 1);
+  ok(/keeps crash: 1 \(at first 0\)/.test(kept.told[0]), kept.told[0]);
+  same(
+    after((pic) => pic.jump({ sent: 0 }, { from: 'here' })),
+    { state: [0, 1], told: [] },
+  );
+  same(
+    after((pic) => pic.jump({ sent: 1 }, { from: 'start' })),
+    { state: [1, 0], told: [] },
+  );
+  same(
+    after((pic) => pic.jump({}, { from: 'start', d: 0.5 })),
+    { state: [0, 0], told: [] },
+  );
 });

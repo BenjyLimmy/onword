@@ -4,6 +4,7 @@ import { called, lineOf, quote } from '../problems.js';
 import { comeCutOff } from './cut-off.js';
 import { deniedColours } from './denied.js';
 import { smallDrawings } from './filled.js';
+import { keptByJumps } from './kept.js';
 import { labelsThatTouch } from './labels-touch.js';
 import { emptyScreens } from './nothing-there.js';
 import { oldStates } from './old-state.js';
@@ -205,6 +206,7 @@ export const notes = (film) =>
     ...messagesOnTheClock(film),
     ...questionsWithoutSign(film),
     ...stillAtWork(film),
+    ...keptByJumps(film),
     ...lateNumbers(film),
     ...changesForNothing(film),
     ...wordsStruckThrough(film),

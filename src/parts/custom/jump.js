@@ -18,6 +18,27 @@ const seenAt = (u) => smooth(clamp((u < 0.5 ? FADE_SHARE - u : u - 1 + FADE_SHAR
 export const jumpNow = ({ jumps }) =>
   jumps?.findLast(({ t, d }) => clock.t >= t && clock.t < t + d);
 
+/** From where a jump goes: 'start', all that is not named is as in the beginning, or 'here', as it is now. */
+export function knownStart(from, { title }) {
+  if (from === undefined || from === 'start' || from === 'here') return from;
+  problem(
+    `${title} cannot jump from ${quote(from)}`,
+    "write { from: 'start' }: what is not named is as it was at first; or { from: 'here' }: it stays as it is",
+  );
+  return undefined;
+}
+
+/** The states that this drawing had first. */
+export const firstOf = ({ tracks, def }) =>
+  Object.fromEntries(def.states.map((name) => [name, tracks[name].first]));
+
+/** What a jump left as it was, though the drawing did not begin so: { name, first, now }[]. Told by check when nobody said from where. */
+export const keptBy = ({ tracks, def }, { t, names }) =>
+  def.states
+    .filter((name) => !names.includes(name))
+    .map((name) => ({ name, first: tracks[name].target(-Infinity), now: tracks[name].target(t) }))
+    .filter(({ first, now }) => JSON.stringify(first) !== JSON.stringify(now));
+
 /** A real part that stands at a named place does not fade with the drawing: where the place would be another one at once, the author is told. */
 export function tellMovedParts(node, next) {
   const { now } = node;
