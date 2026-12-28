@@ -6,6 +6,7 @@ This page goes with [SKILL.md](SKILL.md).
 import { add, ask, box, film, link, list, row, say, show } from 'onword';
 
 // Answer: the browser keeps what it fetched, so the second time nothing comes from far away.
+// Wrong idea: every time the map comes from far away.
 // Movement: the first question runs on to the server, and the map comes back in two steps; the second one turns round at the browser.
 export default film('Why does a page open faster the second time?', { colours: { map: 'green' } }, () => {
   const you = box('you', { icon: 'person' }), server = box('server', { icon: 'server', sub: 'far away' });
