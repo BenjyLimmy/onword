@@ -1,5 +1,6 @@
 // node test/run.js [--group=node|make|voice|budget] [word]
 // Runs the files whose path has the word in it, or else the tests whose name has it. ONWORD_WORKERS files run at a time, at most 4.
+// A word that is a path, or ends in .test.js, means a file: if none fits it, nothing runs.
 // It imports nothing of the program, and where there is no test yet it ends with 0.
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -36,7 +37,9 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { group: { type: 'string' } },
 });
-const [word] = positionals;
+const [given] = positionals;
+// as it is typed beside test/, or in it
+const word = given?.replace(/^(\.\/)?(test\/)?/, '');
 if (values.group && values.group !== 'node' && !Object.hasOwn(GROUPS, values.group)) {
   throw new Error(
     `there is no group "${values.group}"; there is node, ${Object.keys(GROUPS).join(', ')}`,
@@ -51,11 +54,48 @@ const slownessOf = (file) => {
   return place < 0 ? SLOW.length : place;
 };
 
-const all = readdirSync(import.meta.dirname, { recursive: true })
-  .filter((file) => file.endsWith('.test.js'))
+const found = readdirSync(import.meta.dirname, { recursive: true }).filter((file) =>
+  file.endsWith('.test.js'),
+);
+const all = found
   .filter((file) => !values.group || groupOf(file) === values.group)
   .sort((a, b) => slownessOf(a) - slownessOf(b) || a.localeCompare(b));
-const named = word ? all.filter((file) => file.includes(word)) : all;
+const fits = (file) => file.includes(word);
+const named = word ? all.filter(fits) : all;
+
+/** How many letters have to be put in, left out or changed to make one word of the other. */
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const changed = row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1);
+      next.push(Math.min(row[j] + 1, next[j - 1] + 1, changed));
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** Why no file fits a word that means one: it is in another group, or these are the nearest. */
+function noFile() {
+  const elsewhere = found.filter(fits);
+  if (elsewhere.length) {
+    const file = elsewhere[0];
+    return `${file} is in the group ${groupOf(file)}: node test/run.js ${given}`;
+  }
+  const bare = (name) => name.replace(/\.test\.js$/, '');
+  const far = (file) =>
+    Math.min(...[file, path.basename(file)].map((name) => distance(bare(word), bare(name))));
+  const nearest = all.toSorted((a, b) => far(a) - far(b)).slice(0, 3);
+  return `no test file fits "${given}"; the nearest: ${nearest.join(', ')}`;
+}
+
+const meansFile = word && /^\S+\/\S*$|\.test\.js$/.test(word);
+if (meansFile && !named.length) {
+  console.log(noFile());
+  process.exit(1);
+}
 const files = named.length ? named : all;
 const pattern = named.length || !word ? undefined : word.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
