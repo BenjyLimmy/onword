@@ -157,10 +157,18 @@ function placeInside(node, w, h, way) {
   const { t, fn } = way;
   if (node.def.arrange) placeArranged(node, w, h, way);
   if (current.given || current.trial) return;
-  for (const kid of node.members.target(t))
+  for (const kid of node.members.target(t)) {
     if (kid.def.rect && kid.def.arrange) placeOwnKids(kid, t, fn);
+    // it is the whole picture, whatever stands beside it, and what is in it has places of its own
+    if (kid.def.scene) placeScene(kid, node, way);
+  }
   const held = node.extras.target(t);
   if (held.length) placeBeside(node, held, w, h, t, fn);
+}
+
+function placeScene(scene, node, way) {
+  natural(scene, way.t);
+  placeNode(scene, { x: 0, y: 0, w: 0, h: 0 }, node, way);
 }
 
 /** The same when something in it changes at t. */
