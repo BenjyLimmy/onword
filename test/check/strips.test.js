@@ -1,6 +1,6 @@
 // The rows of frames for look --strips.
 import { test } from 'node:test';
-import { box, link, row, say, show } from 'onword';
+import { box, custom, link, row, say, show } from 'onword';
 import { strips } from '../../src/check/index.js';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
@@ -56,4 +56,50 @@ test('strips: of a stretch only the sentences in which something changes there',
   same(strips(film, { from: 0, to: way.times.at(-1) }).length, 1);
   same(strips(film, { from: states.times[0], to: film.duration })[0].row.n, 3);
   same(strips(film, { from: 0, to: 0.5 }), []);
+});
+
+/** Two sentences: in the first a letter goes, in the second this happens to a drawing of two words. */
+const rowsWhen = (happens) =>
+  build(() => {
+    const [a, b] = [box('sender'), box('store')];
+    const way = link(a, b);
+    const pic = custom({
+      w: 900,
+      h: 400,
+      name: 'the sheet',
+      state: { key: 1, bad: 0 },
+      draw(pen, s) {
+        pen.text('key', 200, 200, { size: 80, alpha: s.key });
+        pen.rect(500, 100, 200, 200, { fill: s.bad > 0.5 ? 'red' : 'blue' });
+      },
+    });
+    show(row(a, b, pic), way);
+    say`Now ${() => way.send('letter')}one two three four five six.`;
+    say`Then ${() => happens(pic)}one two three four five six seven eight nine ten.`;
+  });
+
+test('strips: what leaves and comes back in one sentence, or turns red and back, stands first and is named', () => {
+  const told = (happens) =>
+    strips(rowsWhen(happens)).map(({ row, fleeting }) => [row.n, ...fleeting]);
+  same(
+    told((pic) => pic.to({ key: 0 }, { key: 0 }, { key: 1 }, { d: 3 })),
+    [[2, 'leaves and comes back: "key"'], [1]],
+  );
+  same(
+    told((pic) => pic.to({ bad: 1 }, { bad: 1 }, { bad: 0 }, { d: 3 })),
+    [[2, 'turns red and back: custom "the sheet"'], [1]],
+  );
+});
+
+test('strips: what only leaves, or stays red, is in its order with the others', () => {
+  const order = (happens) =>
+    strips(rowsWhen(happens)).map(({ row, fleeting }) => [row.n, ...fleeting]);
+  same(
+    order((pic) => pic.to({ key: 0 }, { d: 2 })),
+    [[1], [2]],
+  );
+  same(
+    order((pic) => pic.to({ bad: 1 }, { d: 2 })),
+    [[1], [2]],
+  );
 });

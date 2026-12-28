@@ -1,5 +1,5 @@
 // Runs in the headless page: loads a film file, builds it, answers questions about it.
-import { drawingsFail, examine, numbersAt, refusedAtOtherPaces } from '../check/index.js';
+import { drawingsFail, examine, numbersAt, refusedAtOtherPaces, strips } from '../check/index.js';
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { beginFile, explain, filesBeside, lineOf } from '../problems.js';
@@ -117,6 +117,11 @@ window.rig = {
   words: (n, asked) => words(film, n, asked ?? film.theme),
   /** The same of what happens in them, in a stretch of the film or in all of it. */
   strips: (n, asked, stretch) => movements(film, n, asked ?? film.theme, stretch),
+  /** What is so only for a moment in these sentences: where the strips have to be read. */
+  fleeting: (stretch) =>
+    strips(film, stretch)
+      .filter(({ fleeting }) => fleeting.length)
+      .map(({ row, times, fleeting }) => ({ n: row.n, t: times[0], what: fleeting })),
   parts,
   names: () => Object.keys(library),
 };

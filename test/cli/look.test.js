@@ -181,11 +181,37 @@ test('look: --strips gives a row to every sentence in which something happens, 8
     const [[wide, high], [, low]] = all.map(sizeOf);
     ok(wide <= 1400, `the sheet is ${wide} px wide`);
     ok(high > 7 * low, `eight rows are ${high} px high, one is ${low}`);
-    same(namesOf({ lines: await sheetsOf('--from', '1', '--to', '6') }), ['strips-1.png']);
-    ok(!existsSync(all[1]), 'the second sheet of the whole film is still there');
+    const stretch = await sheetsOf('--from', '1', '--to', '6');
+    same(namesOf({ lines: stretch }), ['strips-001.00-006.00-1.png']);
+    const other = await sheetsOf('--from', '6', '--to', '9');
+    same(namesOf({ lines: other }), ['strips-006.00-009.00-1.png']);
+    ok([...all, ...stretch].every(existsSync), 'the sheet of another stretch is gone');
+    writeFileSync(file, FILM_WITH_WAYS.replace('i < 9', 'i < 3'));
+    await sheetsOf();
+    ok(!existsSync(all[1]), 'the second sheet of the film as it was is still there');
     const none = await onword(['look', SMALL_FILM, '--strips', '--from', '0', '--to', '0.2'], {
       cache,
     });
     same(none.code, 2, none.out);
     ok(/nothing goes anywhere/.test(none.out), none.out);
+  }));
+
+test('look: --strips tells of the rows in which something is so only for a moment', () =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'brief.js');
+    const comes = `One \${() => pic.to({ key: 0 }, { key: 0 }, { key: 1 }, { d: 3 })}two three four five six seven eight nine.`;
+    writeFileSync(
+      file,
+      `import { custom, film, say, show } from 'onword';
+export default film('Brief', () => {
+  const pic = custom({ w: 900, h: 500, name: 'sheet', state: { key: 1 },
+    draw(pen, s) { pen.rect(0, 0, 900, 500, { fill: 'blue.soft' }); pen.text('key', 200, 200, { size: 80, alpha: s.key }); } });
+  show(pic);
+  say\`One two three.\`;
+  say\`${comes}\`;
+});`,
+    );
+    const { code, out } = await onword(['look', file, '--strips'], { cache });
+    same(code, 0, out);
+    ok(/read the first row: .*\n {2}2, \d+\.\d s: leaves and comes back: "key"/.test(out), out);
   }));

@@ -103,7 +103,7 @@ function sheetWithWords(film, all, n, theme, { across, down, width, columns, row
   const ctx = groundOf(whole);
   const tile = canvas(width, height);
   const small = tile.getContext('2d', { alpha: false });
-  shown.forEach(({ row, times, window: [left, top, seen] = [0, 0, WIDE] }, i) => {
+  shown.forEach(({ row, times, window: [left, top, seen] = [0, 0, WIDE], fleeting = [] }, i) => {
     const x = GAP_PX + (i % columns) * wide;
     const y = GAP_PX + Math.floor(i / columns) * high;
     times.forEach((t, k) => {
@@ -113,8 +113,9 @@ function sheetWithWords(film, all, n, theme, { across, down, width, columns, row
     });
     const place = { x: x + INDENT_PX, y: y + high - foot.px - GAP_PX / 2 };
     const text = `${row.n}  ${row.text}`;
-    const note = `line ${lineText(row.line.line)}   ${inOrder(times)}`;
-    writeFoot(ctx, note, text, { ...place, width: wide - GAP_PX - 2 * INDENT_PX, foot });
+    const note = [`line ${lineText(row.line.line)}`, inOrder(times), ...fleeting].join('   ');
+    const bad = fleeting.length > 0;
+    writeFoot(ctx, note, text, { ...place, width: wide - GAP_PX - 2 * INDENT_PX, foot, bad });
   });
   return png(whole);
 }
@@ -129,7 +130,7 @@ export const words = (film, n, theme) =>
     WITH_WORDS.words,
   );
 
-/** Every sentence in which something goes or changes, with frames from before that to after it. */
+/** Every sentence in which something goes or changes, with frames from before that to after it; first those that have to be read. */
 export const movements = (film, n, theme, stretch) =>
   sheetWithWords(film, strips(film, stretch), n, theme, WITH_WORDS.strips);
 

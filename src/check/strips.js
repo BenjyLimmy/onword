@@ -1,6 +1,8 @@
 // The sentences in which something goes somewhere or changes, each with frames across that: what is wrong on the way is not to be seen at their ends.
 import { inspect, STAGE } from '../draw/index.js';
 import { boundsOf } from './drawn-items.js';
+import { fleeting } from './fleeting.js';
+import { oncePerFilm } from './once.js';
 import { story } from './story.js';
 
 const FRAMES = 5; // to a sentence
@@ -69,16 +71,27 @@ function windowOf(film, times) {
   ];
 }
 
+const all = oncePerFilm((film) =>
+  story(film).flatMap((row) => {
+    const spans = spansOf(row);
+    if (!spans.length) return [];
+    const [from, to] = [spans[0][0], spans.at(-1)[1]];
+    const times = spread(spans, FRAMES, film.duration);
+    const brief = fleeting(film, times[0], times.at(-1));
+    return [{ row, from, to, times, window: windowOf(film, times), fleeting: brief }];
+  }),
+);
+
 /**
+ * First those in which something is wrong or gone only for a moment, for at the end of the sentence nobody finds it; then the others.
  * @param {{ from?: number, to?: number }} [stretch] only the sentences in which something changes in it
- * @returns {{ row: object, times: number[], window: [number, number, number] }[]} row: of the storyboard; times: from just before the first change to just after the last one, without the time between them; window: the part of the frame in which something changes: x, y and width
+ * @returns {{ row: object, times: number[], window: [number, number, number], fleeting: string[] }[]} row: of the storyboard; times: from just before the first change to just after the last one, without the time between them; window: the part of the frame in which something changes: x, y and width; fleeting: what is so only for a moment
  */
 export function strips(film, { from = 0, to = Infinity } = {}) {
   if (!film.lines.length || film.broken) return [];
-  return story(film).flatMap((row) => {
-    const spans = spansOf(row);
-    if (!spans.length || spans.at(-1)[1] < from || spans[0][0] > to) return [];
-    const times = spread(spans, FRAMES, film.duration);
-    return [{ row, times, window: windowOf(film, times) }];
-  });
+  const within = all(film).filter((strip) => strip.to >= from && strip.from <= to);
+  return [
+    ...within.filter((strip) => strip.fleeting.length),
+    ...within.filter((strip) => !strip.fleeting.length),
+  ];
 }

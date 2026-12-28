@@ -51,25 +51,40 @@ const SHEETS = {
   },
 };
 
-/** Removes the sheets of the film as it was in this theme: it may have had more sentences. */
-async function removeSheets(kind, folder, theme) {
+/** The name of the sheets, without their number: a stretch has its seconds in it, so that another look leaves them there. */
+const sheetsOf = (kind, { from, to }) =>
+  from === undefined ? kind : `${kind}-${nameOf(from)}-${nameOf(to)}`;
+
+/** Removes the sheets of the same sentences as they were in this theme: there may have been more. */
+async function removeSheets(name, folder, theme) {
   const names = await readdir(folder).catch(() => []);
-  const sheet = new RegExp(`^${kind}-\\d+${endOf(theme)}\\.png$`);
+  const sheet = new RegExp(`^${name.replaceAll('.', '\\.')}-\\d+${endOf(theme)}\\.png$`);
   const old = names.filter((name) => sheet.test(name));
   await Promise.all(old.map((name) => rm(path.join(folder, name))));
 }
 
+/** The sentences whose strips stand first, and why. */
+function reportFleeting(rows) {
+  if (!rows.length) return;
+  console.log(
+    `read the first ${rows.length > 1 ? `${rows.length} rows` : 'row'}: something is so there only for a moment, and the end of the sentence does not show it`,
+  );
+  for (const { n, t, what } of rows) console.log(`  ${n}, ${t.toFixed(1)} s: ${what.join('; ')}`);
+}
+
 /** Every sentence with its frames, one sheet after the other. */
 async function saveSheets(view, kind, { folder, theme, stretch, save }) {
-  await removeSheets(kind, folder, theme);
+  const name = sheetsOf(kind, stretch);
+  await removeSheets(name, folder, theme);
   let count = 0;
   for (;;) {
     const data = await view.call(kind, count, theme, stretch);
     if (!data) break;
     count += 1;
-    await save(`${kind}-${count}`, data);
+    await save(`${name}-${count}`, data);
   }
   if (!count) throw new Stop(SHEETS[kind].none);
+  if (kind === 'strips') reportFleeting(await view.call('fleeting', stretch));
   console.log(SHEETS[kind].ask);
 }
 
