@@ -229,6 +229,7 @@ export class Film extends Stage {
     for (let n = node; n; n = n.home?.parent) {
       if (this.arrangements.some((e) => e.node === n && isUnderWay(e))) return true;
       if (n.homes.some((home) => isUnderWay(home) || home.slot?.keys.some(isUnderWay))) return true;
+      if (n.def.movedBy?.some((name) => n.tracks[name].keys.some(isUnderWay))) return true;
     }
     return false;
   }

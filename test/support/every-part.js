@@ -3,6 +3,7 @@ import {
   add,
   axes,
   bars,
+  board,
   box,
   brace,
   cells,
@@ -45,6 +46,9 @@ const table3 = () =>
   );
 const twoThings = () =>
   system('a to b', { a: { runs: ['x', 'y'] }, b: { holds: { c: 'd' } } }, { ways: { x: 'c' } });
+/** It is the whole picture: no part holds it, and what stands on it is written on it. */
+const twoPlates = () =>
+  board({ a: { at: [1, 1], runs: ['x'] }, b: { at: [2, 1], holds: ['c'] }, 'a -> b': {} });
 const talk = () => sequence([box('p'), box('q')]);
 const line = () => ruler({ from: 0, to: 10 });
 const twoLanes = (first = 'init') =>
@@ -56,8 +60,8 @@ const twoLanes = (first = 'init') =>
     { to: 40 },
   );
 
-/** A board with something on it. */
-function board() {
+/** A sheet of squares with something on it. */
+function sheet() {
   const g = shapes();
   g.at(0, 0).put(text('here'));
   return g;
@@ -93,7 +97,7 @@ export const PARTS = {
   plane: () => plane(4),
   ruler: line,
   sequence: talk,
-  shapes: board,
+  shapes: sheet,
   system: twoThings,
   table: table3,
   terminal: () => terminal('laptop'),
@@ -122,8 +126,8 @@ export const PIECES_THAT_HOLD = {
   'dot in axes': [plot, (whole) => add(whole.dot(2, 2))],
   'place in a plane': [() => plane(4), (whole) => whole.at(1, 1)],
   'vector in a plane': [() => plane(4), (whole) => add(whole.vector(1, 2))],
-  'place on a board': [board, (whole) => whole.at(0, 1)],
-  'box on a board': [board, (whole) => boxAt(whole.at(0, 2))],
+  'place on a sheet': [sheet, (whole) => whole.at(0, 1)],
+  'box on a sheet': [sheet, (whole) => boxAt(whole.at(0, 2))],
 };
 
 const linkIn = (whole) => add(link(...whole.kids));
@@ -151,6 +155,9 @@ export const PIECES_THAT_HOLD_NOTHING = {
   'message of a sequence': [talk, (whole) => whole.message(...whole.actors, 'GET /')],
   'thing in a system': [twoThings, (whole) => whole.at('a')],
   'place in a system': [twoThings, (whole) => whole.at('c')],
+  'plate on a board': [twoPlates, (whole) => whole.at('a')],
+  'row on a board': [twoPlates, (whole) => whole.at('c')],
+  'way on a board': [twoPlates, (whole) => whole.at('a -> b')],
   'note of a sequence': [talk, (whole) => whole.note(whole.actors[0], 'remark')],
   link: [pair, linkIn],
   'message on a link': [pair, (whole) => linkIn(whole).send('m', { stay: true })],

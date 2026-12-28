@@ -167,6 +167,19 @@ export const PARTS = {
     },
     { sub: 'so', ways: { one: 'c' } },
   ],
+  board: [
+    (p) => {
+      const x = o.board({
+        a: { at: [1, 1], runs: ['one', 'two'] },
+        b: { at: [2, 1], holds: ['place'] },
+        'a -> b': {},
+        ...p,
+      });
+      show(x);
+      return x;
+    },
+    {},
+  ],
   sequence: [
     (p) => {
       const [a, b] = [box('a'), box('b')];

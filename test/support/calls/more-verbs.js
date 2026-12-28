@@ -237,6 +237,26 @@ export const MORE_VERBS = {
       reset: [(c) => c.x.reset()],
     },
   ],
+  board: [
+    () => {
+      const x = o.board({
+        a: { at: [1, 1], runs: ['one', 'two'] },
+        b: { at: [2, 1], holds: ['place'] },
+        'a -> b': {},
+      });
+      show(x);
+      x.to({ b: { sub: 'now' } });
+      return { x };
+    },
+    {
+      to: [
+        (c, p) => c.x.to({ x: { card: 'job', in: 'place' }, a: { ran: 1 } }, p),
+        { move: { x: 'a' }, d: 3 },
+      ],
+      jump: [(c, p) => c.x.jump({ a: { state: 'no' }, b: { sub: 'later' } }, p), { d: 3 }],
+      reset: [(c) => c.x.reset()],
+    },
+  ],
   'system place': [
     () => {
       const s = o.system('a to b', { a: { runs: ['one'] }, b: { holds: { place: 'x' } } });

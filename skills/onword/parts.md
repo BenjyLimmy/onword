@@ -35,7 +35,7 @@ export default film('Why does a page open faster the second time?', { colours: {
 
 - **Making a thing shows nothing; `show` and `add` do.** `show(...)` replaces the picture: what is in both goes to its new place. After a `show` without them, links are named again: `show(line, near, far)`.
 - `row`, `col`, `grid(columns, ...)`, `over`, nested, options last: `gap: 'near'`, `align: 'start'`, `label: 'server'` for a frame with a title. A layout is a part: `.add(x, { before: y })`, `.swap(old, fresh)`, `.remove(x)`, `.fold()` into one box.
-- Who talks to whom stands side by side, cause left, effect right. Three boxes in a row are too low for the screen: let the middle one be a list that fills, or stand one below; programs and stores are a `system`.
+- Who talks to whom stands side by side, cause left, effect right. Three boxes in a row are too low for the screen: let the middle one be a list that fills, or stand one below; programs and stores are a `system`, and a map with more than one row is a `board`.
 - A picture makes its room once, before its second thing comes, and once more for what comes much later. Otherwise `add` moves nothing, and what goes leaves its place empty.
 - `add(x, { from: y })`: y goes there and becomes x; `copy: true` leaves y where it is. y may be a piece, `from: file.at('80')`.
 
@@ -58,6 +58,7 @@ export default film('Why does a page open faster the second time?', { colours: {
 | `list` | a list; a queue with `across: true`; a stack with `up: true`; `capacity` draws the free places |
 | `table`, `code`, `terminal` | rows and columns, source, commands |
 | `system` | programs and stores: what each holds now, which line runs, where it dies; two designs under each other |
+| `board` | one picture of many things that each sentence changes a little: plates, cards that go from one to the next, arrows, bars, a drawing of your own; written as scenes, each a patch of the last. For a machine, a body, a court, a whole map of programs |
 | `graph`, `tree` | what depends on what; a node is a name or a ready part, `g.add(web, { from: 'db' })` |
 | `sequence`, `lanes`, `ruler` | messages in their order, what several things do at one time, a line of time or numbers |
 | `axes`, `bars`, `histogram` | a curve that is read, amounts side by side, how often |

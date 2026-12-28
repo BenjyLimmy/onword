@@ -474,7 +474,7 @@ say`That was ${() => show(map)}all of it.`;
 
 ### system
 
-`system('title', { API: { icon, runs: ['a line', 'the next'] }, PostgreSQL: { icon, holds: { uploads: 'PENDING' } }, queue: { icon, holds: 2 }, relay: { icon } }, { ways: { 'a line': 'uploads', queue: 'relay' } })`: programs with the lines they run, stores with what they hold (places with names, or so many free ones) and what only passes it on, from left to right in the order in which something goes on. `show(it)` fills the width; `show(col(a, b))` puts two designs under each other, and what has one name in both stands at one x. `.run('a line', x, { as, state })`: it and the lines before it have run, and x is written where its way leads. `.send(x, ['queue', 'relay'], { as, state, copy })`: x leaves the first and stays in the last; with one name it comes from outside; `copy: true` leaves it in the first too. `.at('API').set({ state: 'no' })`: it is dead, a red line stands below the last line that ran, and the ways after it are dashed; `.at('API').reset()` starts a fresh one. `.at('uploads').to(x)`, `.set({ state: 'ghost' })`: not sure yet, as before COMMIT. `.at('queue').at(1)` is its first free place. Where a name occurs twice write `'PostgreSQL/uploads'`. `.add('outbox', { in: 'PostgreSQL', from: 'a line' })`, `.add('relay', { icon, between: ['outbox', 'queue'] })`: it has its room from the start, so nothing else moves. `.set({ sub, as })`: how it ends, at the right of the title. Five things side by side fit; for names and lines alone take `graph()`
+`system('title', { API: { icon, runs: ['a line', 'the next'] }, PostgreSQL: { icon, holds: { uploads: 'PENDING' } }, queue: { icon, holds: 2 }, relay: { icon } }, { ways: { 'a line': 'uploads', queue: 'relay' } })`: programs with their lines, stores with what they hold (named places, or so many free ones) and what only passes it on, from left to right in the order in which something goes on. A line's way goes below a store in between. `show(it)` fills the width; `show(col(a, b))` puts two under each other, with what has one name in both at one x. Another order of the lines is a second system: const all = `col(a)`, then `all.swap(a, b)`; the columns stay. `.run('a line', x, { as, state })`: it and those before it have run, and x is written where its way leads. `.send(x, ['queue', 'relay'], { as, state, copy })`: x goes from the first to the last; with one name from outside; `copy: true` leaves it in the first too. `.at('API').set({ state: 'no' })`: dead, with a red line below the last line that ran, and the ways after it dashed; `.at('API').reset()` starts a fresh one. `.at('uploads').to(x)`, `.set({ state: 'ghost' })`: not sure yet, as before COMMIT. `.at('queue').at(1)` is its first free place. A name that occurs `twice: 'PostgreSQL/uploads'`. `.add('outbox', { in: 'PostgreSQL', from: 'a line' })`, `.add('relay', { icon, between: ['outbox', 'queue'] })`: its room is there from the start. `.set({ sub, as })`: how it ends, right of the title. Five side by side fit; for names and lines alone take `graph()`
 
 ```js
 const shop = system(
@@ -500,6 +500,35 @@ say`So the mail ${() => shop.send('order', ['orders', 'mail'], { copy: true })}g
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/parts/system-dark.webp">
   <img src="media/parts/system-light.webp" alt="What the example of system draws" width="640">
+</picture>
+
+### board
+
+`board({ gut: { at: [1, 1] }, 'gut -> blood': {} })`: named things in one picture, and each sentence changes a few. `.to({ name: { ... } })` is the next scene, a patch of the last: what it leaves out stands still, numbers glide, words and states change in place, a new name comes, null goes. A thing is a `plate: { at: [column, row], icon, runs: ['a line'], ran: 1 (lines that have run), holds: ['a row'], sub: 'small words', name }`. Or `{ card: 'words', in: 'a plate or row', sub }`, `{ words, size }`: at the foot if it has no at, `{ bar: 0.4, name, sub }`, `{ cells: 3, of: 8 }`, `{ code: 'text' }`, `{ draw(pen, v) { }, w, h, angle: 0 }`: `v.angle` glides. `'a -> b'`: `{}` is an arrow between things, lines or rows, there while both are. Each takes as, and `state: 'no'` (dead), `'off'`, `'ghost'` (not sure yet), `'ok'`; null takes a value back. `at: [1, [2, 3]]` is column 1, rows 2 to 3; or x, y in px of 1920 × 1080, its middle. Columns are laid out for all scenes at once, so nothing moves when something comes. A card with another in goes there along the arrows. `.to(patch, { move: { job: 'queue' } })`: a new one starts there; `{ job: ['a', [900, 200]] }`: past these names or points; `{ 'GET /': ['a', 'b'] }`: words that pass and are gone. The rest of the patch changes when it has arrived. `.jump({ ... })`: the first scene again, with this patch, for another case. `.mark('a line')`, `focus(map.at('name'))`, `zoom(map.at('name'))` take the name of anything on it. It is the whole picture; another subject is a second board
+
+```js
+const body = board({
+  gut: { at: [1, 1] },
+  blood: { at: [2, [1, 2]] },
+  muscle: { at: [3, [1, 2]], sub: 'doors shut' },
+  pancreas: { at: [1, 2] },
+  'gut -> blood': {},
+  'pancreas -> blood': {},
+  'blood -> muscle': { state: 'no' },
+  level: { bar: 0.3, name: 'sugar in the blood', as: 'sugar', at: [[1, 3], 3] },
+  meal: { card: 'sugar', in: 'gut' },
+});
+show(body);
+say`Sugar goes ${() => body.to({ meal: { in: 'blood' }, level: { bar: 0.9 } })}into the blood.`;
+say`The pancreas sends ${() => body.to({ key: { card: 'insulin', in: 'blood' } }, { move: { key: 'pancreas' } })}insulin,`;
+say`which opens ${() => body.to({ key: { in: 'muscle' }, muscle: { sub: 'doors open' }, 'blood -> muscle': { state: null } })}the muscle.`;
+say`Then the sugar ${() => body.to({ meal: { in: 'muscle' }, level: { bar: 0.35 } })}goes in, and the level falls.`;
+say`Without a pancreas ${() => body.jump({ pancreas: { state: 'no' }, meal: { in: 'blood' }, level: { bar: 0.9 } })}it stays in the blood.`;
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/parts/board-dark.webp">
+  <img src="media/parts/board-light.webp" alt="What the example of board draws" width="640">
 </picture>
 
 ## Time and amounts

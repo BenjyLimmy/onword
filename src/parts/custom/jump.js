@@ -125,3 +125,15 @@ export function fadeWhatDiffers(list, other, share) {
   flush();
   return out;
 }
+
+/** Draws one thing while it goes over from one look to another: what both have stays, the rest fades. `p`: how far it is. */
+export function bothInOne(pen, drawOld, drawNew, p) {
+  const { list } = pen;
+  const before = list.length;
+  drawOld();
+  const old = list.splice(before);
+  drawNew();
+  const fresh = list.splice(before);
+  const [now, other] = p < 0.5 ? [old, fresh] : [fresh, old];
+  list.push(...fadeWhatDiffers(now, other, seenAt(p)));
+}

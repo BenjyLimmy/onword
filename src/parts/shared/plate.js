@@ -73,9 +73,12 @@ export function drawName(pen, { w, name, icon, isOver, growth: g, head, dead, fi
 
 /**
  * The dark face of a terminal runs, a pale one does not. The line that runs now is `lit`, 0 to 1, and a red line
- * stands where it stopped. The middle of line i is at from + (i + 0.5) * step, and the face is `h` high.
+ * stands where it stopped, unless `isCut` is false. The middle of line i is at from + (i + 0.5) * step, and the face is `h` high.
  */
-export function drawLines(pen, { w, from, h, step, growth, lines, ran, lit, dead, quiet, font }) {
+export function drawLines(
+  pen,
+  { w, from, h, step, growth, lines, ran, lit, dead, quiet, font, isCut = true },
+) {
   const [x, wide] = [INSET_PX, w - 2 * INSET_PX];
   const middle = (level) => from + (level + 0.5) * step;
   const style = { ...CODE_STYLE, size: CODE_STYLE.size * growth, align: 'left', fill: 'ink' };
@@ -101,7 +104,7 @@ export function drawLines(pen, { w, from, h, step, growth, lines, ran, lit, dead
     if (dead < 0.5) pen.group({ alpha }, () => write(TO_COME));
   });
   if (dead >= 0.5) pen.group({ alpha }, () => write(NEVER));
-  const cut = clamp(2 * dead - 1);
+  const cut = isCut ? clamp(2 * dead - 1) : 0;
   if (!(cut > 0)) return;
   const y = from + Math.round(ran) * step;
   pen.line(2, y, 2 + (w - 4) * cut, y, { stroke: 'red', width: 9, cap: 'flat' });

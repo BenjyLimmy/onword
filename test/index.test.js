@@ -39,6 +39,7 @@ const PARTS = [
   'sequence',
   'shapes',
   'system',
+  'board',
   'table',
   'terminal',
   'text',

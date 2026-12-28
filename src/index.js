@@ -23,6 +23,7 @@ export { box } from './parts/basic/box.js';
 export { icon } from './parts/basic/icon.js';
 export { number } from './parts/basic/number.js';
 export { text } from './parts/basic/text.js';
+export { board } from './parts/board/board.js';
 export { brace } from './parts/brace.js';
 export { cells } from './parts/cells/cells.js';
 export { code } from './parts/code/code.js';

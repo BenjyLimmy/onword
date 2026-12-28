@@ -88,7 +88,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 ## Calm pictures
 
-**Only what explains moves, one thing at a time, on a way that is seen. All else stands still, in even rows, equally large.** No badge, counter or small dot that the voice does not name. The rest of a code or a table may stand there, pale. What finds no room gets another picture or another film: the screen never decides what is left out. A program or a store shows what it holds now: `system`. Stop the film anywhere and it is a clean drawing, with nothing half covered and no lines that cross.
+**Only what explains moves, one thing at a time, on a way that is seen. All else stands still, in even rows, equally large.** No badge, counter or small dot that the voice does not name. The rest of a code or table may stand there, pale. What finds no room gets another picture or another film: the screen never decides what is left out. A program or a store shows what it holds now: `system`; a map that every sentence changes: `board`. Stop the film anywhere: a clean drawing, nothing half covered, no lines that cross.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/media/busy-and-simple-dark.webp">
