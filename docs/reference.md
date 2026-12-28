@@ -18,6 +18,26 @@ export default film('A server', settings, () => {
 
 `colours` gives a meaning one of six hues: `blue`, `green`, `yellow`, `red`, `purple`, `teal`. A part takes it with `as: 'ready'`, and a list such as `wanted: ['yellow', 'ivy']` colours these words wherever they appear, in lines of code too. Words together win over one of them (`open: ['red', 'not sent']`), and a word behind "not" or "no" keeps the colour of its text. `terms` tells the voice how to say a word, or words together: `'been read': 'been red'` leaves every other "read" as it is. `sounds: 'named'` leaves of all effects only those that have `{ sound: ... }` in their cue, and the one of what fails, `state: 'no'`: for a long film whose parts sound at every step. `theme: 'night'` is the dark one. All can be left out.
 
+A long film is written in several files, one function for each `part()`. Every part makes its own boxes; what two parts share is an argument.
+
+```js
+// film.js
+import { film } from 'onword';
+import { cost } from './parts/cost.js';
+import { need } from './parts/need.js';
+import { settings } from './settings.js';
+
+export default film('A queue', settings, () => {
+  need();
+  cost();
+});
+
+// only-cost.js, with the same imports, to try one of them alone
+export default film('What does it cost?', settings, cost);
+```
+
+`check`, `look` and `make` tell a line of such a file as `line 8 of parts/cost.js`. The voice keeps each line by its words, so nothing is spoken again when a part moves to another file.
+
 | Function | Does |
 |---|---|
 | `` say`...` `` | A line of the narrator. A function inside it runs at the word after it, or at the end of the line |
