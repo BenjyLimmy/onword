@@ -18,17 +18,23 @@ export const WRITTEN = /(<!-- written by scripts\/pictures\.js -->\n)([\s\S]*)(<
 
 const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
 
+/** Where `npm run` looks: a clone may use what a folder above it has installed. */
+function binsAbove(folder) {
+  const own = path.join(folder, 'node_modules', '.bin');
+  const up = path.dirname(folder);
+  return up === folder ? [own] : [own, ...binsAbove(up)];
+}
+
 /** Formatted like every other file here. */
-function formatted(code) {
-  const bin = path.join(ROOT, 'node_modules', '.bin');
+export function formatted(code, root = ROOT) {
   const { error, status, stdout, stderr } = spawnSync(
     'biome',
     ['format', '--stdin-file-path=example.js'],
     {
       input: code,
       encoding: 'utf8',
-      cwd: ROOT,
-      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+      cwd: root,
+      env: { ...process.env, PATH: [...binsAbove(root), process.env.PATH].join(path.delimiter) },
     },
   );
   if (error?.code === 'ENOENT') throw new Stop('biome is missing: npm install');

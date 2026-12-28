@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Draws the pictures of README.md, docs/reference.md and skills/onword/SKILL.md from the films they show, and writes the code beside them.
-//   node scripts/pictures.js         what is new or has changed
-//   node scripts/pictures.js --all   everything: after a change of how something looks
+//   node scripts/pictures.js             what is new or has changed
+//   node scripts/pictures.js --all       everything: after a change of how something looks
+//   node scripts/pictures.js link box    these, and no other is marked as current
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Stop } from '../src/system/index.js';
+import { choose } from './pictures/choose.js';
 import { writeDocuments } from './pictures/documents.js';
 import { draw } from './pictures/draw.js';
 import { filesOf, MEDIA, shots, stamp } from './pictures/sources.js';
@@ -22,20 +24,19 @@ function removeOthers() {
   }
 }
 
-async function main([option]) {
-  if (option && option !== '--all') throw new Stop('node scripts/pictures.js [--all]');
+async function main(args) {
   const known = existsSync(STAMPS) ? JSON.parse(readFileSync(STAMPS, 'utf8')) : {};
-  const old = shots.filter(
-    (shot) => option === '--all' || known[shot.name] !== stamp(shot) || !isThere(shot),
-  );
-  if (old.length) await draw(old);
+  const { drawn, stamps, left } = choose(args, shots, { known, stamp, isThere });
+  if (drawn.length) await draw(drawn);
   removeOthers();
-  const stamps = Object.fromEntries(shots.map((shot) => [shot.name, stamp(shot)]));
   writeFileSync(STAMPS, `${JSON.stringify(stamps, null, 2)}\n`);
   const written = writeDocuments();
+  const names = drawn.map(({ name }) => name).join(', ');
   console.log(
-    `${old.length} of ${shots.length} drawn; written: ${written.join(', ') || 'nothing'}`,
+    `${drawn.length} of ${shots.length} drawn; written: ${written.join(', ') || 'nothing'}`,
   );
+  if (drawn.length) console.log(`marked as current: ${names}`);
+  if (left.length) console.log(`not marked, still older than their source: ${left.join(', ')}`);
 }
 
 try {

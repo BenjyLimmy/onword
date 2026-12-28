@@ -26,6 +26,7 @@
   },
   "scripts": {
     "lint": "biome check .",
+    "format": "biome check --write .",
     "test": "node test/run.js --group=node",
     "test:make": "node test/run.js --group=make",
     "test:voice": "node test/run.js --group=voice",
