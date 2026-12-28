@@ -64,3 +64,11 @@ test('tests: a path or a test file that fits no file is refused before a test ru
     same(run('--group=make', 'draw/text.test.js'), 1);
     ok(/draw\/text\.test\.js is in the group node/.test(run.out), run.out);
   }));
+
+test('tests: what a test writes with console.log is shown', () =>
+  withTempFolder((folder) => {
+    const says = "require('node:test').test('one', () => console.log('seen', 6 * 7));";
+    const run = runnerIn(folder, { 'a.test.js': says });
+    same(run(), 0, run.out);
+    ok(/^seen 42$/m.test(run.out), run.out);
+  }));

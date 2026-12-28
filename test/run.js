@@ -119,6 +119,7 @@ async function runFiles(some, concurrency) {
   });
   for await (const { type, data } of events) {
     if (type === 'test:stderr') process.stderr.write(data.message);
+    if (type === 'test:stdout') process.stdout.write(data.message);
     const isFile = path.isAbsolute(data.name ?? '');
     if (type === 'test:pass' && !isFile) passed += 1;
     if (type !== 'test:fail' || data.details.error.failureType === 'subtestsFailed') continue;
