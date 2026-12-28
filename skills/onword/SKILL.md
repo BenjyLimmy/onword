@@ -21,7 +21,7 @@ A film is good when one movement in it shows the answer. Settle this before any 
 4. **The wrong idea** that the viewer has. Let the picture try it, and let it fail.
 5. **A row for each sentence**: what is said | what causes the change | how the old becomes the new. A row without a change stays if it says why, what fails without it, or what it costs: ring what it is about. A row with two becomes two sentences.
 
-Write the answer, the wrong idea and the movement as comments above the film.
+Write 2 to 4 as comments above the film.
 
 | The answer is about | What moves | `onword patterns` |
 |---|---|---|
@@ -139,9 +139,9 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 
 ## A drawing of your own
 
-- **1920 x 1080 is the whole screen.** Shapes may run off it, words stay inside.
-- **`state` is what moves**: numbers, with `pic.to({ open: 1 })`, or a `value()` that several things follow. Both start and end softly already: a second `ease()` in `draw` makes them rush. `{ d: 3, even: true }` goes at one pace, for a fall or equal steps. `ease(s.open, 0.5, 1)` is for what comes in a part of the way, and `ease(s.go * 6 - i)` lets six things go one after the other. Give one thing one state, and compute in `draw` what follows from it, as a water level from how deep a ship lies. `s.t` is the second of the film, for what sways.
-- **Draw one thing in a small function and call it many times**, with `pen.group({ x, y, scale, rotate }, fn)`. `rotate` is in degrees; a text has its middle at x, y. A number and the things it counts come from one value, never written twice. Spread a crowd by a rule of its number `i`, not by `Math.random()`: the film is built several times.
+- **1920 x 1080 is the whole screen.** Shapes may run off it, words not.
+- **`state` is what moves**: numbers, with `pic.to({ open: 1 })`, or a `value()` that several things follow. Both start and end softly: an `ease()` in `draw` makes them rush. `{ d: 3, even: true }` goes at one pace, for a fall or equal steps. `ease(s.open, 0.5, 1)` is for what comes in a part of the way, and `ease(s.go * 6 - i)` lets six things go one after the other. Give one thing one state, and compute in `draw` what follows from it. `s.t` is the second of the film.
+- **Draw one thing in a small function and call it many times**, with `pen.group({ x, y, scale, rotate }, fn)`. `rotate` is in degrees; a text has its middle at x, y. Words in a bar take its width: `{ fit: w }`; of two in one place, `pen.text(['there', 'left', s.gone], x, y)`, one is seen. A number and the things it counts come from one value. Spread a crowd by its number `i`, not by `Math.random()`: the film is built several times.
 - **`places` are named** for `mark`, `zoom` and real parts: `[x, y]`, `[x, y, w, h]`, a circle `{ x, y, r }`, or a function of the state that gives one. `pic.at('door').put(box('web'))` stands a part there, and it goes along. `s.of(web)` tells where a part is, `pen.part(web)` draws it turned or large.
 - **The camera moves when distance is the sentence**: `zoom(pic.at('window'), { d: 3 })`, and `zoom({ d: 3 })` back. A new picture begins whole, or near with `zoom(place)` right after `show(pic)` in the same cue.
 - **Drawings and values are silent until you say so**: `pic.to({ fall: 1 }, { sound: 'arrive' })` is heard when it ends, `clock.flow(5, { sound: { no: [10, 30] } })` at 10 and at 30. Give a sound to what explains, three to ten in a film or `part()`, and the same thing the same sound. `film(title, { sounds: 'named' }, ...)` leaves out all others but that of `state: 'no'`.
@@ -154,7 +154,7 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 | the voice refuses a short line again and again | four words or more |
 | a word said wrong | `film(title, { terms: { kubectl: 'cube control' } }, ...)` |
 
-What onword lacks: draw it with `custom()`, and propose an issue to the user.
+What onword lacks: draw it, and propose an issue.
 
 ## Done means
 

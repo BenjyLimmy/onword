@@ -65,6 +65,8 @@ colours: ${greys.join(' ')}, and ${HUES.join(' ')}, each also as ${forms.join(',
 width: ${inPx(WIDTH)} px, or a number, 0 for no line. Near the camera a width with a name stays as thin, a number grows with the drawing: 4 / s.zoom does not.
 size: ${inPx(TEXT)} px, or a number; words that are read need ${SMALLEST_PX} at least. font: 'ui', 'mono', 'math'. weight: 400 to 800, of 'ui'
 upTo: 0..1 draws the first part of a line or of words. cap: 'flat' ends a line where it ends, without a round end. dash: true, or [on, off] in widths of the line. radius: ${inPx(RADIUS)} px, or a number
+fit: 300 shows words only where they have room in 300 px, and lets them come while the room grows: the words in a bar take its width
+text(['there', 'left', s.gone], x, y): two texts in one place, the first gone at the half, then the second, never one on the other
 halo: 'ground' keeps a line behind words off them. digits: 'even' gives all the same room. base: 'line' puts their foot at y. head: 'both', 'none'. smooth: a curve through all points
 rotate: degrees, clockwise. alpha: 0..1. quiet: 0..1 lets a group sink into the ground, as focus() does. scope: 'terminal' gives it the colours of a terminal
 light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in the middle, nothing at the rim

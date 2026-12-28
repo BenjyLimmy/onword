@@ -1,6 +1,6 @@
 // The pen a part is given: a text or icon that is changing cross-fades, and words the film gave a
 // colour take it.
-import { mix, Swap, turns } from '../time/index.js';
+import { clamp, mix, Swap, turns } from '../time/index.js';
 import { TEXT } from './theme.js';
 import { tintFinder } from './tints.js';
 
@@ -15,6 +15,15 @@ const plain = (fill) =>
 const sizeOf = ({ size = 'm' } = {}) => TEXT[size] ?? size;
 
 const empty = (s) => s == null || s === '';
+
+/** Words with `fit` keep so much free of that width, and come while it grows by so much more. */
+const FIT = { free: 24, comes: 20 };
+
+/** `['there', 'left', share]`, two texts in one place, like two texts of which one becomes the other; a list of coloured pieces is none. */
+const asSwap = (s) =>
+  Array.isArray(s) && s.length === 3 && !Array.isArray(s[0]) && typeof s[2] === 'number'
+    ? new Swap(s[0], s[1], clamp(s[2]))
+    : s;
 
 export function brush(pen, tints) {
   const own = Object.create(pen);
@@ -39,18 +48,31 @@ export function brush(pen, tints) {
     return own.even && !face?.digits ? { ...face, digits: 'even' } : face;
   }
 
-  function measure(s, style) {
+  function measure(given, style) {
+    const s = asSwap(given);
     if (s instanceof Swap) return mix(measure(s.from, style), measure(s.to, style), s.p);
     return empty(s) ? 0 : pen.measure(String(s), faced(s, style));
   }
 
-  function text(s, x, y, style = {}) {
+  /** Words that are to `fit` a width: as much of them as there is room. */
+  function fitted(s, x, y, { fit, alpha = 1, ...style }) {
+    const words = Array.isArray(s) ? s.map(([word]) => word).join('') : s;
+    const room = clamp((fit - measure(words, style) - FIT.free) / FIT.comes);
+    if (room * alpha > 0) text(s, x, y, { ...style, alpha: alpha * room });
+  }
+
+  function text(given, x, y, style = {}) {
+    const s = asSwap(given);
     if (s instanceof Swap) {
       const size = sizeOf(style);
       crossFade(s, (words, off) => text(words, x, y + size * RISE * off, style));
       return;
     }
     if (empty(s)) return;
+    if (style.fit !== undefined) {
+      fitted(s, x, y, style);
+      return;
+    }
     // its colours are chosen already
     if (Array.isArray(s)) {
       pen.text.call(own, s, x, y, style);

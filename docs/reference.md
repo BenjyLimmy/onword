@@ -925,7 +925,7 @@ pen, in px of the drawing; each takes the style that stands there, all of it may
   path('M0 0 L9 9', { fill, stroke, width, dash, upTo, cap, alpha })
   arrow([[x, y], ...], { stroke, width, dash, upTo, cap, alpha, closed, smooth, radius, head })
   icon(name, x, y, size, { stroke, fill, upTo, alpha })  names: onword parts icon
-  text('words', x, y, { size, weight, font, fill, align, base, digits, halo, upTo, alpha })
+  text('words', x, y, { size, weight, font, fill, align, base, digits, halo, upTo, alpha, fit })
   write('pi r^2', x, y, { size, fill, align, halo, alpha })  in the face of formula
   part(web, x, y, { scale, rotate, alpha, copy })  a real part, or without x, y where it stands; it is not seen in its own place meanwhile, unless copy: true
   group({ x, y, cx, cy, scale, rotate, alpha, quiet, scope }, fn)  moves, turns, sizes and fades what fn draws, about its 0, 0 or cx, cy
@@ -937,6 +937,8 @@ colours: ground surface sunk line rim edge faint muted ink, and blue green yello
 width: 'hair' 2, 'thin' 3, 'normal' 5, 'bold' 8 px, or a number, 0 for no line. Near the camera a width with a name stays as thin, a number grows with the drawing: 4 / s.zoom does not.
 size: 's' 40, 'm' 52, 'l' 72, 'xl' 104 px, or a number; words that are read need 36 at least. font: 'ui', 'mono', 'math'. weight: 400 to 800, of 'ui'
 upTo: 0..1 draws the first part of a line or of words. cap: 'flat' ends a line where it ends, without a round end. dash: true, or [on, off] in widths of the line. radius: 's' 10, 'm' 18, 'l' 26, 'xl' 36 px, or a number
+fit: 300 shows words only where they have room in 300 px, and lets them come while the room grows: the words in a bar take its width
+text(['there', 'left', s.gone], x, y): two texts in one place, the first gone at the half, then the second, never one on the other
 halo: 'ground' keeps a line behind words off them. digits: 'even' gives all the same room. base: 'line' puts their foot at y. head: 'both', 'none'. smooth: a curve through all points
 rotate: degrees, clockwise. alpha: 0..1. quiet: 0..1 lets a group sink into the ground, as focus() does. scope: 'terminal' gives it the colours of a terminal
 light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in the middle, nothing at the rim
