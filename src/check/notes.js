@@ -2,6 +2,7 @@
 import { isNamed, names } from '../film/index.js';
 import { called, lineOf } from '../problems.js';
 import { smallDrawings } from './filled.js';
+import { smallestWords } from './small-words.js';
 import { story } from './story.js';
 import { wordsStruckThrough } from './struck.js';
 import { standsIn } from './where.js';
@@ -182,4 +183,5 @@ export const notes = (film) =>
     ...changesForNothing(film),
     ...wordsStruckThrough(film),
     ...smallDrawings(film),
+    ...smallestWords(film),
   ].sort((a, b) => a.t - b.t);

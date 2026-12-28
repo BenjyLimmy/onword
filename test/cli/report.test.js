@@ -210,6 +210,14 @@ test('report: the pace has a row for each step, and below it what is for the aut
   ok(judge > 0 && /nothing is ringed/.test(lines[judge + 1]), lines.join('\n'));
 });
 
+test('report: what is left to judge is printed for a film without a step too', () => {
+  const small = [{ line: 4, t: 1.6, text: 'the words are small' }];
+  same(
+    printed((say) => reportPace({ pace: [], small }, say)),
+    ['to judge (1):', '  line 4, 1.6 s: the words are small'],
+  );
+});
+
 test('report: a film without a cue has no pace and no storyboard', () => {
   const empty = { story: [], still: [], share: 0, pace: [] };
   same(

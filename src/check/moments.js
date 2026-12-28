@@ -5,6 +5,7 @@ const LONG_CHANGE_S = 1.5; // such a change has a frame of its own
 const LONG_STILL_S = 3; // and so has a stretch without one
 const SOON_S = 0.8; // a change at the last words of a sentence is over by then
 const SAME_S = 0.12; // two things sent so close together are one picture
+const SETTLED_S = 1.6; // after a new picture
 
 const cueBefore = (film, t) => film.cues.findLast((cue) => cue.t <= t + 0.01) ?? null;
 
@@ -75,6 +76,12 @@ export function moments(film) {
     .sort((a, b) => a.t - b.t)
     .map((m) => ({ ...m, t: Math.round(m.t * 1000) / 1000 }));
 }
+
+/** The seconds at which the checks look: every moment that shows something new, and each picture when it has settled. */
+export const lookedAt = (film) => [
+  ...moments(film).map(({ t }) => t),
+  ...film.pictures.map(({ t }) => Math.min(t + SETTLED_S, film.duration)),
+];
 
 /** One half way through every change of the picture: there things pass each other, and nothing at rest shows it. */
 function halfWays(film) {

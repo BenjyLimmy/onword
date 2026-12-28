@@ -242,9 +242,10 @@ const PACE_HEAD = {
 
 /** One row per step: what starts it, what goes where and how fast, what that leads to, how long the result stands before the next step. Below it what is for the author to judge. */
 export function reportPace({ pace, small = [] }, say = console.log) {
-  if (!pace.length) return;
-  say('pace: a row for each step; stands: the seconds until the next one (! is told of above)');
-  say(paceRow(PACE_HEAD));
+  if (pace.length) {
+    say('pace: a row for each step; stands: the seconds until the next one (! is told of above)');
+    say(paceRow(PACE_HEAD));
+  }
   for (const step of pace) {
     const more = [
       step.atOnce > 1 && `${step.atOnce} ways at once`,
