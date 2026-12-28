@@ -3,7 +3,9 @@ import { COMMAND } from '../project.js';
 import { Stop } from '../system/index.js';
 import { readArguments } from './arguments.js';
 
-const USE = `${COMMAND} check <film.js>                    what comes too early or with too much; what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
+const USE = `${COMMAND} words <film.js | file.md>        the words before the drawing: the estimated length of each part, sentences that are too long, hard ones in a row,
+       those that the voice says wrong, and the words that allow no exception. file.md: a table | n | voice | sentence |
+${COMMAND} check <film.js>                    what comes too early or with too much; what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
        --all  every remark, all that comes   --story  what each sentence changes, and what still stands from before
 ${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws, sounds, proves: one mp4 beside the film file
        --captions  for places where people watch without sound: the words being said stand in a strip below the picture. film.captions.mp4, 1920 × 1440
@@ -25,6 +27,11 @@ const FILM = { ...THEME, voice: text };
 
 /** For each its options, how many words it takes at most, and what it does with them. A command is loaded when it is asked for; it may give back an exit code. */
 const COMMANDS = {
+  words: {
+    options: {},
+    most: 1,
+    run: async (...given) => (await import('./commands/words.js')).words(...given),
+  },
   check: {
     options: { ...FILM, all: flag, story: flag },
     most: 1,

@@ -16,4 +16,5 @@ export { film } from './build.js';
 export { LATE } from './cues.js';
 export { isNamed, names } from './names.js';
 export { sentences } from './sentences.js';
+export { estimate } from './spoken-length.js';
 export { unsayable } from './unsayable.js';

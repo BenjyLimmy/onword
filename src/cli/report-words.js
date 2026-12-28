@@ -1,0 +1,69 @@
+// What `onword words` prints about a narration.
+import { wrap } from './report.js';
+
+const WIDTH = 130; // letters of a printed line
+const TITLE = 44;
+
+const clockOf = (seconds) => {
+  const all = Math.round(seconds);
+  return `${Math.floor(all / 60)}:${String(all % 60).padStart(2, '0')}`;
+};
+
+const count = (rows) => rows.length;
+const cut = (text, most) => (text.length > most ? `${text.slice(0, most - 3).trimEnd()}...` : text);
+
+function reportParts(parts, sentences, words, say) {
+  const total = parts.reduce((sum, { seconds }) => sum + seconds, 0);
+  say(`about ${clockOf(total)} long, estimated: ${sentences} sentences, ${words} words`);
+  if (parts.length < 2) return;
+  let from = 0;
+  for (const { title, rows, seconds } of parts) {
+    const about = `${String(count(rows)).padStart(4)} sentences`;
+    say(
+      `  ${clockOf(from).padStart(5)}  ${cut(title, TITLE).padEnd(TITLE)} ${clockOf(seconds).padStart(5)}${about}`,
+    );
+    from += seconds;
+  }
+}
+
+/** `what`: the place of a row, as the author finds it: its number in a table, its line in a film file. */
+function reportRows(rows, { is, mend }, what, say) {
+  say(rows.length ? `${rows.length} ${is}: ${mend}` : `0 ${is}`);
+  for (const { n, text } of rows) {
+    const place = `  ${what} ${n}: `;
+    say(`${place}${cut(text, WIDTH - place.length)}`);
+  }
+}
+
+function reportRuns(runs, what, say) {
+  const is = 'runs of three hard sentences or more, each 5 s long or with three clauses';
+  say(runs.length ? `${runs.length} ${is}` : `0 ${is}`);
+  if (runs.length) say('  put a short sentence, a question or a pause() between them');
+  for (const run of runs) {
+    const place = `  ${what}s ${placesOf(run)}: `;
+    say(`${place}${cut(run[0].text, WIDTH - place.length)}`);
+  }
+}
+
+/** Each number once, in its order. */
+const placesOf = (rows) => [...new Set(rows.map(({ n }) => n))].join(', ');
+
+export function reportWords(found, say = console.log) {
+  const { parts, isTable, words, long, hard, refused, absolute } = found;
+  const what = isTable ? 'row' : 'line';
+  const sentences = parts.reduce((sum, { rows }) => sum + count(rows), 0);
+  reportParts(parts, sentences, words, say);
+  reportRows(long, { is: 'over 20 words', mend: 'make two of each' }, what, say);
+  reportRuns(hard, what, say);
+  const is = 'beginning with a letter and a figure';
+  const mend = 'the voice says it wrong there, so put another word before it';
+  reportRows(refused, { is, mend }, what, say);
+  if (absolute.length) {
+    say('words that allow no exception: is there really none?');
+    for (const { word, rows } of absolute) {
+      const [first, ...rest] = wrap(`${count(rows)} in ${what} ${placesOf(rows)}`, WIDTH - 12);
+      say(`  ${word.padEnd(8)}${first}`);
+      for (const text of rest) say(`          ${text}`);
+    }
+  }
+}

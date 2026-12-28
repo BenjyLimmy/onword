@@ -7,3 +7,4 @@ export { SMALLEST_PX } from './size.js';
 export { story } from './story.js';
 export { twoSentences } from './two-sentences.js';
 export { verdict } from './verdict.js';
+export { judgeWords, partsOfFilm, secondsOf, sentencesOf } from './words.js';

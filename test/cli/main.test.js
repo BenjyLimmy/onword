@@ -6,7 +6,7 @@ import { ok, same } from '../support/assert.js';
 import { command } from '../support/in-process.js';
 import { cache } from '../support/own-cache.js';
 
-const COMMANDS = ['check', 'make', 'look', 'parts', 'patterns', 'setup', 'clean'];
+const COMMANDS = ['words', 'check', 'make', 'look', 'parts', 'patterns', 'setup', 'clean'];
 const REFUSED = 2;
 
 const film = path.join(cache, 'film.js');
@@ -28,15 +28,15 @@ test('commands: without a word every command is told', async () => {
 });
 
 test('commands: one that does not exist is named, and those that exist are told', async () => {
-  for (const name of ['new', 'words', 'toString']) {
+  for (const name of ['new', 'sentences', 'toString']) {
     const out = await refused(name, film);
     ok(out.startsWith(`there is no command "${name}"`), out);
     ok(out.includes('onword make'), out);
   }
 });
 
-test('commands: check, make and look ask for a film', async () => {
-  for (const name of ['check', 'make', 'look']) {
+test('commands: words, check, make and look ask for a film', async () => {
+  for (const name of ['words', 'check', 'make', 'look']) {
     ok(/^which film\? give a file/.test(await refused(name)), name);
     const missing = await refused(name, 'nowhere.js');
     same(missing, 'there is no file nowhere.js');

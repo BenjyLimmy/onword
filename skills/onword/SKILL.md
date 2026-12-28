@@ -115,16 +115,16 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 ## Work like this
 
-1. **Read the narration alone, before any drawing.** After each sentence ask 'why?' and 'or else?'. What the film does not answer is a hole.
+1. **Read the narration alone, before any drawing.** `onword words film.js` (or a table in `words.md`) names what is too long, hard to hear or absolute. Ask 'why?' and 'or else?' after each sentence: what the film does not answer is a hole.
 2. **Then write the whole film in one go.** `onword parts custom`, `value` and `zoom` tell all that a drawing takes.
 3. **`onword check film.js`** names in seconds what refuses the film, each with a repair, then remarks and the pace. Mend all of it in one edit. Do not wait for the voice.
 4. **Look at the story**: the sheet that `check` names. Does each frame show what is said?
-5. **Look at the movement**: `onword look film.js --from 18 --to 21` puts 12 frames of it in one picture. `check` ends with this command for the largest. Has each thing a path? Does the effect begin where the cause arrives? Do things run in turn that should? Words that lie on words in a drawing only you can see.
+5. **Look at the movement**: `onword look film.js --from 18 --to 21` puts 12 frames of it in one picture. `check` ends with this command for the largest. Has each thing a path? Does the effect begin where the cause arrives? Do things run in turn that should?
 6. **Look at frames that you did not choose**: `onword look film.js 5 15 25 35`. Read each without its words: what does every bar, line, frame and colour claim, and is it true?
 7. **Once each**: `onword check film.js --story`, for what still stands and may contradict the words, and `onword look film.js --words`, the last frame of every sentence with the sentence under it: what does it claim by itself, and does the voice say that?
 8. **`onword make film.js`** waits for the voice, checks with its real times, draws, and proves one mp4 beside the film file.
 
-`make --captions` puts the words in a strip below the picture. The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none` makes a film without speech. Another voice: `docs/voices.md`.
+The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none` makes a film without speech. Another voice: `docs/voices.md`.
 
 ## Time
 
