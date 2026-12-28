@@ -44,10 +44,11 @@ export const stops = {
     return this.rests.findLast((rest) => rest.isToThink && rest.from < t)?.until ?? 0;
   },
 
-  /** A card with all parts of the film, on which this one is framed, and a rest; the mp4 has a chapter from here on. `found`: what the part comes to, which the next card shows. `list: false`: the card has this part alone. */
+  /** A card with all parts of the film, on which this one is framed, and a rest; the mp4 has a chapter from here on. `found`: what the part comes to, which the next card shows. `list: false`: the card has this part alone; `number: false`: it has no number. */
   beginPart(given, options = {}) {
     if (isInLine(this, 'part()')) return;
-    const { found, list = true } = known(options, ['found', 'list'], 'part()');
+    const takes = ['found', 'list', 'number'];
+    const { found, list = true, number = true } = known(options, takes, 'part()');
     const title = String(given ?? '')
       .trim()
       .replace(OWN_NUMBER, '');
@@ -58,6 +59,7 @@ export const stops = {
     const before = this.chapters.at(-1);
     const n = this.chapters.length + 1;
     const isListed = list !== false;
+    const isNumbered = number !== false;
     if (n > MOST_PARTS && (isListed || this.chapters.some((one) => one.isListed))) {
       this.problem(
         `this is part ${n} of the film, and the list on a card has room for ${MOST_PARTS}`,
@@ -66,10 +68,21 @@ export const stops = {
       return;
     }
     if (this.lines.length) this.pause(BEFORE_CARD_S);
-    const card = rig.card(n, title, { at: Math.max(1, n - 1), list: isListed });
+    const card = rig.card(n, title, {
+      at: Math.max(1, n - 1),
+      list: isListed,
+      number: isNumbered,
+    });
     this.show([card]);
     const { t, site: at } = this.pictures.at(-1);
-    this.chapters.push({ t, title, found: found && String(found), line: lineOf(at), isListed });
+    this.chapters.push({
+      t,
+      title,
+      found: found && String(found),
+      line: lineOf(at),
+      isListed,
+      isNumbered,
+    });
     this.still = false; // a film that begins with a card goes on from it as from any picture
     if (before && isListed) card.goOn(before.found ? readingOf(before.found) : 0);
     this.pause(readingOf(title));

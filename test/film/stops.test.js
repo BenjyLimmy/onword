@@ -351,3 +351,32 @@ test('think: the picture stands until the time is over, whatever comes with the 
     );
   }
 });
+
+test('part: { number: false } leaves out the number, in the list and alone', () => {
+  const wordsOn = (options) => {
+    const film = build(() => {
+      const pair = row(box('sender'), box('store'));
+      part('What do we need?', options);
+      show(pair);
+      say`The sender gives it to the store and goes on.`;
+      part('What does it cost?', options);
+      show(pair);
+      say`The store has to be looked at now and then.`;
+    });
+    same(problemsOf(film), []);
+    const t = film.chapters[1].until - 0.05;
+    const title = seenAt(film, t).find(({ text }) => text === 'What does it cost?');
+    const circles = seenAt(film, t).filter(({ kind }) => kind === 'circle');
+    const digits = wordsAt(film, t).filter((word) => /^\d$/.test(word));
+    return { digits, circles: circles.length, left: title.x0, right: title.x1 };
+  };
+  const list = wordsOn({});
+  same([list.digits, list.circles], [['1', '2'], 2]);
+  const bare = wordsOn({ number: false });
+  same([bare.digits, bare.circles], [[], 0]);
+  ok(bare.left < list.left - 60, 'the title begins where the number stood');
+  same(wordsOn({ list: false }).digits, ['2']);
+  const alone = wordsOn({ list: false, number: false });
+  same([alone.digits, alone.circles], [[], 0]);
+  near((alone.left + alone.right) / 2, 960, 3);
+});
