@@ -118,7 +118,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 1. **Read the narration alone, before any drawing.** `onword words film.js` (or a table in `words.md`) names what is too long, hard to hear or absolute; `onword words words.md --against film.js` later says whether the film has every sentence. Ask 'why?' and 'or else?' after each sentence: what the film does not answer is a hole.
 2. **Then write the whole film in one go.** `onword parts custom`, `value` and `zoom` tell all that a drawing takes. A film may import files beside it.
-3. **`onword check film.js`** names in seconds what refuses the film, each with a repair, then remarks and the pace. Mend all of it in one edit. Do not wait for the voice.
+3. **`onword check film.js`** names in seconds what refuses the film, each with a repair, then remarks: first those on what a picture says, which are read one by one, then the pace. Mend all of it in one edit. Do not wait for the voice.
 4. **Look at the story**: the sheet that `check` names. Does each frame show what is said?
 5. **Look at the movement**: `onword look film.js --strips`, a row for each sentence; `--from 18 --to 21` shows 12 frames of one. Is the sender still alive? Does each thing change at its word, and the effect begin where the cause arrives?
 6. **Look at frames that you did not choose**: `onword look film.js 5 15 25 35`. Read each without its words: what does every bar, line, frame and colour claim, and is it true?

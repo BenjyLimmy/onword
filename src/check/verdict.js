@@ -178,7 +178,7 @@ function addResults(problems) {
 
 /**
  * @param {{ problems: { line, what, fix, key }[], findings?: object[], pictures?: { t, line }[], broken?: boolean }} found  what `examine` gives
- * @returns {{ problems: { line, t, what, fix, split, harm, count, other }[], remarks: object[] }}  problems: each refuses the film; remarks: what the pace says beside them
+ * @returns {{ problems: { line, t, what, fix, split, harm, count, other }[], remarks: object[] }}  problems: each refuses the film; remarks: what is said on the pace beside them
  */
 export function verdict(found) {
   const { problems, findings = [] } = found;

@@ -12,6 +12,7 @@ import {
   reportOtherPaces,
   reportPace,
   reportProblems,
+  reportRemarks,
   reportSounds,
   reportStands,
   reportStory,
@@ -58,7 +59,8 @@ export async function check([file], { all, story, theme, voice: asked }) {
       console.log(`no voice yet: ${COMMAND} setup --voice fetches the built-in one, ${SIZE}`);
     }
     reportComes(found, { all });
-    const problems = reportProblems(found, source, { all });
+    const problems = reportProblems(found, source);
+    const says = reportRemarks(found, { all });
     reportPace(found);
     if (story) {
       reportStory(found);
@@ -75,7 +77,7 @@ export async function check([file], { all, story, theme, voice: asked }) {
     // last, because the film is built again for it
     if (!speaker.call && !problems.length) reportOtherPaces(await view.call('atOtherPaces'));
     if (!found.broken) await speakBeside(full, folder, speaker, voice);
-    reportLeft(problems, file, { isEstimated });
+    reportLeft(problems, file, { isEstimated, says });
     return problems.length ? PROBLEMS_LEFT : 0;
   });
 }

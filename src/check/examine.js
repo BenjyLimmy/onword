@@ -23,7 +23,12 @@ const stillFacts = ({ from, to, speech, limit, over, rows }) => {
 const smallPictures = (film) =>
   film.pictures
     .filter((picture) => picture.small)
-    .map(({ small }) => ({ line: lineOf(small.site), t: small.t, text: small.text }));
+    .map(({ small }) => ({
+      kind: 'shrunk',
+      line: lineOf(small.site),
+      t: small.t,
+      text: small.text,
+    }));
 
 function storyFacts(film) {
   if (film.broken || !film.lines.length) {
@@ -42,7 +47,7 @@ function storyFacts(film) {
   };
 }
 
-/** @returns {{ broken, pictures, problems, comes, story, stands, pace, findings, still, share, small }} comes: what is seen for the first time, and when; stands: what is still so from an earlier sentence; share: of the film in which the picture stands still; small: what the author has to judge */
+/** @returns {{ broken, pictures, problems, comes, story, stands, pace, findings, still, share, small }} comes: what is seen for the first time, and when; stands: what is still so from an earlier sentence; share: of the film in which the picture stands still; small: what the author has to judge, each with its kind */
 export function examine(film) {
   const broken = !!film.broken;
   if (!broken) check(film);

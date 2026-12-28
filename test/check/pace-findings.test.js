@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import {
   add,
+  board,
   box,
   col,
   custom,
@@ -22,6 +23,8 @@ import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
 import { emptySpace, rollingDot } from '../support/drawings.js';
 import { expectText } from '../support/problems.js';
+
+const plateAt = (name, i) => ({ name, x: 300 + 660 * i, y: 500, w: 360, h: 300 });
 
 const kindsIn = (film) => findings(film).map((finding) => finding.kind);
 
@@ -407,4 +410,32 @@ test('pace: when nothing but rings comes for 25 s, that is a remark', () => {
   expectText(found.text, /^nothing but rings for (2[5-9]|3\d)\.\d s, sentences 1 to 4$/);
   same(found.refuses, false);
   same(findingIn(ringing(2), 'rings'), undefined);
+});
+
+test('pace: what the code between two lines takes away at once is told with what it does, and pause() between the two mends it', () => {
+  const filmWith = (between) =>
+    build(() => {
+      show(box('x'));
+      say`One of them has it.`;
+      const things = Object.fromEntries(['a', 'b', 'c'].map((name, i) => [name, plateAt(name, i)]));
+      const map = board({ ...things, job: { card: 'job', in: 'a' } });
+      show(map);
+      map.to({ job: { in: 'b' } });
+      between();
+      map.to({ job: { in: 'c' } });
+      map.to({ job: { in: 'a' } });
+      pause(1);
+      say`And now there are two again.`;
+    });
+  const texts = (film) =>
+    findings(film)
+      .filter(({ kind }) => kind === 'stands')
+      .map(({ text }) => text);
+  const [found, ...more] = texts(filmWith(() => {}));
+  expectText(
+    found,
+    /^what the code before the line does first \(.*\) stands for only 0\.\d s before/,
+  );
+  same(more, []);
+  same(texts(filmWith(() => pause(1))), []);
 });

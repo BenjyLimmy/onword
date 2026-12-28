@@ -202,27 +202,32 @@ export function unseenFindings(film) {
   );
 }
 
+/** Each with its kind, which remarks.js puts in order. */
+const NOTES = {
+  empty: emptyScreens,
+  comesCut: comeCutOff,
+  edge: cutByEdge,
+  window: cutByWindow,
+  sign: coveredSigns,
+  lists: silentLists,
+  old: oldStates,
+  unfound: unseenFindings,
+  pauses: pausesForNothing,
+  clock: messagesOnTheClock,
+  unasked: questionsWithoutSign,
+  busy: stillAtWork,
+  kept: keptByJumps,
+  number: lateNumbers,
+  nothing: changesForNothing,
+  struck: wordsStruckThrough,
+  filled: smallDrawings,
+  small: smallestWords,
+  touch: labelsThatTouch,
+  denied: deniedColours,
+  unsaid: unsaidWords,
+};
+
 export const notes = (film) =>
-  [
-    ...emptyScreens(film),
-    ...comeCutOff(film),
-    ...cutByEdge(film),
-    ...cutByWindow(film),
-    ...coveredSigns(film),
-    ...silentLists(film),
-    ...oldStates(film),
-    ...unseenFindings(film),
-    ...pausesForNothing(film),
-    ...messagesOnTheClock(film),
-    ...questionsWithoutSign(film),
-    ...stillAtWork(film),
-    ...keptByJumps(film),
-    ...lateNumbers(film),
-    ...changesForNothing(film),
-    ...wordsStruckThrough(film),
-    ...smallDrawings(film),
-    ...smallestWords(film),
-    ...labelsThatTouch(film),
-    ...deniedColours(film),
-    ...unsaidWords(film),
-  ].sort((a, b) => a.t - b.t);
+  Object.entries(NOTES)
+    .flatMap(([kind, find]) => find(film).map((note) => ({ kind, ...note })))
+    .sort((a, b) => a.t - b.t);

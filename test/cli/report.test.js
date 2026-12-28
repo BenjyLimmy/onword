@@ -8,6 +8,7 @@ import {
   reportOtherPaces,
   reportPace,
   reportProblems,
+  reportRemarks,
   reportSounds,
   reportStands,
   reportStory,
@@ -15,6 +16,7 @@ import {
   reportTooMany,
   wrap,
 } from '../../src/cli/report.js';
+import { COMMAND } from '../../src/project.js';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
 
@@ -101,12 +103,50 @@ test('report: one event that is heard twice is told with both lines and with wha
   ok(!/by itself/.test(inOne), inOne);
 });
 
-test('report: five remarks at most, all of them with --all', () => {
-  const found = { problems: [], findings: Array.from({ length: 9 }, (_, i) => remark(i + 1)) };
-  const short = printed((say) => reportProblems(found, '', { say }));
-  const long = printed((say) => reportProblems(found, '', { say, all: true }));
-  same(short[0], '9 remarks on the pace, which do not refuse the film; the worst 5 (--all: each)');
-  same([short.length - 1, long.length - 1], [5, 9]);
+/** What check found, with so many things that come back, and what else is given. */
+const foundWith = (count, findings = [], small = []) => ({
+  problems: [],
+  findings: [...Array.from({ length: count }, (_, i) => remark(i + 1)), ...findings],
+  small,
+});
+const HURRIED = { ...remark(40), kind: 'stands', t: 9, text: 'it stands for only 0.0 s' };
+
+test('report: the one remark that matters stands first and in full, and a kind that comes often is one line with its lines', () => {
+  const small = [{ kind: 'touch', line: 7, t: 3, text: 'two words touch' }];
+  const found = foundWith(9, [HURRIED], small);
+  const short = printed((say) => reportRemarks(found, { say }));
+  same(short.slice(0, 4), [
+    '1 remark on what the picture says, or does not let anybody see: the first to mend',
+    '  line 40, 9.0 s: it stands for only 0.0 s: keep it',
+    '10 remarks more, on what can be read and on the pace; a kind that comes often is one line (--all: each)',
+    '  line 7, 3.0 s: two words touch',
+  ]);
+  const often = short.slice(4).join(' ');
+  ok(/^ {2}9 things that leave .* lines 1, 2, 3, 4, 5, 6, 7, 8, 9$/.test(often), often);
+
+  const long = printed((say) => reportRemarks(found, { say, all: true }));
+  same(long.filter((line) => /goes back at line \d/.test(line)).length, 9, long.join('\n'));
+});
+
+test('report: a kind that comes seldom is told in full, and many that change what a picture says too', () => {
+  const few = printed((say) => reportRemarks(foundWith(3), { say }));
+  same(few.length, 4, few.join('\n'));
+  same(few[0], '3 remarks on what can be read and on the pace');
+  const hurried = Array.from({ length: 6 }, (_, i) => ({ ...HURRIED, line: i + 1 }));
+  same(printed((say) => reportRemarks(foundWith(0, hurried), { say })).length, 7);
+  same(
+    printed((say) => reportRemarks(foundWith(0), { say })),
+    [],
+  );
+});
+
+test('report: the lines on which a picture may say something wrong stand at the end once more', () => {
+  const says = reportRemarks(foundWith(9, [HURRIED]), { say() {} });
+  const lines = printed((say) => reportLeft([], 'a.js', { say, says }));
+  same(lines, [
+    'first look at line 40: what is remarked there changes what the picture says',
+    `no problems left: ${COMMAND} make a.js`,
+  ]);
 });
 
 test('report: what comes when names the sentence, how much comes, and when it is first needed', () => {
@@ -233,20 +273,15 @@ test('report: the storyboard has a row for each sentence, with its second and wh
   ok(/^the picture stands still for \d+ % of the film$/.test(lines.at(-1)), lines.at(-1));
 });
 
-test('report: the pace has a row for each step, and below it what is for the author to judge', () => {
+test('report: the pace has a row for each step', () => {
   const lines = printed((say) => reportPace(examine(smallFilm()), say));
   const steps = lines.filter((line) => /cell (empties|fills)/.test(line));
   same(steps.length, 2, lines.join('\n'));
-  const judge = lines.indexOf('to judge (1):');
-  ok(judge > 0 && /nothing is ringed/.test(lines[judge + 1]), lines.join('\n'));
 });
 
-test('report: what is left to judge is printed for a film without a step too', () => {
-  const small = [{ line: 4, t: 1.6, text: 'the words are small' }];
-  same(
-    printed((say) => reportPace({ pace: [], small }, say)),
-    ['to judge (1):', '  line 4, 1.6 s: the words are small'],
-  );
+test('report: what the author has to judge stands among the remarks', () => {
+  const lines = printed((say) => reportRemarks(examine(smallFilm()), { say }));
+  ok(/nothing is ringed/.test(lines.join(' ')), lines.join('\n'));
 });
 
 test('report: a film without a cue has no pace and no storyboard', () => {

@@ -8,7 +8,7 @@ import { toldOfSilence, unsaid } from '../../voice/index.js';
 import { filmFile, open, openSpoken } from '../film-file.js';
 import { saveSheet } from '../pictures.js';
 import { reportSounds } from '../report.js';
-import { refuseFor, withoutRemarks } from './refuse.js';
+import { refuseFor } from './refuse.js';
 import { count, printStage, stopwatch, timer } from './stages.js';
 import { drawFilm, openStudio } from './studio.js';
 import { speakRest, spokenIn } from './voice.js';
@@ -46,7 +46,7 @@ async function spokenFilm(view, full, speaker, lap) {
   if (voice.lines.includes(null)) {
     // what `check` says; its limits are such that the real times pass as well
     const found = await view.call('check');
-    await refuseFor(withoutRemarks(found), full, 'nothing was spoken or drawn');
+    await refuseFor(found, full, 'nothing was spoken or drawn');
     if (voice.notHere) throw voice.notHere;
     all = await speakRest(first, voice, speaker, { film: full, kind: 'make' });
     printStage('voice', spokenIn(all), lap());
@@ -60,7 +60,7 @@ async function checkedFilm(view, { full, folder, voice, theme }, lap) {
   const film = await open(view, full, voice);
   const found = await view.call('check');
   const sheet = await saveSheet(view, folder, theme);
-  await refuseFor(withoutRemarks(found), full, `no film was made\nsheet: ${sheet}`);
+  await refuseFor(found, full, `no film was made\nsheet: ${sheet}`);
   printStage('check', 'no problems', lap());
   return { film, sheet };
 }

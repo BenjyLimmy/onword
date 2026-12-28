@@ -1,10 +1,9 @@
 // What a command prints about a film. It starts nothing and draws nothing, so that a test can read it.
-import { twoSentences, verdict } from '../check/index.js';
+import { remarksByKind, twoSentences, verdict } from '../check/index.js';
 import { isInFilmFile, lineText } from '../problems.js';
 import { COMMAND } from '../project.js';
 
 const WIDTH = 130; // letters of a printed line
-const REMARKS = 5; // a longer list is not read
 
 const cut = (text, width) =>
   text.length > width ? `${text.slice(0, width - 3).trimEnd()}...` : text;
@@ -71,29 +70,63 @@ function reportProblem(problem, i, source, say) {
   say(`         ${cut.new}`);
 }
 
-function reportRemarks(remarks, all, say) {
-  if (!remarks.length) return;
-  const shown = all ? remarks : remarks.slice(0, REMARKS);
-  const count = `${remarks.length} ${plural(remarks.length, 'remark')} on the pace`;
-  const refuse = `which do${remarks.length > 1 ? '' : 'es'} not refuse the film`;
-  const rest = shown.length < remarks.length ? `; the worst ${REMARKS} (--all: each)` : '';
-  say(`${count}, ${refuse}${rest}`);
-  for (const { line, t, text, fix } of shown) {
-    say(`     line ${lineText(line)}, ${t.toFixed(1)} s: ${text}: ${fix}`);
+/** The lines of several remarks, those of one file together: 12, 40; src/road.js 7, 9. */
+function linesOf(remarks) {
+  const lines = [...new Set(remarks.map(({ line }) => line))].sort((a, b) => a - b);
+  const byFile = Map.groupBy(lines.map(lineText), (text) => text.split(' of ')[1] ?? '');
+  return [...byFile]
+    .map(([file, texts]) => {
+      const numbers = texts.map((text) => text.split(' of ')[0]).join(', ');
+      return `${file || plural(texts.length, 'line')} ${numbers}`;
+    })
+    .join('; ');
+}
+
+function reportRemark({ line, t, text, fix }, say) {
+  const said = `line ${lineText(line)}, ${t.toFixed(1)} s: ${text}${fix ? `: ${fix}` : ''}`;
+  for (const [i, part] of wrap(said, WIDTH - 7).entries()) say(`${i ? '       ' : '  '}${part}`);
+}
+
+/** The remarks of a kind that comes too often to be read one by one. */
+function reportOften({ often, all }, say) {
+  for (const [i, part] of wrap(`${all.length} ${often}: ${linesOf(all)}`, WIDTH - 7).entries()) {
+    say(`${i ? '       ' : '  '}${part}`);
   }
 }
 
 /**
- * What refuses the film, one item for one cause, the worst first, each with its repair; then, shortly, what the pace says beside that.
+ * What does not refuse the film, by kind: first what changes the meaning of a picture, then what comes seldom, each remark in full; of a kind that comes often one line, unless `all` are asked for.
+ * @returns {object[]} the remarks on what a picture says
+ */
+export function reportRemarks(found, { all = false, say = console.log } = {}) {
+  const kinds = remarksByKind([...verdict(found).remarks, ...(found.small ?? [])]);
+  const isShort = (kind) => kind.isOften && !all;
+  const says = kinds.filter(({ about }) => about === 'says');
+  const others = kinds.filter(({ about }) => about !== 'says');
+  const list = (some, title) => {
+    const count = some.reduce((n, kind) => n + kind.all.length, 0);
+    if (count) say(`${count} ${plural(count, 'remark')} ${title}`);
+    for (const kind of some) {
+      if (isShort(kind)) reportOften(kind, say);
+      else for (const remark of kind.all) reportRemark(remark, say);
+    }
+  };
+  list(says, 'on what the picture says, or does not let anybody see: the first to mend');
+  const rest = others.some(isShort) ? '; a kind that comes often is one line (--all: each)' : '';
+  list(others, `${says.length ? 'more, ' : ''}on what can be read and on the pace${rest}`);
+  return says.flatMap((kind) => kind.all);
+}
+
+/**
+ * What refuses the film, one item for one cause, the worst first, each with its repair.
  * @returns the problems
  */
-export function reportProblems(found, source = '', { all = false, say = console.log } = {}) {
-  const { problems, remarks } = verdict(found);
+export function reportProblems(found, source = '', { say = console.log } = {}) {
+  const { problems } = verdict(found);
   if (problems.length) {
     say(`${problems.length} ${plural(problems.length, 'problem')}, the worst first`);
   }
   for (const [i, problem] of problems.entries()) reportProblem(problem, i, source, say);
-  reportRemarks(remarks, all, say);
   return problems;
 }
 
@@ -188,10 +221,18 @@ export function reportStrip({ largest }, file, say = console.log) {
 
 /**
  * The last line of `check`, so that nothing that cuts the output can hide it.
+ * `says`: the remarks on what a picture says, which nobody should pass over.
  * `isEstimated`: some line has no spoken times yet, and `make` judges the film again with them.
  */
-export function reportLeft(problems, file, { say = console.log, isEstimated = false } = {}) {
+export function reportLeft(
+  problems,
+  file,
+  { say = console.log, isEstimated = false, says = [] } = {},
+) {
   const n = problems.length;
+  if (says.length) {
+    say(`first look at ${linesOf(says)}: what is remarked there changes what the picture says`);
+  }
   if (!n) {
     const until = isEstimated
       ? ' with estimated times. Check again when the voice is there; make waits for it and judges again with its times'
@@ -300,8 +341,8 @@ export function reportOtherPaces(found, say = console.log) {
   }
 }
 
-/** One row per step: what starts it, what goes where and how fast, what that leads to, how long the result stands before the next step. Below it what is for the author to judge. */
-export function reportPace({ pace, small = [] }, say = console.log) {
+/** One row per step: what starts it, what goes where and how fast, what that leads to, how long the result stands before the next step. */
+export function reportPace({ pace }, say = console.log) {
   const lineOfStep = ({ line }) => (line ? lineText(line, { short: true }) : '');
   const wide = Math.max(4, ...pace.map((step) => lineOfStep(step).length));
   if (pace.length) {
@@ -328,7 +369,4 @@ export function reportPace({ pace, small = [] }, say = console.log) {
       ),
     );
   }
-  if (small.length) say(`to judge (${small.length}):`);
-  for (const { line, t, text } of small)
-    say(`  line ${lineText(line)}, ${t.toFixed(1)} s: ${text}`);
 }

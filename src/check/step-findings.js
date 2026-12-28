@@ -1,6 +1,6 @@
 // What is wrong with the pace from one step to the next.
 
-import { lineText } from '../problems.js';
+import { lineText, short } from '../problems.js';
 import { filledBy } from './silence.js';
 import { sendingTimes } from './steps.js';
 import { story } from './story.js';
@@ -12,6 +12,7 @@ const STANDS_S = 0.3;
 const EARLY_S = 0.6;
 const LATE_S = 1; // that a change comes after its word
 const SERIES_S = 1.6; // messages closer together are a series
+const DOING_LETTERS = 60; // of what a step does
 
 /** Whether it is said with say.quick: then the haste is wanted. */
 const isQuick = (film, step) => !!(step?.cue && film.lines[step.cue.line].quick);
@@ -82,27 +83,48 @@ function severalSteps({ film, all, silences, told }, row) {
   ];
 }
 
-/** A step whose result the next one takes away. */
-function hurriedStep({ film, told }, step) {
-  const { next, rest, line, end } = step;
-  if (!isHurried(step) || told.has(step) || isQuick(film, step) || isQuick(film, next)) return [];
-  const row = rowOf(film, step);
-  const isOneSentence = row && row === rowOf(film, next);
+/** What a step does, behind the word at which it is written: between two lines there is none to find it by. */
+const doing = ({ leads }) => (leads ? ` (${short(leads, DOING_LETTERS)})` : '');
+
+/** That the next step comes too soon after this one, or before it is over. */
+function hurryText(step) {
+  const { line, rest, next } = step;
   const start = startOf(step);
   const where = line === next.line ? '' : ` (line ${lineText(line)})`;
-  const then = next.picture ? 'the next picture' : `the step at ${startOf(next)}`;
+  if (rest < -0.05) {
+    return `the step at ${startOf(next)} begins ${inSeconds(-rest)} before that of ${start}${where} is over`;
+  }
+  const stands = `stands for only ${inSeconds(rest)} before`;
+  if (step.word === null && next.word === null) {
+    return `what the code before the line does first${doing(step)} ${stands} what comes next there${doing(next)}: nobody sees it`;
+  }
+  const then = next.picture ? 'the next picture' : `the step at ${startOf(next)}${doing(next)}`;
+  return `the result of ${start}${where}${doing(step)} ${stands} ${then}`;
+}
+
+function hurryMend({ word, next }, isOneSentence) {
+  if (isOneSentence) {
+    return 'give the second its own sentence: then a second is left between the two; a quick series on purpose is say.quick`...`';
+  }
+  if (word === null && next.word === null) {
+    return 'write pause(1) between the two, or the second at a word of the line';
+  }
+  return 'begin the first some words earlier, or say more before the second';
+}
+
+/** A step whose result the next one takes away. */
+function hurriedStep({ film, told }, step) {
+  const { next, rest, end } = step;
+  if (!isHurried(step) || told.has(step) || isQuick(film, step) || isQuick(film, next)) return [];
+  const row = rowOf(film, step);
+  const isOneSentence = !!row && row === rowOf(film, next);
   return [
     {
       kind: 'stands',
       line: next.line,
       t: end,
-      text:
-        rest < -0.05
-          ? `the step at ${startOf(next)} begins ${inSeconds(-rest)} before that of ${start}${where} is over`
-          : `the result of ${start}${where} stands for only ${inSeconds(rest)} before ${then}`,
-      fix: isOneSentence
-        ? 'give the second its own sentence: then a second is left between the two; a quick series on purpose is say.quick`...`'
-        : 'begin the first some words earlier, or say more before the second',
+      text: hurryText(step),
+      fix: hurryMend(step, isOneSentence),
       much: rest < 0.2 ? 5 : -5,
       ...(isOneSentence && { split: splitAt(film, [step, next]) }),
       at: [step, next],

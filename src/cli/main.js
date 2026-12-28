@@ -6,8 +6,8 @@ import { readArguments } from './arguments.js';
 const USE = `${COMMAND} words <film.js | file.md>        the words before the drawing: the estimated length of each part, sentences that are too long, hard ones in a row,
        those that the voice says wrong, and the words that allow no exception. file.md: a table | n | voice | sentence |
 ${COMMAND} words <file.md> --against <film.js>  whether the film says every sentence of the table, word for word, each with its voice
-${COMMAND} check <film.js>                    what comes too early or with too much; what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
-       --all  every remark, all that comes   --story  what each sentence changes, and what still stands from before
+${COMMAND} check <film.js>                    what comes too early or with too much; what refuses the film, the worst first, each with its repair; remarks, first those on what a picture says; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
+       --all  each remark also of a kind that comes often, all that comes   --story  what each sentence changes, and what still stands from before
 ${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws, sounds, proves: one mp4 beside the film file
        --captions  for places where people watch without sound: the words being said stand in a strip below the picture. film.captions.mp4, 1920 × 1440
 ${COMMAND} look <film.js> 12 14.5            full-size frames at these seconds, and all of them side by side
