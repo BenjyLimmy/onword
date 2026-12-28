@@ -136,8 +136,8 @@ export function sheetFrames(film) {
 }
 
 /**
- * What every sentence leaves on the screen: the moment at which its last word is said and what it brought is there, before anything of the next sentence begins.
- * @returns {{ t: number, row: object }[]} row: of the storyboard
+ * What every sentence leaves on the screen: the moment at which its last word is said and what it brought is there, before anything of the next sentence begins. And the middle of its words: what comes late is still missing there.
+ * @returns {{ t: number, middle: number, row: object }[]} row: of the storyboard
  */
 export function sentenceFrames(film) {
   if (!film.lines.length || film.broken) return [];
@@ -150,6 +150,7 @@ export function sentenceFrames(film) {
     const begins = Math.min(next?.start ?? film.duration, ...others.map((e) => e.t));
     const settled = Math.max(row.end, ...own.map((e) => e.t + e.d + 0.05));
     const t = Math.min(settled, begins - 0.02);
-    return { t: Math.round(Math.max(row.start, t) * 1000) / 1000, row };
+    const middle = Math.round(((row.start + row.end) / 2) * 1000) / 1000;
+    return { t: Math.round(Math.max(row.start, t) * 1000) / 1000, middle, row };
   });
 }

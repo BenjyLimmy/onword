@@ -1,5 +1,5 @@
 // Frames of a film side by side in one picture, each with its time and the sentence spoken then.
-import { sentenceFrames, sheetFrames, story } from '../check/index.js';
+import { sentenceFrames, sheetFrames, story, strips } from '../check/index.js';
 import { paint } from '../draw/index.js';
 import { lineText } from '../problems.js';
 
@@ -10,9 +10,23 @@ const GAP_PX = 8;
 const INDENT_PX = 6;
 /** What stands under a frame: its height, the size of the sentence, and its lines at most. */
 const FOOT = { px: 76, size: 17, down: 21, lines: 2 };
-/** The same where the sentence is read with the frame, whole. */
-const FOOT_TO_READ = { px: 128, size: 20, down: 24, lines: 4 };
-const SENTENCES = 20; // to a sheet
+/**
+ * The sheets in which each sentence is read with its frames, at most 1400 px wide: a wider picture is
+ * made smaller where it is looked at. `across` and `down`: the frames of a sentence, `width` of one,
+ * `columns` and `rows` of sentences.
+ */
+const WITH_WORDS = {
+  // the middle of the sentence, and below it its end
+  words: {
+    ...{ across: 1, down: 2, width: 456, columns: 3, rows: 3 },
+    foot: { px: 128, size: 20, down: 24, lines: 4 },
+  },
+  // what happens in it, from left to right
+  strips: {
+    ...{ across: 5, down: 1, width: 270, columns: 1, rows: 8 },
+    foot: { px: 66, size: 19, down: 21, lines: 2 },
+  },
+};
 const COLOURS = { ground: '#2b302d', note: '#e9ece8', bad: '#f0a58f', sentence: '#b9c2bb' };
 
 export const canvas = (width, height) =>
@@ -73,53 +87,98 @@ export function tiles(film, times, theme) {
   });
 }
 
-/** Every sentence with the frame that it leaves, one sheet of them; null when there are no more. */
-export function words(film, n, theme) {
-  const frames = sentenceFrames(film)
-    .slice(n * SENTENCES, (n + 1) * SENTENCES)
-    .map(({ t, row }) => ({ t, row, note: `line ${row.line.line}` }));
-  if (!frames.length) return null;
-  return tiled(film, frames, { theme, columns: 4, width: 480, foot: FOOT_TO_READ });
+const inOrder = (times) => times.map((t) => `${t.toFixed(1)} s`).join(', ');
+
+/** The n-th sheet of sentences with their frames; null when there are no more. */
+function sheetWithWords(film, all, n, theme, { across, down, width, columns, rows, foot }) {
+  const shown = all.slice(n * columns * rows, (n + 1) * columns * rows);
+  if (!shown.length) return null;
+  const height = Math.round((width * HIGH) / WIDE);
+  const wide = across * (width + GAP_PX);
+  const high = down * (height + GAP_PX) + foot.px;
+  const whole = canvas(
+    Math.min(columns, shown.length) * wide + GAP_PX,
+    Math.ceil(shown.length / columns) * high + GAP_PX,
+  );
+  const ctx = groundOf(whole);
+  const tile = canvas(width, height);
+  const small = tile.getContext('2d', { alpha: false });
+  shown.forEach(({ row, times, window: [left, top, seen] = [0, 0, WIDE] }, i) => {
+    const x = GAP_PX + (i % columns) * wide;
+    const y = GAP_PX + Math.floor(i / columns) * high;
+    times.forEach((t, k) => {
+      paint(small, film.frame(t), { theme, scale: width / seen, from: [left, top] });
+      const at = [k % across, Math.floor(k / across)];
+      ctx.drawImage(tile, x + at[0] * (width + GAP_PX), y + at[1] * (height + GAP_PX));
+    });
+    const place = { x: x + INDENT_PX, y: y + high - foot.px - GAP_PX / 2 };
+    const text = `${row.n}  ${row.text}`;
+    const note = `line ${lineText(row.line.line)}   ${inOrder(times)}`;
+    writeFoot(ctx, note, text, { ...place, width: wide - GAP_PX - 2 * INDENT_PX, foot });
+  });
+  return png(whole);
 }
 
-function tiled(film, frames, { theme, columns, width, foot = FOOT }) {
+/** Every sentence with the frame in its middle, and below it the one that it leaves. */
+export const words = (film, n, theme) =>
+  sheetWithWords(
+    film,
+    sentenceFrames(film).map(({ row, middle, t }) => ({ row, times: [middle, t] })),
+    n,
+    theme,
+    WITH_WORDS.words,
+  );
+
+/** Every sentence in which something goes or changes, with frames from before that to after it. */
+export const movements = (film, n, theme, stretch) =>
+  sheetWithWords(film, strips(film, stretch), n, theme, WITH_WORDS.strips);
+
+/** The empty sheet, ready to be drawn on. */
+function groundOf(whole) {
+  const ctx = whole.getContext('2d', { alpha: false });
+  ctx.fillStyle = COLOURS.ground;
+  ctx.fillRect(0, 0, whole.width, whole.height);
+  ctx.textBaseline = 'middle';
+  return ctx;
+}
+
+function tiled(film, frames, { theme, columns, width }) {
   const rows = film.lines.length && !film.broken ? story(film) : [];
   const scale = width / WIDE;
   const height = Math.round(HIGH * scale);
   const across = width + GAP_PX;
-  const down = height + foot.px + GAP_PX;
+  const down = height + FOOT.px + GAP_PX;
   const tile = canvas(width, height);
   const small = tile.getContext('2d', { alpha: false });
   const whole = canvas(
     Math.min(columns, frames.length) * across + GAP_PX,
     Math.ceil(frames.length / columns) * down + GAP_PX,
   );
-  const ctx = whole.getContext('2d', { alpha: false });
-  ctx.fillStyle = COLOURS.ground;
-  ctx.fillRect(0, 0, whole.width, whole.height);
-  ctx.textBaseline = 'middle';
-  frames.forEach((frame, i) => {
+  const ctx = groundOf(whole);
+  frames.forEach(({ t, note, bad }, i) => {
     const x = GAP_PX + (i % columns) * across;
     const y = GAP_PX + Math.floor(i / columns) * down;
-    paint(small, film.frame(frame.t), { theme, scale });
+    paint(small, film.frame(t), { theme, scale });
     ctx.drawImage(tile, x, y);
-    const isSaid = (r) => r.start - 0.2 <= frame.t && frame.t < r.end + 0.5;
-    const row = frame.row ?? rows.findLast(isSaid);
-    const place = { x: x + INDENT_PX, y: y + height, width: width - 2 * INDENT_PX };
-    writeFoot(ctx, frame, row, { ...place, foot });
+    const row = rows.findLast((r) => r.start - 0.2 <= t && t < r.end + 0.5);
+    const place = { x: x + INDENT_PX, y: y + height, width: width - 2 * INDENT_PX, foot: FOOT };
+    const digits = t % 0.1 > 0.005 && !note ? 2 : 1;
+    writeFoot(ctx, `${t.toFixed(digits)} s  ${note}`, row ? `${row.n}  ${row.text}` : '', {
+      ...place,
+      bad,
+    });
   });
   return png(whole);
 }
 
-/** The time, the note and the sentence under one frame. */
-function writeFoot(ctx, { t, note, bad }, row, { x, y, width, foot }) {
-  const digits = t % 0.1 > 0.005 && !note ? 2 : 1;
+/** A note and the sentence, under a frame. */
+function writeFoot(ctx, note, text, { x, y, width, foot, bad }) {
   ctx.font = "600 18px 'Figtree'";
   ctx.fillStyle = bad ? COLOURS.bad : COLOURS.note;
-  ctx.fillText(`${t.toFixed(digits)} s  ${note}`, x, y + 15);
+  ctx.fillText(note, x, y + 15);
   ctx.font = `500 ${foot.size}px 'Figtree'`;
   ctx.fillStyle = COLOURS.sentence;
-  const lines = wrapped(ctx, row ? `${row.n}  ${row.text}` : '', width, foot.lines);
+  const lines = wrapped(ctx, text, width, foot.lines);
   for (const [i, line] of lines.entries()) ctx.fillText(line, x, y + 38 + i * foot.down);
 }
 

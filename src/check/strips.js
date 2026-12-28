@@ -1,0 +1,84 @@
+// The sentences in which something goes somewhere or changes, each with frames across that: what is wrong on the way is not to be seen at their ends.
+import { inspect, STAGE } from '../draw/index.js';
+import { boundsOf } from './drawn-items.js';
+import { story } from './story.js';
+
+const FRAMES = 5; // to a sentence
+const KINDS = ['journey', 'move', 'change', 'value', 'arrange', 'flow'];
+const JUST_S = 0.05; // so long before it begins, and after it is over
+/** Of the window that shows what changes: what stays free round it, how small it may be, and from which width on the whole frame is shown. */
+const WINDOW = { margin: 60, least: 960, whole: 1500 };
+const SEEN = 0.05; // of its strength
+
+/** The stretches in which something changes in a sentence, in their order; those that touch are one. */
+function spansOf({ events, start, end }) {
+  const spans = events
+    .filter((e) => KINDS.includes(e.kind) && !e.isUnseen)
+    .map(({ t, d, kind }) =>
+      kind === 'flow' ? [Math.max(t, start), Math.min(t + d, end)] : [t, t + d],
+    )
+    .filter(([from, to]) => to >= from)
+    .sort((a, b) => a[0] - b[0]);
+  const list = [];
+  for (const [from, to] of spans) {
+    const last = list.at(-1);
+    if (last && from <= last[1] + 2 * JUST_S) last[1] = Math.max(last[1], to);
+    else list.push([from, to]);
+  }
+  return list.map(([from, to]) => [from - JUST_S, to + JUST_S]);
+}
+
+/** So many seconds, evenly spread over the stretches as if these followed each other at once. */
+function spread(spans, count, duration) {
+  const total = spans.reduce((sum, [from, to]) => sum + to - from, 0);
+  return Array.from({ length: count }, (_, i) => {
+    let left = (total * i) / (count - 1);
+    const [from] = spans.find(([a, b]) => {
+      if (left <= b - a + 1e-9) return true;
+      left -= b - a;
+      return false;
+    }) ?? [spans.at(-1)[1] - left];
+    return Math.min(Math.max(0, from + left), duration - 0.02);
+  });
+}
+
+/** The part of the frame in which these moments differ, in its shape: [x, y, width]. */
+function windowOf(film, times) {
+  const frames = times.map((t) =>
+    inspect(film.frame(t))
+      .filter(({ alpha }) => alpha > SEEN)
+      .map((item) => [JSON.stringify(item), item]),
+  );
+  const names = frames.map((items) => new Set(items.map(([name]) => name)));
+  const changed = frames.flatMap((items) =>
+    items.filter(([name]) => !names.every((all) => all.has(name))).map(([, item]) => item),
+  );
+  if (!changed.length) return [0, 0, STAGE.w];
+  const { x0, y0, x1, y1 } = boundsOf(changed);
+  const [left, top] = [Math.max(0, x0), Math.max(0, y0)];
+  const [right, bottom] = [Math.min(STAGE.w, x1), Math.min(STAGE.h, y1)];
+  const shape = STAGE.w / STAGE.h;
+  const least = Math.max(right - left, (bottom - top) * shape) + 2 * WINDOW.margin;
+  const w = Math.max(WINDOW.least, least);
+  if (w > WINDOW.whole) return [0, 0, STAGE.w];
+  const within = (middle, size, all) => Math.min(Math.max(0, middle - size / 2), all - size);
+  return [
+    within((left + right) / 2, w, STAGE.w),
+    within((top + bottom) / 2, w / shape, STAGE.h),
+    w,
+  ];
+}
+
+/**
+ * @param {{ from?: number, to?: number }} [stretch] only the sentences in which something changes in it
+ * @returns {{ row: object, times: number[], window: [number, number, number] }[]} row: of the storyboard; times: from just before the first change to just after the last one, without the time between them; window: the part of the frame in which something changes: x, y and width
+ */
+export function strips(film, { from = 0, to = Infinity } = {}) {
+  if (!film.lines.length || film.broken) return [];
+  return story(film).flatMap((row) => {
+    const spans = spansOf(row);
+    if (!spans.length || spans.at(-1)[1] < from || spans[0][0] > to) return [];
+    const times = spread(spans, FRAMES, film.duration);
+    return [{ row, times, window: windowOf(film, times) }];
+  });
+}

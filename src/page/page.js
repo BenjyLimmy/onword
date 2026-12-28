@@ -3,7 +3,7 @@ import { drawingsFail, examine, numbersAt, refusedAtOtherPaces } from '../check/
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
 import { beginFile, explain, filesBeside, lineOf } from '../problems.js';
-import { canvas, png, sheet, tiles, words } from './tiles.js';
+import { canvas, movements, png, sheet, tiles, words } from './tiles.js';
 
 let film = null;
 /** What the film file exports. */
@@ -113,8 +113,10 @@ window.rig = {
   sheet: ({ theme: asked } = {}) => sheet(film, { theme: asked ?? film.theme }),
   numbers: (times) => numbersAt(film, times),
   tiles: (times, asked) => tiles(film, times, asked ?? film.theme),
-  /** One sheet of the last frames of the sentences, counted from 0; null behind the last one. */
+  /** One sheet of the sentences with their frames, counted from 0; null behind the last one. */
   words: (n, asked) => words(film, n, asked ?? film.theme),
+  /** The same of what happens in them, in a stretch of the film or in all of it. */
+  strips: (n, asked, stretch) => movements(film, n, asked ?? film.theme, stretch),
   parts,
   names: () => Object.keys(library),
 };

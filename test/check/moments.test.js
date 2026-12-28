@@ -27,6 +27,7 @@ test('moments: every sentence has one frame, after its last word and before the 
     ok(t < (frames[i + 1]?.row.start ?? film.duration), `sentence ${row.n + 1} has begun at ${t}`);
   }
   near(frames[1].t, frames[1].row.end, 0.01, 'the time to think is not part of the sentence');
+  for (const { middle, row } of frames) near(middle, (row.start + row.end) / 2, 0.001);
 });
 
 test('moments: what the last words bring is there, also when it comes at the end of the line', () => {

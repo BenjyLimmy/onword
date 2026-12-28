@@ -6,6 +6,7 @@ export { numbersAt } from './numbers.js';
 export { refusedAtOtherPaces } from './other-paces.js';
 export { SMALLEST_PX } from './size.js';
 export { story } from './story.js';
+export { strips } from './strips.js';
 export { twoSentences } from './two-sentences.js';
 export { verdict } from './verdict.js';
 export { judgeWords, partsOfFilm, secondsOf, sentencesOf } from './words.js';

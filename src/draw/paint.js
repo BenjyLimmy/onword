@@ -29,10 +29,14 @@ function setDefaults(ctx) {
 
 /**
  * Draws a list. theme: 'paper' | 'night'. scale: canvas px per frame px. ground: false leaves the
- * canvas as it is.
+ * canvas as it is. from: the point of the frame that lies in the corner of the canvas.
  * The same list, theme and scale give the same pixels.
  */
-export function paint(ctx, list, { theme = 'paper', scale = 1, ground = true } = {}) {
+export function paint(
+  ctx,
+  list,
+  { theme = 'paper', scale = 1, ground = true, from = [0, 0] } = {},
+) {
   const T = themes[theme] ?? failUnknown('theme', theme, Object.keys(themes));
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -42,7 +46,7 @@ export function paint(ctx, list, { theme = 'paper', scale = 1, ground = true } =
     ctx.fillStyle = resolve('ground', T.colours, 0);
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   }
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.setTransform(scale, 0, 0, scale, -from[0] * scale, -from[1] * scale);
   paintList(ctx, list, { T, colours: T.colours, quiet: 0, depth: 0 });
   ctx.restore();
 }

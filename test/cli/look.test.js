@@ -33,6 +33,8 @@ test('look: a stretch gives one picture; half a stretch, a stretch backwards and
     ok(/the later one last/.test(await refused('--from', 'x', '--to', '3')));
     ok(/give seconds, or --from a --to b, or --words/.test(await refused()));
     ok(/give no seconds with it/.test(await refused('--words', '12')));
+    ok(/give no seconds with it, or --from/.test(await refused('--strips', '12')));
+    ok(/not both/.test(await refused('--strips', '--words')));
     ok(/give seconds, or --from a --to b/.test(await refused('abc')));
     ok(/^"abc" is not a second/.test(await refused('12', 'abc', '--from', '1', '--to', '2')));
     ok(/^"abc" is not a second/.test(await refused('1', 'abc')));
@@ -134,7 +136,9 @@ export default film('Sentences', () => {
   for (let i = 0; i < ${count}; i++) say\`One two three.\`;
 });`;
 
-test('look: --words gives the frame of every sentence, 20 to a sheet, and no old sheet stays', () =>
+const sizeOf = (sheet) => [16, 20].map((at) => readFileSync(sheet).readUInt32BE(at));
+
+test('look: --words gives two frames of every sentence, 9 to a sheet of at most 1400 px, and no old sheet stays', () =>
   withTempFolder(async (cache) => {
     const file = path.join(cache, 'sentences.js');
     const sheetsOf = async (count) => {
@@ -143,11 +147,45 @@ test('look: --words gives the frame of every sentence, 20 to a sheet, and no old
       same(code, 0, out);
       return lines.filter((line) => line.endsWith('.png'));
     };
-    const long = await sheetsOf(21);
+    const long = await sheetsOf(10);
     same(namesOf({ lines: long }), ['words-1.png', 'words-2.png']);
-    const [first, second] = long.map((sheet) => readFileSync(sheet).readUInt32BE(20));
-    ok(first > 4 * second, `the sheets are ${first} and ${second} px high`);
-    const short = await sheetsOf(20);
+    const [[wide, high], [narrow, low]] = long.map(sizeOf);
+    ok(wide <= 1400 && narrow < wide, `the sheets are ${wide} and ${narrow} px wide`);
+    ok(high > 2 * low && low > 2 * 256, `the sheets are ${high} and ${low} px high`);
+    const short = await sheetsOf(9);
     same(namesOf({ lines: short }), ['words-1.png']);
     ok(!existsSync(long[1]), 'the second sheet of the film as it was is still there');
+  }));
+
+/** Ten sentences; in every one but the first a letter goes. */
+const FILM_WITH_WAYS = `import { box, film, link, row, say, show } from 'onword';
+export default film('Ways', () => {
+  const [a, b] = [box('a'), box('b')];
+  const way = link(a, b);
+  show(row(a, b), way);
+  say\`One two three four five.\`;
+  for (let i = 0; i < 9; i++) say\`One \${() => way.send('x')}two three four five six.\`;
+});`;
+
+test('look: --strips gives a row to every sentence in which something happens, 8 to a sheet of at most 1400 px', () =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'ways.js');
+    writeFileSync(file, FILM_WITH_WAYS);
+    const sheetsOf = async (...more) => {
+      const { code, out, lines } = await onword(['look', file, '--strips', ...more], { cache });
+      same(code, 0, out);
+      return lines.filter((line) => line.endsWith('.png'));
+    };
+    const all = await sheetsOf();
+    same(namesOf({ lines: all }), ['strips-1.png', 'strips-2.png']);
+    const [[wide, high], [, low]] = all.map(sizeOf);
+    ok(wide <= 1400, `the sheet is ${wide} px wide`);
+    ok(high > 7 * low, `eight rows are ${high} px high, one is ${low}`);
+    same(namesOf({ lines: await sheetsOf('--from', '1', '--to', '6') }), ['strips-1.png']);
+    ok(!existsSync(all[1]), 'the second sheet of the whole film is still there');
+    const none = await onword(['look', SMALL_FILM, '--strips', '--from', '0', '--to', '0.2'], {
+      cache,
+    });
+    same(none.code, 2, none.out);
+    ok(/nothing goes anywhere/.test(none.out), none.out);
   }));

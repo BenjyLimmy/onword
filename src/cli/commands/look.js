@@ -39,42 +39,65 @@ function secondOf(word) {
 /** Ends the name of each picture in a theme that was asked for, so that one does not replace another. */
 const endOf = (theme) => (theme ? `-${theme}` : '');
 
+/** The sheets of sentences: what they are asked for with, and what the author has to ask of them. */
+const SHEETS = {
+  words: {
+    none: 'nobody speaks in this film, so there is no sentence to look at',
+    ask: 'of each frame: what does it claim by itself, and does the sentence under it say that? above: the middle of the sentence, where what comes late is still missing',
+  },
+  strips: {
+    none: 'nothing goes anywhere and nothing changes there while somebody speaks',
+    ask: 'of each row: who sends what goes, and is that still alive? does each thing change at its words, and in their order?',
+  },
+};
+
 /** Removes the sheets of the film as it was in this theme: it may have had more sentences. */
-async function removeWords(folder, theme) {
+async function removeSheets(kind, folder, theme) {
   const names = await readdir(folder).catch(() => []);
-  const sheet = new RegExp(`^words-\\d+${endOf(theme)}\\.png$`);
+  const sheet = new RegExp(`^${kind}-\\d+${endOf(theme)}\\.png$`);
   const old = names.filter((name) => sheet.test(name));
   await Promise.all(old.map((name) => rm(path.join(folder, name))));
 }
 
-/** The last frame of every sentence, with the sentence under it. */
-async function saveWords(view, folder, theme, save) {
-  await removeWords(folder, theme);
+/** Every sentence with its frames, one sheet after the other. */
+async function saveSheets(view, kind, { folder, theme, stretch, save }) {
+  await removeSheets(kind, folder, theme);
   let count = 0;
   for (;;) {
-    const data = await view.call('words', count, theme);
+    const data = await view.call(kind, count, theme, stretch);
     if (!data) break;
     count += 1;
-    await save(`words-${count}`, data);
+    await save(`${kind}-${count}`, data);
   }
-  if (!count) throw new Stop('nobody speaks in this film, so there is no sentence to look at');
-  console.log(
-    'of each frame: what does it claim by itself, and does the sentence under it say that?',
-  );
+  if (!count) throw new Stop(SHEETS[kind].none);
+  console.log(SHEETS[kind].ask);
 }
 
-export async function look([file, ...seconds], { from, to, words, theme, voice }) {
-  const speaker = chooseSpeaker(voice);
-  const { full, folder } = await filmFile(file);
-  const times = seconds.map(secondOf);
+/** Which sheets of sentences are asked for, if any: 'words' or 'strips'. */
+function kindOf({ words, strips, from, to }, times) {
+  if (words && strips) throw new Stop('--words or --strips, not both');
   if (words && (times.length || from !== undefined || to !== undefined)) {
     throw new Stop('--words shows every sentence: give no seconds with it');
   }
+  if (strips && times.length) {
+    throw new Stop(
+      '--strips shows what happens in sentences: give no seconds with it, or --from a --to b',
+    );
+  }
+  const kind = (words && 'words') || (strips && 'strips');
+  if (from === undefined && to === undefined && !times.length && !kind) {
+    throw new Stop('give seconds, or --from a --to b, or --words, or --strips');
+  }
+  return kind;
+}
+
+export async function look([file, ...seconds], { from, to, words, strips, theme, voice }) {
+  const speaker = chooseSpeaker(voice);
+  const { full, folder } = await filmFile(file);
+  const times = seconds.map(secondOf);
+  const kind = kindOf({ words, strips, from, to }, times);
   if ((from === undefined) !== (to === undefined)) {
     throw new Stop('--from and --to belong together: --from 66 --to 68');
-  }
-  if (from === undefined && !times.length && !words) {
-    throw new Stop('give seconds, or --from a --to b, or --words');
   }
   await inPage(async (view) => {
     const { film } = await openSpoken(view, full, speaker);
@@ -88,11 +111,12 @@ export async function look([file, ...seconds], { from, to, words, theme, voice }
       console.log(out);
     };
     const frames = from === undefined ? [] : stretch(from, to, film.duration);
-    const found = await view.call('problemsAt', words ? undefined : [...frames, ...times]);
+    const found = await view.call('problemsAt', kind ? undefined : [...frames, ...times]);
     reportProblems(found);
     if (found.isUndrawn) throw new Stop('a drawing cannot be drawn so, so nothing was drawn', 1);
-    if (words) {
-      await saveWords(view, folder, theme, save);
+    if (kind) {
+      const within = { from: frames[0], to: frames.at(-1) };
+      await saveSheets(view, kind, { folder, theme, stretch: within, save });
       return;
     }
     const numbered = frames.length ? frames : times;
