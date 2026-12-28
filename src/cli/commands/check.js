@@ -3,7 +3,14 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { COMMAND } from '../../project.js';
 import { schedule, tooMany } from '../../sound/index.js';
-import { chooseSpeaker, SIZE, unsaid, unsure } from '../../voice/index.js';
+import {
+  chooseSpeaker,
+  refusedAhead,
+  SIZE,
+  unsaid,
+  unsure,
+  wordsAhead,
+} from '../../voice/index.js';
 import { filmFile, inPage, openSpoken } from '../film-file.js';
 import { saveSheet } from '../pictures.js';
 import {
@@ -38,6 +45,15 @@ async function speakBeside(full, folder, speaker, voice) {
   );
 }
 
+/** What the voice will refuse or guess; of a film without speech from its lists alone. */
+async function reportWords({ lines }, voice, ahead) {
+  const told = await ahead;
+  const script = told ? { ...voice, ...told } : voice;
+  for (const line of [...(told ? refusedAhead(told, lines) : []), ...unsure(script, lines)]) {
+    console.log(line);
+  }
+}
+
 export async function check([file], { all, story, theme, voice: asked }) {
   const speaker = chooseSpeaker(asked);
   const { full, folder } = await filmFile(file);
@@ -50,6 +66,8 @@ export async function check([file], { all, story, theme, voice: asked }) {
       reportLeft(problems, file);
       return PROBLEMS_LEFT;
     }
+    // of a film without speech the lists of the voice are asked: that takes no time beside this
+    const ahead = speaker.call ? null : wordsAhead(film);
     const found = await view.call('check');
     found.problems.push(...unsaid(voice, film.lines, film.terms));
     const isEstimated = !!speaker.call && voice.lines.includes(null);
@@ -66,7 +84,7 @@ export async function check([file], { all, story, theme, voice: asked }) {
       reportStory(found);
       reportStands(found);
     }
-    for (const doubt of unsure(voice, film.lines)) console.log(doubt);
+    await reportWords(film, voice, ahead);
     const heard = schedule(film.sounds, film.duration);
     reportSounds(heard);
     reportTooMany(tooMany(heard, film.duration), film.hearsNamedOnly);

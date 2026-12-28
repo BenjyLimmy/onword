@@ -48,6 +48,13 @@ test('voice: a word that cannot be said is a problem with its line, what was hea
   ok(problem.fix.includes("terms: { Priya: '...' }"), problem.fix);
 });
 
+test('voice: of a sentence of short words that is too fast in every take it is told what makes it slower', () => {
+  const fixOf = (why) =>
+    unsaid({ lines: [{ takes: 8, faults: [[null, why, 8]] }] }, lines.slice(0, 1))[0].fix;
+  ok(/words are all short/.test(fixOf('pace 5.2 words a second, usually 3.0')));
+  same(fixOf('pace 1.4 words a second, usually 3.0'), 'word the sentence differently');
+});
+
 test('voice: a spelling that was tried is not proposed again', () => {
   const voice = { lines: [{ takes: 8, faults: [['Priya', "heard 'plea'", 7]] }, RIGHT] };
   const [problem] = unsaid(voice, lines, { priya: 'pree ya' });

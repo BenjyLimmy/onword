@@ -40,12 +40,19 @@ export function unsure(voice, lines) {
   ];
 }
 
+/** Of a pace: words a second, and how many are usual. */
+const PACE = /^pace ([\d.]+) words a second, usually ([\d.]+)/;
+
+/** What helps against a sentence that is said too fast in every take: its words are so short that each is gone at once. */
+function otherWords(why) {
+  const [, pace, usual] = PACE.exec(why) ?? [];
+  if (!pace || Number(pace) < Number(usual)) return 'word the sentence differently';
+  return 'its words are all short and nothing in it gives a rest: say it in fewer words, with one that is longer, or with a comma in its middle';
+}
+
 function sentenceProblem(name, why, often) {
   const at = name ? ` at "${name}"` : '';
-  return {
-    what: `the voice fails here${at}: ${why}, ${often}`,
-    fix: 'word the sentence differently',
-  };
+  return { what: `the voice fails here${at}: ${why}, ${often}`, fix: otherWords(why) };
 }
 
 const SHORT = /(n['’]t|['’](re|ve|ll|m|d))$/i;
@@ -131,6 +138,13 @@ function wordProblem({ name, why, often, terms, text, spelled = {}, isRightElsew
 
 const BEGINS_WITH_ITS_VERB =
   /^((so|and|but|then|now) )*(is|are|was|were|am|do|does|did|has|have|had|can|could|will|would|shall|should|may|might|must)(n['’]t)? /i;
+
+/** Before anything is spoken: the lines that cannot be spoken as they are written. */
+export const refusedAhead = ({ refused }, lines) =>
+  refused.map(
+    ({ index, what, fix }) =>
+      `the voice will refuse line ${lineText(lines[index].line)}: ${what}. ${fix}`,
+  );
 
 /** Questions whose end rises in no take, each as one line. They refuse nothing, but other words help. */
 export function soundsLikeStatement({ lines, script }) {

@@ -29,6 +29,8 @@ export const builtIn = {
     // offline: what is missing is told, never fetched
     return ['uv', ['run', '--offline', '--quiet', SCRIPT, ...files, ...options]];
   },
+  /** What its lists say of the words of a film: loads no model. */
+  wordsOf: (files) => ['uv', ['run', '--offline', '--quiet', SCRIPT, '--words', ...files]],
   failure({ out, err, notInstalled }) {
     if (notInstalled) return new VoiceMissing('uv, which runs it, is not installed');
     if (PACKAGES_MISSING.test(err)) return new VoiceMissing('its Python packages are missing');

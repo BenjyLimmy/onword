@@ -5,6 +5,7 @@ A film has two speakers: the narrator (`` say`...` ``) and the learner (`` ask`.
 ```
 onword make film.js                               the built-in voice on Apple silicon, else none
 onword make film.js --voice none                  no speech
+onword check film.js --voice none                 speaks nothing, but tells which words the built-in voice would spell or guess
 onword make film.js --voice 'node my-voice.js'    your own program
 export ONWORD_VOICE='node /full/path/my-voice.js' the same for every command
 ```

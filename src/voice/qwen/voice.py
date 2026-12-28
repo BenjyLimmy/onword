@@ -19,8 +19,9 @@
             speaks and checks what that folder does not hold yet, and keeps it there, by content
       --cached        only what the folder holds: no model is loaded, nothing is spoken
       --parent=<pid>  ends when this process has ended
-  uv run voice.py --words lines.json
-            how every unusual word will be said
+  uv run voice.py --words lines.json [out.json]
+            how every unusual word will be said; or writes `guessed` and `refused` of out.json.
+            No model is loaded
   uv run voice.py --look
             names the models that are not on this computer; exit 1 when there are any
   uv run voice.py --fetch
@@ -282,6 +283,15 @@ def look():
     return 1 if missing else 0
 
 
+def save_words(job, out):
+    """What can be told of the words before anything is spoken."""
+    try:
+        save_json(out, dict(guessed=unknown_words(lines_of(job))))
+    except LinesRefused as error:
+        save_json(out, dict(refused=error.lines))
+    return 0
+
+
 def print_words(job):
     lines = lines_of(job)
     for word in (word for line in lines for word in line["w"]):
@@ -317,7 +327,7 @@ def main():
         return look()
     job = json.loads(asked.lines.read_text())
     if asked.words:
-        return print_words(job)
+        return save_words(job, asked.out) if asked.out else print_words(job)
     os.environ["HF_HUB_OFFLINE"] = "1"
     return make(job, asked.out, asked.folder, asked.cached, asked.parent)
 
