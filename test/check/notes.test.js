@@ -10,6 +10,7 @@ import {
   stillAtWork,
 } from '../../src/check/notes.js';
 import { emptyScreens } from '../../src/check/nothing-there.js';
+import { oldStates } from '../../src/check/old-state.js';
 import { wordsStruckThrough } from '../../src/check/struck.js';
 import { same } from '../support/assert.js';
 import { build, everyProblem } from '../support/build.js';
@@ -285,4 +286,38 @@ test('check: a screen on which nothing stands for a while gets a note', () => {
     notesOf((pic) => say`Five ${() => both(pic)}six seven eight nine ten.`),
     [],
   );
+});
+
+test('check: what comes back as it was and changes only then gets one note with every place', () => {
+  const notesOf = (comes) =>
+    oldStates(
+      build(() => {
+        const pic = dot({ x: 0 });
+        const web = box('web');
+        show(row(pic, web));
+        say`One two three four.`;
+        for (const x of [1, 0.5]) {
+          say`Here ${() => show(box('other'))}something else comes.`;
+          say`Now ${() =>
+            comes(
+              () => pic.to({ x }),
+              () => show(row(pic, web)),
+            )}we are back at it again.`;
+        }
+      }),
+    ).map(({ text }) => text);
+  const late = notesOf((change, comesBack) => {
+    comesBack();
+    change();
+  });
+  same(late.length, 1);
+  expectText(
+    late[0],
+    /the dot.* comes back as it was .*, at "we" \(line \d+\), "we" \(line \d+\): /,
+  );
+  const before = notesOf((change, comesBack) => {
+    change();
+    comesBack();
+  });
+  same(before, []);
 });
