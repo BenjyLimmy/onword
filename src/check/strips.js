@@ -3,6 +3,7 @@ import { inspect, STAGE } from '../draw/index.js';
 import { boundsOf } from './drawn-items.js';
 import { fleeting } from './fleeting.js';
 import { oncePerFilm } from './once.js';
+import { beginsIn, rowsOfSilence, silencesOf } from './silent-strips.js';
 import { story } from './story.js';
 
 const FRAMES = 5; // to a sentence
@@ -12,10 +13,12 @@ const JUST_S = 0.05; // so long before it begins, and after it is over
 const WINDOW = { margin: 60, least: 960, whole: 1500 };
 const SEEN = 0.05; // of its strength
 
+const isShown = (e) => KINDS.includes(e.kind) && !e.isUnseen;
+
 /** The stretches in which something changes in a sentence, in their order; those that touch are one. */
 function spansOf({ events, start, end }) {
   const spans = events
-    .filter((e) => KINDS.includes(e.kind) && !e.isUnseen)
+    .filter(isShown)
     .map(({ t, d, kind }) =>
       kind === 'flow' ? [Math.max(t, start), Math.min(t + d, end)] : [t, t + d],
     )
@@ -71,16 +74,43 @@ function windowOf(film, times) {
   ];
 }
 
-const all = oncePerFilm((film) =>
-  story(film).flatMap((row) => {
+/** The rows of the silences: what begins in one is not told in the sentence beside it. */
+const silentStrips = (film, silences) =>
+  silences.flatMap((silence) => {
+    const rows = rowsOfSilence(film, silence, FRAMES);
+    const times = rows.flatMap((one) => one.times);
+    const whole = {
+      window: windowOf(film, times),
+      fleeting: fleeting(film, times[0], times.at(-1)),
+    };
+    return rows.map((one) => ({ ...one, from: one.times[0], to: one.times.at(-1), ...whole }));
+  });
+
+const all = oncePerFilm((film) => {
+  const rows = story(film);
+  const seen = rows
+    .flatMap(({ events }) => events)
+    .filter((e) => (isShown(e) || e.kind === 'show') && e.kind !== 'flow');
+  const silences = silencesOf(film, rows, seen);
+  const isInSilence = (e) => e.kind !== 'flow' && silences.some((one) => beginsIn(one, e));
+  const spoken = rows.map((row) => ({
+    ...row,
+    events: row.events.filter((e) => !isInSilence(e)),
+  }));
+  return [...spokenStrips(film, spoken), ...silentStrips(film, silences)].sort(
+    (a, b) => a.from - b.from,
+  );
+});
+
+const spokenStrips = (film, rows) =>
+  rows.flatMap((row) => {
     const spans = spansOf(row);
     if (!spans.length) return [];
     const [from, to] = [spans[0][0], spans.at(-1)[1]];
     const times = spread(spans, FRAMES, film.duration);
     const brief = fleeting(film, times[0], times.at(-1));
     return [{ row, from, to, times, window: windowOf(film, times), fleeting: brief }];
-  }),
-);
+  });
 
 /**
  * First those in which something is wrong or gone only for a moment, for at the end of the sentence nobody finds it; then the others.

@@ -1,6 +1,6 @@
 // The rows of frames for look --strips.
 import { test } from 'node:test';
-import { box, custom, link, row, say, show } from 'onword';
+import { box, custom, link, pause, row, say, show } from 'onword';
 import { strips } from '../../src/check/index.js';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
@@ -101,5 +101,31 @@ test('strips: what only leaves, or stays red, is in its order with the others', 
   same(
     order((pic) => pic.to({ bad: 1 }, { d: 2 })),
     [[1], [2]],
+  );
+});
+
+test('strips: a silence with many changes has rows of its own, with a frame for each change that begins', () => {
+  const film = build(() => {
+    const boxes = ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => box(name));
+    show(row(...boxes));
+    say`One of them has it. ${() => boxes[0].set({ sub: 'first' })}And that is all of it.`;
+    for (const [i, one] of boxes.entries()) {
+      one.set({ sub: `n${i}` });
+      pause(0.6);
+    }
+    say`Now it is over.`;
+  });
+  const rows = strips(film);
+  const silent = rows.filter(({ row }) => /^nobody speaks for/.test(row.text));
+  same(
+    rows.map(({ row }) => row.n),
+    [2, 'after 2', 'after 2'],
+  );
+  const times = silent.flatMap((strip) => strip.times);
+  const shown = times.map((t) => wordsAt(film, t).filter((word) => /^n\d$/.test(word)).length);
+  same(shown, [0, 1, 2, 3, 4, 5, 6]);
+  ok(
+    times.every((t, i) => !i || t > times[i - 1]),
+    times.join(),
   );
 });
