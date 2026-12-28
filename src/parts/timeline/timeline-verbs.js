@@ -3,9 +3,19 @@
 import { heardAt, knownSound, linear, rig } from '../../part/index.js';
 import { knownStart } from '../custom/jump.js';
 import { axis } from './axis.js';
+import { brace } from './brace.js';
 import { foot, line, room, stretchesOf, title } from './line.js';
 import { bar, end, row } from './row.js';
-import { barsOf, endsOf, kindOf, lineOf, sceneAfter, wordsAndHue } from './scenes.js';
+import {
+  barsOf,
+  bracesOf,
+  endsOf,
+  kindOf,
+  lineOf,
+  sceneAfter,
+  signsOf,
+  wordsAndHue,
+} from './scenes.js';
 
 const JUMP_S = 0.35;
 /** A line falls, and then what it does to the bars is seen. */
@@ -151,8 +161,10 @@ function makeRow({ timeline }, key, value) {
   Object.assign(node, { timeline, key, slot: undefined, lines: new Set(), maker: timeline });
   node.slot = timeline.scenes.at(-1).slots.get(key);
   node.tracks.now.first = value.now;
+  node.tracks.signs.first = signsOf(value);
   node.members.first = [
     ...barsOf(key, value).map((one) => makeBar(node, one)),
+    ...bracesOf(key, value).map((one) => makeBrace(node, one)),
     ...makeEnds(node, value),
   ];
   for (const kid of node.members.first) node.ever.add(kid);
@@ -165,6 +177,27 @@ function makeBar(node, { from, to, words, as, ahead, isStep = false }) {
   Object.assign(one.tracks.isStep, { first: isStep });
   one.maker = node;
   return one;
+}
+
+const makeBrace = (node, { from, to, words, as }) =>
+  Object.assign(brace(from, to, words, { as }), { maker: node });
+
+/** A brace goes on to another stretch; what is over goes, and what is new comes. */
+function changeMarks(node, was, is, d) {
+  if (!isSame(was.signs, is.signs)) node.change('signs', signsOf(is));
+  if (isSame(was.brace, is.brace)) return;
+  const old = node.kids.filter((kid) => kid.def === brace.def);
+  const now = bracesOf(node.key, is);
+  for (const [i, { from, to, words, as }] of now.slice(0, old.length).entries()) {
+    old[i].change('from', from, seconds(d));
+    old[i].change('to', to, seconds(d));
+    old[i].change('words', words);
+    old[i].change('as', as ?? null);
+  }
+  if (now.length === old.length) return;
+  const fresh = now.slice(old.length).map((one) => makeBrace(node, one));
+  const gone = old.slice(now.length);
+  node.setKids([...node.kids.filter((kid) => !gone.includes(kid)), ...fresh]);
 }
 
 const makeEnds = (node, value) =>
@@ -181,6 +214,7 @@ function changeRow(step, node, was, is) {
   if (is.now !== was.now) node.change('now', is.now, { d: d ?? 'long', ease: linear });
   if ((is.name ?? node.key) !== (was.name ?? node.key))
     node.change('name', is.name ?? node.key, seconds(d));
+  changeMarks(node, was, is, d);
   if (isSame(was.bars, is.bars)) return;
   const [old, now] = [barsIn(node), barsOf(node.key, is)];
   for (const [i, value] of now.slice(0, old.length).entries()) changeBar(old[i], value, d);

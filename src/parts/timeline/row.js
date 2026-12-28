@@ -5,6 +5,7 @@ import { quote } from '../../problems.js';
 import { clock } from '../../time/index.js';
 import { contentsNow } from '../shared/content.js';
 import { tint } from '../shared/tint.js';
+import { drawSigns } from './brace.js';
 import { afterLines } from './hits.js';
 import { piece } from './piece.js';
 import {
@@ -42,8 +43,8 @@ export const row = part('row of a timeline', {
   ...piece,
   args: ['name'],
   main: 'name',
-  hidden: ['label', 'now'],
-  props: { name: 'text', now: 'number' },
+  hidden: ['label', 'now', 'signs'],
+  props: { name: 'text', now: 'number', signs: 'fixed' },
   get: {
     ...titled,
     ring() {
@@ -88,7 +89,8 @@ export const row = part('row of a timeline', {
     const { size } = style;
     for (const [text, alpha] of contentsNow(s.name)) {
       const lines = rowsOf(text);
-      const y = isOver ? s.middle - high / 2 - 14 - size / 2 : s.middle;
+      const over = s.plan.braces * s.plan.growth;
+      const y = isOver ? s.middle - high / 2 - over - 14 - size / 2 : s.middle;
       for (const [i, line] of lines.entries())
         pen.group({ alpha }, () =>
           pen.text(
@@ -99,6 +101,7 @@ export const row = part('row of a timeline', {
           ),
         );
     }
+    drawSigns(pen, s.signs, s);
   },
   find(key) {
     const bars = this.kids.filter((kid) => kid.def === bar.def);

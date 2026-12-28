@@ -4,7 +4,8 @@ import { clamp } from '../../part/index.js';
 import { clockTicks, clockWords, isClockTime, placeOf } from '../ruler/places.js';
 import { decimalsUpTo, digits, unitOnLine } from '../shared/numbers.js';
 import { roundTicks } from '../shared/round-ticks.js';
-import { barsOf, endsOf, kindOf, lineOf, wordsAndHue } from './scenes.js';
+import { BRACE_PX, SIGN } from './brace.js';
+import { barsOf, bracesOf, endsOf, kindOf, lineOf, signsOf, wordsAndHue } from './scenes.js';
 
 export const SCREEN = { w: 1920, h: 1080 };
 /** Letters at growth 1. */
@@ -79,6 +80,9 @@ export function planOf(pen, scenes, options) {
       w: Math.max(0, ...names.map((name) => widest(pen, name, NAME_STYLE))),
       lines: Math.max(1, ...names.map((name) => rowsOf(name).length)),
     },
+    // what stands over and under the bars of any row has its room in all of them
+    braces: all.rows.some(({ key, value }) => bracesOf(key, value).length) ? BRACE_PX : 0,
+    signs: all.rows.some(({ value }) => signsOf(value).length) ? SIGN.px : 0,
     // the widest words of a step
     step: Math.max(0, ...steps.map(({ words }) => pen.measure(words, BAR_STYLE))),
     ends: columnsOf(pen, all.rows),
@@ -150,15 +154,19 @@ function planHeights(pen, plan, { rows, lines, foot, scenes }) {
   const top = 24 + levels.high * TOP_PX * g;
   const low = ((plan.ticks.length ? TICKS_PX : 0) + (foot.length ? FOOT_PX : 0)) * g;
   const free = SCREEN.h - top - low - 30;
-  const step = Math.min(free / count, (isOver ? STEP_PX.over : STEP_PX.left) * g);
-  const over = isOver ? (40 + NAME_STYLE.size) * g : 0;
+  const step = Math.min(
+    free / count,
+    ((isOver ? STEP_PX.over : STEP_PX.left) + plan.braces + plan.signs) * g,
+  );
+  const over = (isOver ? (40 + NAME_STYLE.size) * g : 0) + plan.braces * g;
+  const under = plan.signs * g;
   // what a row asks for beside its bar: the way of a line over and under it, or the words of a line that begins there
-  const gap = over + 2 * OVER_PX + (levels.between ? TOP_STYLE.size * g : -4);
+  const gap = over + under + 2 * OVER_PX + (levels.between ? TOP_STYLE.size * g : -4);
   const high = clamp(step - gap, BAR_PX.least * g, BAR_PX.most * g);
   const written = isOver ? 0 : plan.names.lines * NAME_STYLE.size * g * LINE_HEIGHT + 18;
   const first = top + (free - step * count) / 2;
   Object.assign(plan, { count, step, high, levels });
-  plan.middle = (slot) => first + step * (slot + 0.5) + over / 2;
+  plan.middle = (slot) => first + step * (slot + 0.5) + (over - under) / 2;
   plan.rowAt = (slot) => first + step * slot;
   plan.topAt = (level) => first + 6 - (level + 0.5) * TOP_PX * g;
   plan.axisAt = first + step * count + 12;

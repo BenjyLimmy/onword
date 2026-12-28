@@ -5,7 +5,7 @@ import { near, quote } from '../../problems.js';
 import { isClockTime, placeOf } from '../ruler/places.js';
 
 const TAKES = {
-  row: ['bars', 'name', 'now', 'end'],
+  row: ['bars', 'name', 'now', 'brace', 'signs', 'end'],
   line: ['line', 'name', 'rows', 'until', 'again', 'over', 'as', 'state'],
   words: ['words', 'as'],
 };
@@ -109,7 +109,10 @@ function merged(key, before, given) {
   if (isOptions(patch.end)) all.end = without({ ...endsOf(before?.end), ...patch.end });
   const value = known(all, TAKES[kind], `${quote(key)}, a ${kind} of a timeline,`);
   if (value.now !== undefined && isPlace(value.now)) value.now = placeOf(value.now);
-  if (kind === 'row') tellWrongBars(key, value.bars);
+  if (kind === 'row') {
+    tellWrongBars(key, value.bars);
+    tellWrongMarks(key, value);
+  }
   return value;
 }
 
@@ -159,6 +162,34 @@ function tellWrongBars(key, bars) {
       'write what goes on at the same time as two rows',
     );
 }
+
+const bracesIn = (brace) => (isBar(brace) ? [brace] : [brace ?? []].flat());
+
+function tellWrongMarks(key, { brace, signs }) {
+  if (!bracesIn(brace).every(isBar))
+    problem(
+      `the brace of ${quote(key)} is ${quote(brace)}`,
+      "write brace: [0, 3, 'words'], from one moment to another, or a list of these",
+    );
+  if (signs !== undefined && !(Array.isArray(signs) && signs.every(isPlace)))
+    problem(
+      `the signs of ${quote(key)} are ${quote(signs)}`,
+      'write the moments at which they come: signs: [0, 1, 2]',
+    );
+}
+
+/** The braces over a row: { from, to, words, as }. */
+export const bracesOf = (key, { brace }) =>
+  bracesIn(brace)
+    .filter(isBar)
+    .map(([from, to, words, how]) => ({
+      ...{ from: placeOf(from), to: placeOf(to), words: words ?? '' },
+      as: known(how, ['as'], `a brace of ${quote(key)}`).as,
+    }));
+
+/** The moments of its signs. */
+export const signsOf = ({ signs }) =>
+  Array.isArray(signs) ? signs.filter(isPlace).map(placeOf) : [];
 
 /** The bars of a row: { from, to, words, as, ahead, isStep }. */
 export function barsOf(key, { bars }) {

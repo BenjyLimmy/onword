@@ -664,7 +664,7 @@ say`It waits ${() => course.set({ to: 90 })}for ${() => course.to(52)}twenty sec
 
 `timeline({ eggs: [0, 8, 'boil'], late: { line: 6 } }, { from, to, unit, ticks, now })`: rows on one axis, and a line that crosses them at one moment. The whole picture. `from: '19:00'` is a time of day; `ticks: [0, 40]` or `{ 14: '14 days' }` or false.
 
-A `row: [2, 6, 'words', { as, ahead, pieces }]`, a list of such bars, `['copy', 'delete']` for steps of equal width, or `{ bars, name: 'two\nlines', now, end }`. `ahead: true` shows a bar pale before its time, `pieces: 8` cuts it. `end: { lost: ['one tray', 'gone'] }` stands behind the row with its title over it; '' is an empty place.
+A `row: [2, 6, 'words', { as, ahead, pieces }]`, a list of such bars, `['copy', 'delete']` for steps of equal width, or `{ bars, name: 'two\nlines', now, end }`. `ahead: true` shows a bar pale before its time, `pieces: 8` cuts it; one that goes on after the axis fades there. `brace: [0, 3, 'lent for 3 min']` stands over a stretch of the row, `signs: [0, 1, 2]` under its bars, each when its moment has come. `end: { lost: ['one tray', 'gone'] }` stands behind the row with its title over it; '' is an empty place.
 
 A `line: { line: 6, name, as, state: 'no', rows: ['eggs'] }`. `again: true` (or a word): what is under way there is lost, turns red and begins again, and what follows is later. `over: true`: the row ends there. `until: [9, '3 min']`: what is done by then loses nothing.
 
