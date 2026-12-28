@@ -5,6 +5,7 @@ import { HEARD_FIRST, SOUNDS } from '../part/index.js';
 import { STYLES } from '../parts/custom/author-pen.js';
 import { OWN_NAMES, TO_TAKES } from '../parts/custom/custom.js';
 import { NAME } from '../project.js';
+import { LAST } from '../time/index.js';
 
 const inPx = (sizes) =>
   Object.entries(sizes)
@@ -70,6 +71,8 @@ light: circle(x, y, r, { fill: 'yellow', fade: true, alpha: 0.5 }), strongest in
 state: names that are taken: ${OWN_NAMES.join(' ')}
 .to(state, { ${TO_TAKES.join(', ')} }): d is the time of all that stands in this call, so a word that only appears gets a call of its own.
   Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
+  A state that is a word turns over at once, in ${LAST.turn} s; in one step with numbers that glide, at the half of their time. So does a number named in steps: ['tries'].
+  Any other number passes all that lies between: from 0 to 5 a counter shows 1, 2, 3 and 4, and a list of words the words between
   sound: ${SOUNDS.join(' ')}; ${HEARD_FIRST.join(' and ')} are heard when the movement begins, write all along, the others when it ends. Without it a drawing is silent
   .to(a, b, { d: 4, sound: 'arrive' }) is heard at each step, a and b. Once, when all is over: .to(a, b, { d: 4 }).to({}, { d: 4, sound: 'arrive' })
 A drawing that draws nothing keeps a place free: lines go through it.

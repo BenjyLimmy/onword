@@ -7,7 +7,9 @@ import {
   heardAt,
   known,
   knownSound,
+  LAST,
   linear,
+  Node,
   part,
   problem,
   rig,
@@ -26,16 +28,16 @@ import {
   jumpNow,
   knownStart,
   tellMovedParts,
+  turnsNow,
 } from './jump.js';
 import { namedPlace, tellEmptyPlaces } from './named-places.js';
+import { fitting, isFollowed, onlyTurns, statesOf, turnIn } from './states.js';
 
 /** Names of `s` that get their values from here: a state with one of them would never be seen. The documents list them from here, and a test finds each that is missing. */
 export const OWN_NAMES =
   't w h k px as hue tone ink out wentOut off quiet state label size called kids enter outline of'.split(
     ' ',
   );
-
-const isFollowed = (v) => v?.isValue || typeof v === 'function';
 
 /**
  * Whether a drawing shows nothing at this moment, so that it only
@@ -96,6 +98,24 @@ function statesAndHow(pic, given) {
   };
 }
 
+/** All that one step changes: numbers glide, words turn over, and what every part has changes as it always does. */
+function changeTogether(pic, next, { glide, turn, isGiven, sound }) {
+  const all = Object.entries(next);
+  const turning = all.filter(([name]) => pic.kinds[name] === 'step');
+  tellMovedParts(pic, Object.fromEntries(turning));
+  for (const [name, value] of turning) pic.change(name, value, turn);
+  for (const [name, value] of all) {
+    if (pic.kinds[name] === 'step') continue;
+    if (!pic.def.states.includes(name)) {
+      soundedAs(sound, () => pic.set({ [name]: value }));
+      continue;
+    }
+    pic.change(name, value, glide);
+    const last = pic.tracks[name].keys.at(-1);
+    if (last && !isGiven) last.isAsLongAsWords = true;
+  }
+}
+
 const isWholePicture = ({ w, h }) => w >= STAGE.w && h >= STAGE.h;
 
 /** Its named places, without the parts that stand at them. */
@@ -110,7 +130,7 @@ const makePart = (picture, { name, states, places, ends }) =>
     sizesWhy: 'w and h say how large it is',
     states: Object.keys(states),
     scene: isWholePicture(picture) && { w: picture.w, h: picture.h },
-    takes: ['w', 'h', 'name', 'state', 'places', 'ends', 'draw'],
+    takes: ['w', 'h', 'name', 'state', 'steps', 'places', 'ends', 'draw'],
     main: name ? 'called' : undefined,
     hidden: ['called'],
     ownGhost: true,
@@ -148,8 +168,10 @@ const makePart = (picture, { name, states, places, ends }) =>
       const before = list.length;
       drawPicture(this, picture, pen, s);
       const jump = jumpNow(this);
-      if (jump) {
-        const { other, share } = bothSides(this, jump, s);
+      const sides = [...turnsNow(this, jump), ...(jump ? [jump] : [])]
+        .map((one) => bothSides(this, one, s))
+        .toSorted((a, b) => a.share - b.share);
+      for (const { other, share } of sides) {
         const now = list.splice(before);
         drawPicture(this, picture, pen, other);
         list.push(...fadeWhatDiffers(now, list.splice(before), share));
@@ -163,14 +185,15 @@ const makePart = (picture, { name, states, places, ends }) =>
         const { film } = rig;
         const takes = ['d', 'from', 'sound'];
         const { d: given, from, sound } = known(options, takes, `${this.title}.jump()`);
-        const next = knownStart(from, this) === 'start' ? { ...firstOf(this), ...patch } : patch;
+        const own = fitting(this, patch);
+        const next = knownStart(from, this) === 'start' ? { ...firstOf(this), ...own } : own;
         const d = checkSeconds(given, '.jump(state', 'state') ? (given ?? JUMP_S) : JUMP_S;
         if (!film?.onStage(this) || film.still) return this.set(next);
         tellMovedParts(this, next);
         const t = Math.max(film.t, this.readyAt);
-        const names = Object.keys(next ?? {}).filter((name) => states[name]);
+        const names = Object.keys(next).filter((name) => states[name]);
         soundedAs(knownSound(sound), () => {
-          for (const [name, value] of Object.entries(next ?? {})) {
+          for (const [name, value] of Object.entries(next)) {
             if (states[name]) this.change(name, value, { t, d, ease: atHalf });
             else this.set({ [name]: value });
           }
@@ -179,28 +202,29 @@ const makePart = (picture, { name, states, places, ends }) =>
         this.ready = Math.max(this.ready, t + d);
         return this;
       },
+      set(props) {
+        return Node.prototype.set.call(this, fitting(this, props));
+      },
       /** One state, or several one after the other, while the words about them are said or in `d` seconds, a list of them for each state; at an `even` pace, and heard with this `sound`. */
       to(...given) {
         const { film } = rig;
-        const { steps, seconds, ease, sound } = statesAndHow(this, given);
+        const { steps: all, seconds, ease, sound } = statesAndHow(this, given);
+        const steps = all.map((next) => fitting(this, next));
         if (!film?.onStage(this) || film.still) {
           film?.noteIfUnseen(this, seconds);
           for (const next of steps) this.set(next);
           return this;
         }
         const t = Math.max(film.t, this.readyAt);
-        const times = timesOf(steps.length, t, seconds, () => film.untilNext(t));
+        const isOne = steps.length === 1;
+        // a word that turns over alone does it at once, and waits for no other words
+        const free = () => (isOne && onlyTurns(this, steps[0]) ? LAST.turn : film.untilNext(t));
+        const times = timesOf(steps.length, t, seconds, free);
+        const isGiven = seconds !== undefined;
         steps.forEach((next, i) => {
           const { from, d } = times[i];
-          for (const [key, value] of Object.entries(next)) {
-            if (states[key]) {
-              this.change(key, value, { t: from, d, ease });
-              const last = this.tracks[key].keys.at(-1);
-              if (last && seconds === undefined) last.isAsLongAsWords = true;
-            } else {
-              soundedAs(sound, () => this.set({ [key]: value }));
-            }
-          }
+          const turn = turnIn(times[i], onlyTurns(this, next), isOne && isGiven);
+          changeTogether(this, next, { glide: { t: from, d, ease }, turn, isGiven, sound });
           for (const at of heardAt(sound, from, d)) film.namedSound(sound, at);
         });
         return this;
@@ -223,20 +247,22 @@ function knownEnds(ends, states) {
   return ends;
 }
 
-const DOC = `custom({ w, h, name, state, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: for messages.
-w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. What is drawn may run off the screen, its words may not.
-state: numbers, or lists of numbers. .to({ angle: 2, high: 1 }) moves them together, softly; .to({ apart: 1 }, { turn: 1 }) one after the other. They take the time there is; { d: 3 } behind them: the seconds of all together, { d: [0.4, 2] } of each. .to(a).to(b) begins both at once. A value() or a function is followed. Taken names: see below.
+const DOC = `custom({ w, h, name, state, steps, places, ends, draw(pen, s, { ease, mix }) }): a drawing of the film's own. name: for messages.
+w, h: up to ${FITS.w} x ${FITS.h} px at full size. ${STAGE.w} x ${STAGE.h} is the whole picture: show(road, web) puts web on the road. Shapes may run off the screen, words may not.
+state: numbers, or lists of them, glide: .to({ angle: 2, high: 1 }) together, softly; .to({ apart: 1 }, { turn: 1 }) in turn, in the time there is, { d: 3 } for all or { d: [0.4, 2] } for each. .to(a).to(b) begins both at once. A value() or a function is followed. Taken names: see below.
+Words, { is: 'READY' }, and numbers named in steps: ['tries'] turn over: the old fades, the new comes.
 .jump({ sent: 0 }): the same case again: what differs fades over in 0.9 s, or in { d }; a .to() behind it waits. The rest stays; { from: 'start' }: as it was at first.
 ends: { on: 0 }: there it is over, as with .out(): what was just sent strikes it, traffic to it stops.
-s: the state now; s.t, the second of the film; s.of(web) gives { x, y, w, h } of a real part of the picture in px of the drawing, also while it moves. pen.part(web) draws that part in the drawing.
+s: the state now; s.t: the second of the film; s.of(web): { x, y, w, h } of a real part in px of the drawing, also while it moves. pen.part(web) draws it here.
 places: { radius: (s) => [x, y, w, h], tip: [x, y], wheel: { x, y, r } }: pic.at('radius') can be marked, braced, linked; the mark of a circle is a ring. pic.at('tip').put(web) stands a real part there; it goes where the place goes, in its usual size, or as small as [x, y, w, h].
-ease(x, a, b): 0 before a, 1 after b, softly in between. mix(a, b, u): u = 0 is a, 1 is b. pen: see below.`;
+ease(x, a, b): 0 before a, 1 after b, softly between. mix(a, b, u): u = 0 is a, 1 is b. pen: see below.`;
 
 export const custom = ({
   w,
   h,
   name,
   state = {},
+  steps = [],
   places = {},
   ends = {},
   draw,
@@ -251,12 +277,7 @@ export const custom = ({
     );
   }
   const entries = Object.entries(state);
-  const states = Object.fromEntries(
-    entries.map(([key, value]) => [
-      key,
-      [Array.isArray(value) ? 'numbers' : 'number', isFollowed(value) ? 0 : value],
-    ]),
-  );
+  const states = statesOf(state, [steps].flat(), name ? `custom ${quote(name)}` : 'custom()');
   const followed = Object.fromEntries(entries.filter(([, value]) => isFollowed(value)));
   return makePart(picture, { name, states, places, ends: knownEnds(ends, states) })({
     ...followed,

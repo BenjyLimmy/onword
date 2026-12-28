@@ -39,6 +39,20 @@ export const keptBy = ({ tracks, def }, { t, names }) =>
     .map((name) => ({ name, first: tracks[name].target(-Infinity), now: tracks[name].target(t) }))
     .filter(({ first, now }) => JSON.stringify(first) !== JSON.stringify(now));
 
+/** The words and whole numbers of a drawing that turn over now, { t, d, names } for those of one time. What a jump changes fades with that. */
+export function turnsNow({ tracks, kinds, def }, jump) {
+  const turns = [];
+  for (const name of def.states) {
+    if (kinds[name] !== 'step' || jump?.names.includes(name)) continue;
+    const key = tracks[name].keys.findLast(({ t }) => t <= clock.t);
+    if (!key || clock.t >= key.t + key.d) continue;
+    const together = turns.find(({ t, d }) => t === key.t && d === key.d);
+    if (together) together.names.push(name);
+    else turns.push({ t: key.t, d: key.d, names: [name] });
+  }
+  return turns;
+}
+
 /** A real part that stands at a named place does not fade with the drawing: where the place would be another one at once, the author is told. */
 export function tellMovedParts(node, next) {
   const { now } = node;
@@ -49,7 +63,7 @@ export function tellMovedParts(node, next) {
     if (here === there) continue;
     problem(
       `what stands at ${quote(place.now.label)} of ${node.title} would be somewhere else at once`,
-      'draw it with pen.part() in the drawing, then it fades with the rest; or let it go there with .to()',
+      'draw it with pen.part() in the drawing, then it fades with the rest; or let a number say where the place is, and go there with .to()',
     );
   }
 }
@@ -78,13 +92,18 @@ function boxOf(ops) {
   ].map(Math.round);
 }
 
+const isFading = new WeakSet();
 /** Several shapes that fade as one, so that nothing shines through that one of them covers. */
-const faded = (ops, share) => ['g', 0, 0, 1, 0, 0, 0, share, -1, 0, boxOf(ops), ops];
+function faded(ops, share) {
+  const group = ['g', 0, 0, 1, 0, 0, 0, share, -1, 0, boxOf(ops), ops];
+  isFading.add(group);
+  return group;
+}
 
 /** What stands in the first list and not in the second one. */
 function onlyIn(list, other) {
   const left = Map.groupBy(other, (op) => JSON.stringify(op));
-  return new Set(list.filter((op) => !left.get(JSON.stringify(op))?.pop()));
+  return new Set(list.filter((op) => !isFading.has(op) && !left.get(JSON.stringify(op))?.pop()));
 }
 
 /** For each group that differs in a part of it only: the one that stands in the same place in the other list. */
@@ -118,7 +137,8 @@ function areWordsOn(shapes, op) {
 
 /**
  * A display list in which everything fades that is not in the other one too, with the words that
- * stand on it. What both have stays as it is, also within a group that stands in the same place.
+ * stand on it. What both have stays as it is, also within a group that stands in the same place, and
+ * what fades already in another time.
  */
 export function fadeWhatDiffers(list, other, share) {
   const gone = onlyIn(list, other);

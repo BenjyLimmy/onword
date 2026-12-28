@@ -60,6 +60,7 @@ export const LAST = {
   enter: 0.5,
   leave: 0.5,
   swap: 0.42,
+  turn: 0.6, // a word of a drawing: the old one fades, then the new one comes
   untie: 0.3,
   move: 0.8,
   far: 1.25,

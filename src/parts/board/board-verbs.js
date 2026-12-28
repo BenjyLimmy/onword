@@ -421,11 +421,22 @@ function columnsOf(n) {
 }
 
 const NOT_ITS_OWN = ['draw', 'in', 'at', 'x', 'y', 'w', 'h'];
-/** The numbers of a drawing: they move, and it reads them. */
-const numbersOf = (value) =>
-  Object.fromEntries(Object.entries(value).filter(([name]) => !NOT_ITS_OWN.includes(name)));
+const stepsOf = ({ steps }) => (Array.isArray(steps) ? steps : []);
+/** The states of a drawing: its numbers move, its words turn over, and it reads them. */
+const statesOf = (value) =>
+  Object.fromEntries(
+    Object.entries(value).filter(
+      ([name, given]) => !NOT_ITS_OWN.includes(name) && !(name === 'steps' && Array.isArray(given)),
+    ),
+  );
 const drawingOf = (value, draw = value.draw) =>
-  custom({ w: value.w ?? 300, h: value.h ?? 200, state: numbersOf(value), draw });
+  custom({
+    w: value.w ?? 300,
+    h: value.h ?? 200,
+    state: statesOf(value),
+    steps: stepsOf(value),
+    draw,
+  });
 
 /** In a plate it is as large as the words there, and is told how large its room is, `v.w` and `v.h`, also while the plate grows. */
 function drawingIn(board, key, value) {
@@ -515,7 +526,7 @@ const CHANGE = {
     else node.kids[0].fill(value.cells, { as: value.as });
   },
   draw({ node, value, d }) {
-    node.kids[0].to(numbersOf(value), ...(d === undefined ? [] : [{ d }]));
+    node.kids[0].to(statesOf(value), ...(d === undefined ? [] : [{ d }]));
   },
 };
 

@@ -91,4 +91,5 @@ export const KINDS = {
   numbers: { d: LAST.move, blend: numbers, room: true },
   point: { d: LAST.move, blend: points },
   shape: { d: LAST.change, blend: shapes, convert: shape },
+  step: { d: LAST.turn, blend: (a, b, p) => (p < 0.5 ? a : b) },
 };
