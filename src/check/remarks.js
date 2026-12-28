@@ -16,6 +16,10 @@ const KINDS = {
     SAYS,
     'results that the next step takes away before anybody has taken them in: a sentence for each step, or pause(1) between two',
   ],
+  passed: [
+    SAYS,
+    'words that a drawing shows only on the way from one state to another: .jump() to the new one',
+  ],
   old: [SAYS, 'things that come back as they were when they left, and change only then'],
   empty: [SAYS, 'stretches with nothing on the stage'],
   denied: [SAYS, 'words behind "not" in the colour of what they mean'],

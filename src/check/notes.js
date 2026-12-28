@@ -11,6 +11,7 @@ import { keptByJumps } from './kept.js';
 import { labelsThatTouch } from './labels-touch.js';
 import { emptyScreens } from './nothing-there.js';
 import { oldStates } from './old-state.js';
+import { passedThrough } from './passed-through.js';
 import { pausesForNothing } from './pauses.js';
 import { silentLists } from './silent-lists.js';
 import { smallestWords } from './small-words.js';
@@ -206,6 +207,7 @@ export function unseenFindings(film) {
 /** Each with its kind, which remarks.js puts in order. */
 const NOTES = {
   unseen: movementsNotSeen,
+  passed: passedThrough,
   empty: emptyScreens,
   comesCut: comeCutOff,
   edge: cutByEdge,
