@@ -2,10 +2,12 @@
 
 import { authorVerbs } from './author-verbs.js';
 import { changing } from './change.js';
+import { guarded } from './given.js';
 import { Node } from './node.js';
 
 // Here and not in node.js: the verbs need Span, which is a Node.
-Object.assign(Node.prototype, changing, authorVerbs);
+Object.assign(Node.prototype, changing);
+for (const [verb, fn] of Object.entries(authorVerbs)) Node.prototype[verb] = guarded(verb, fn);
 
 export { badge, dot, ring, slot } from '../draw/index.js';
 export { amount, clamp, isLive, LAST, linear, mix, out, Swap, smooth } from '../time/index.js';

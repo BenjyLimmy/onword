@@ -1,18 +1,30 @@
 // What can be said of a board: the next scene, and the case that starts again.
 
-import { heardAt, knownSound, LAST, problem, rig, soundedAs } from '../../part/index.js';
+import {
+  heardAt,
+  isOptions,
+  known,
+  knownSound,
+  LAST,
+  problem,
+  rig,
+  soundedAs,
+} from '../../part/index.js';
 import { quote, site } from '../../problems.js';
 import { fastest } from '../../stage/index.js';
 import { cells } from '../cells/cells.js';
 import { code } from '../code/code.js';
 import { custom } from '../custom/custom.js';
 import { knownStart } from '../custom/jump.js';
+import { isPatch, secondsFor, stepsAndOptions, timesOf } from '../shared/steps.js';
 import { slower } from './passing.js';
 import { wordsPx } from './room.js';
 import { isWay, kindOf, landingsIn, mean, ranOf, sceneAfter, waysIn } from './scenes.js';
 import { bar, card, freePlace, goingCard, guest, passingCard, plate, words } from './things.js';
 import { legsOf, stopOf } from './trips.js';
 import { way } from './way.js';
+
+export const TO_TAKES = ['move', 'd', 'sound'];
 
 const LEG_S = 0.9;
 const PASS_S = 0.35;
@@ -29,12 +41,31 @@ export function begin(board, things) {
 }
 
 export const boardVerbs = {
-  to(patch, { move, d, sound } = {}) {
-    const scene = sceneAfter(this, this.scene, patch);
-    const landings = new Map(landingsIn(patch).filter(([key]) => scene[key]));
-    const trips = tripsTo(this, scene, move, landings);
-    rig.film?.noteIfUnseen(this, d);
-    heard(this, knownSound(sound), () => enter(this, scene, { trips, d, landings }));
+  /** The next scene, or several, one after the other. */
+  to(...given) {
+    const { film } = rig;
+    const { steps, seconds, move, sound } = scenesAndHow(this, given);
+    film?.noteIfUnseen(this, seconds);
+    const isSeen = film?.onStage(this) && !film.still;
+    const isOne = steps.length === 1;
+    const times =
+      isSeen && !isOne
+        ? timesOf(steps.length, film.t, seconds, () => film.untilNext(film.t))
+        : steps.map(() => ({ d: [seconds].flat()[0] }));
+    let over = 0;
+    for (const [i, patch] of steps.entries()) {
+      const { from, d } = times[i];
+      if (from !== undefined && i) film.t = Math.max(film.t, from, over);
+      const before = film?.events.length;
+      const scene = sceneAfter(this, this.scene, patch);
+      const landings = new Map(landingsIn(patch).filter(([key]) => scene[key]));
+      const trips = tripsTo(this, scene, move[i], landings);
+      const isGiven = isOne || seconds !== undefined;
+      const how = { trips, landings, ...(isGiven ? { d } : { long: d }) };
+      heard(this, sound, () => enter(this, scene, how));
+      // in the seconds that are given, but for what something brings when it has arrived
+      if (isSeen && (seconds === undefined || trips.length)) over = overAt(film, before);
+    }
     return this;
   },
   /** The first scene again with this patch, or the last one: from 'here'. */
@@ -48,6 +79,34 @@ export const boardVerbs = {
     return this.jump({});
   },
 };
+
+/** When all is over that was written down since then. */
+const overAt = ({ events, t }, since) =>
+  Math.max(t, ...events.slice(since).map((event) => event.t + event.d));
+
+/** The patches that .to() was given, and the options behind them. What is sent goes with the patch that names it, else with the first. */
+function scenesAndHow(board, given) {
+  const names = new Set(given.filter(isOptions).slice(0, -1).flatMap(Object.keys));
+  const isThing = (name) => !!board.scene[name] || names.has(name);
+  const { steps, options } = stepsAndOptions(given, (last) => isPatch(last, TO_TAKES, isThing));
+  const { move = {}, d, sound } = known(options, TO_TAKES, 'board.to()');
+  const withStep = Object.entries(move).map(([key, way]) => [
+    Math.max(
+      0,
+      steps.findIndex((patch) => key in patch),
+    ),
+    key,
+    way,
+  ]);
+  return {
+    steps: steps.length ? steps : [{}],
+    seconds: secondsFor(d, steps),
+    move: steps.map((_, i) =>
+      Object.fromEntries(withStep.filter(([n]) => n === i).map(([, key, way]) => [key, way])),
+    ),
+    sound: knownSound(sound),
+  };
+}
 
 /** What goes in this step: the cards that get another place, and those that the author sends. */
 function tripsTo(board, scene, move = {}, landings = new Map()) {
@@ -117,8 +176,8 @@ function cardLike(scene, { key, row }, text) {
   return list.find(([, value]) => value.card === text)?.[0] ?? null;
 }
 
-/** Everything goes over into the next scene. What goes somewhere is there before what it causes changes. */
-function enter(board, scene, { trips, isAnew = false, d, landings = new Map() }) {
+/** Everything goes over into the next scene. What goes somewhere is there before what it causes changes. `long`: the seconds of what takes as long as its words, where others follow in the same call. */
+function enter(board, scene, { trips, isAnew = false, d, long = 'long', landings = new Map() }) {
   const { film } = rig;
   const before = board.scene;
   const i = board.scenes.length;
@@ -127,7 +186,10 @@ function enter(board, scene, { trips, isAnew = false, d, landings = new Map() })
   board.scenes.push(record);
   board.scene = scene;
   // where something goes, that takes the seconds that are given
-  const step = { board, before, scene, record, i, isAnew, d: trips.length ? undefined : d, trips };
+  const step = {
+    ...{ board, before, scene, record, i, isAnew, trips, long },
+    d: trips.length ? undefined : d,
+  };
   const all = [...new Set([...Object.keys(before), ...Object.keys(scene)])];
   if (!trips.length || !film?.onStage(board) || film.still) {
     change(step, all);
@@ -406,6 +468,7 @@ function update(step, node, before, value, isThere = false) {
     give,
     how,
     d,
+    long: step.long,
     isNew: (...names) => differs(before, value, ...names),
   });
   if (kind !== 'way' && !isThere) place(step, node, before, value);
@@ -437,11 +500,11 @@ const CHANGE = {
     give('as', value.as);
     give('words', String(value.words));
   },
-  bar({ value, give, d, isNew }) {
+  bar({ value, give, d, long, isNew }) {
     give('as', value.as);
     give('name', value.name);
     give('sub', value.sub);
-    if (isNew('bar')) give('share', value.bar, { d: d ?? 'long' });
+    if (isNew('bar')) give('share', value.bar, { d: d ?? long });
   },
   code({ node, value, isNew }) {
     if (isNew('code')) node.kids[0].to(value.code);

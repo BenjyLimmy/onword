@@ -1,6 +1,7 @@
 // How a part is declared.
 
 import { KINDS } from '../time/index.js';
+import { fitting, guarded, mostOf } from './given.js';
 import { Node } from './node.js';
 import { isOptions, known } from './options.js';
 import { rig } from './rig.js';
@@ -68,7 +69,9 @@ const BRINGS = { push: 0, put: 0, add: 0, insert: 1 };
 function addVerbs(Kind, def) {
   for (const [verb, fn] of Object.entries(def.verbs ?? {})) {
     const does = verb in BRINGS ? bringing(fn, BRINGS[verb]) : fn;
-    const value = def.inner?.includes(verb) ? fn : strict(def, verb, does);
+    const value = def.inner?.includes(verb)
+      ? guarded(verb, fn)
+      : strict(def, verb, does, mostOf(fn));
     Object.defineProperty(Kind.prototype, verb, { value, writable: true, configurable: true });
   }
 }
@@ -97,24 +100,31 @@ function bringing(fn, nth) {
 
 /** What a part does itself when something in it is set, silent with { sound: false } as in every part. */
 const quietSet = (def, fn) =>
-  function (props, options) {
+  guarded('set', function (props, options) {
     return quietly(options, `${def.name}.set()`, () => fn.call(this, props));
-  };
+  });
+
+/** An object behind all that a verb takes, with no option of it: it was meant as one thing more. */
+const isOneTooMany = (given, most, takes) =>
+  given.length > most && !Object.keys(given.at(-1)).some((name) => takes.includes(name));
 
 /**
  * `options: { send: ['as', 'locked'] }` in a part: the options object given last to that verb may
  * hold these and no others; a verb without a line there takes none.
  * `objects: { send: 1 }`: so many arguments before it may be objects themselves.
+ * `most`: how many it takes at all.
  */
-function strict(def, verb, fn) {
+function strict(def, verb, fn, most) {
   if (verb === 'set') return quietSet(def, fn);
   const names = def.options?.[verb] ?? [];
   const objects = def.objects?.[verb] ?? (def.options?.[verb] ? 0 : fn.length);
   const sends = names.includes('locked');
   const takes = sends ? [...names, 'lands'] : names; // what sends something also takes lands: true
-  return function (...given) {
-    const isLast = given.length > objects && isOptions(given.at(-1));
-    if (isLast) given.push(known(given.pop(), takes, `${def.name}.${verb}()`));
+  return function (...all) {
+    const isLast = all.length > objects && isOptions(all.at(-1)) && !isOneTooMany(all, most, takes);
+    if (isLast) all.push(known(all.pop(), takes, `${def.name}.${verb}()`));
+    if (isLast && !takes.length) all.pop();
+    const given = fitting(def.name, verb, most, all, isLast);
     const last = given.at(-1);
     if (!sends || !isOptions(last) || !('lands' in last)) return fn.apply(this, given);
     const { lands, ...rest } = last;

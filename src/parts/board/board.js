@@ -2,7 +2,7 @@
 
 import { lastOptions, part, rig } from '../../part/index.js';
 import { clock } from '../../time/index.js';
-import { begin, boardVerbs } from './board-verbs.js';
+import { begin, boardVerbs, TO_TAKES } from './board-verbs.js';
 import { joinFamily, planFamily } from './family.js';
 import { onlyThese } from './only.js';
 import { isLifted } from './passing.js';
@@ -40,8 +40,8 @@ say\`Without a pancreas \${() => body.jump({ pancreas: { state: 'no' }, meal: { 
   ownLabel: true,
   wordsLast: true,
   hidden: ['label', 'state', 'as'],
-  objects: { to: 1, jump: 1 },
-  options: { to: ['move', 'd', 'sound'], jump: ['d', 'from', 'sound'], only: ['like', 'letters'] },
+  objects: { to: Infinity, jump: 1 },
+  options: { to: TO_TAKES, jump: ['d', 'from', 'sound'], only: ['like', 'letters'] },
   size: () => ({ w: 1920, h: 1080 }),
   arrange: () => [],
   make({ things = {}, like, letters }) {

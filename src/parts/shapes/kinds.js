@@ -40,9 +40,9 @@ export const rect = shapeKind('rect', {
   },
   verbs: {
     /** Its width and its height, or one length for both. */
-    to(w, ...more) {
-      const options = isOptions(more.at(-1)) ? more.pop() : undefined;
-      return this.goThere({ w, h: more[0] ?? w }, options);
+    to(w, h, options) {
+      if (isOptions(h)) return this.to(w, undefined, h);
+      return this.goThere({ w, h: h ?? w }, options);
     },
     /**
      * Into n equal parts side by side, or { down: true } on top

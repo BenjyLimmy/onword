@@ -7,7 +7,6 @@ import {
   heardAt,
   known,
   knownSound,
-  LAST,
   linear,
   part,
   problem,
@@ -16,6 +15,7 @@ import {
 } from '../../part/index.js';
 import { lineOf, quote, site } from '../../problems.js';
 import { NAME } from '../../project.js';
+import { secondsFor, stepsAndOptions, timesOf } from '../shared/steps.js';
 import { drawPicture, givesWidth, INNER, TOOLS } from './author-pen.js';
 import {
   atHalf,
@@ -76,46 +76,21 @@ function mended({ w, h, draw }) {
 
 export const TO_TAKES = ['d', 'even', 'sound'];
 
-/** Any number is taken: with less than 0 the state is there at once. */
-const secondsOfAll = (d) =>
-  Number.isFinite(d) || checkSeconds(d, '.to(state', 'state') ? d : undefined;
-
-/** A list of seconds has a number for each step. */
-function secondsOfEach(d, steps) {
-  if (d.length === steps.length && d.every(Number.isFinite)) return d;
-  problem(
-    `.to() has ${steps.length} ${steps.length === 1 ? 'step' : 'steps'}, and { d: [${d.join(', ')}] } is not a number of seconds for each`,
-    `write { d: [${steps.map(() => 0.6).join(', ')}] }, or one number for all of them together`,
-  );
-  return undefined;
-}
-
-/** When each step begins and how long it takes: in the seconds of each, of all together, or those that the words leave. */
-function timesOf(n, t, seconds, untilNext) {
-  if (Array.isArray(seconds)) {
-    return seconds.map((d, i) => ({ d, from: seconds.slice(0, i).reduce((sum, s) => sum + s, t) }));
-  }
-  const share = (seconds ?? untilNext()) / n;
-  const d = seconds === undefined ? Math.max(LAST.shortest, share) : share;
-  return Array.from({ length: n }, (_, i) => ({ d, from: t + i * d }));
-}
-
 /**
  * The states that .to() was given, and the options behind them. What is called like an option and is
  * a state is the state.
  */
-function stepsAndOptions(pic, given) {
-  const steps = given.filter(Boolean);
-  const names = Object.keys(steps.at(-1) ?? {});
-  const isOptions =
-    steps.length > 1 &&
-    names.some((name) => TO_TAKES.includes(name)) &&
-    !names.some((name) => pic.tracks[name]);
-  if (!isOptions) return { steps };
-  const { d, even, sound } = known(steps.pop(), TO_TAKES, `${pic.title}.to()`);
+function statesAndHow(pic, given) {
+  const isState = (last) => {
+    const names = Object.keys(last);
+    return !names.some((name) => TO_TAKES.includes(name)) || names.some((name) => pic.tracks[name]);
+  };
+  const { steps, options } = stepsAndOptions(given, isState);
+  if (!options) return { steps };
+  const { d, even, sound } = known(options, TO_TAKES, `${pic.title}.to()`);
   return {
     steps,
-    seconds: Array.isArray(d) ? secondsOfEach(d, steps) : secondsOfAll(d),
+    seconds: secondsFor(d, steps),
     ease: even ? linear : undefined,
     sound: knownSound(sound),
   };
@@ -207,7 +182,7 @@ const makePart = (picture, { name, states, places, ends }) =>
       /** One state, or several one after the other, while the words about them are said or in `d` seconds, a list of them for each state; at an `even` pace, and heard with this `sound`. */
       to(...given) {
         const { film } = rig;
-        const { steps, seconds, ease, sound } = stepsAndOptions(this, given);
+        const { steps, seconds, ease, sound } = statesAndHow(this, given);
         if (!film?.onStage(this) || film.still) {
           film?.noteIfUnseen(this, seconds);
           for (const next of steps) this.set(next);

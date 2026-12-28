@@ -171,7 +171,7 @@ export const VERBS = {
           from: untried('every sample has it'),
         },
       ],
-      renew: [(c) => c.x.renew('d')],
+      renew: [(c) => c.x.renew()],
       walk: [(c, p) => c.x.walk(['a', 'b'], p), { as: 'good' }],
       send: [
         (c, p) => c.x.send('hi', ['a', 'b'], p),

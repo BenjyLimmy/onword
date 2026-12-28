@@ -76,9 +76,8 @@ export const span = part('span', {
   get: titleGetters,
   verbs: {
     /** The end, or both ends. */
-    to(...ends) {
-      const options = isOptions(ends.at(-1)) ? ends.pop() : undefined;
-      const [from, to] = ends;
+    to(from, to, options) {
+      if (isOptions(to)) return this.to(from, undefined, to);
       return this.goThere(to === undefined ? { to: from } : { from, to }, options);
     },
   },

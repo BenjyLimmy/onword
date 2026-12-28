@@ -37,8 +37,8 @@ export const pieceVerbs = {
     checkInside(this, undefined, height, `the level ${quote(label ?? height)}`);
     return addPiece(this, level(height, label, options));
   },
-  dot(x, ...more) {
-    const node = dot(x, ...more);
+  dot(x, y, options) {
+    const node = dot(x, y, options);
     const { tracks } = node;
     const on = node.now.on ?? lastCurve(this);
     if (node.now.on?.def) node.now.on.used = true; // named on purpose: it may stay unseen

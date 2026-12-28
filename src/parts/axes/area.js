@@ -111,9 +111,8 @@ export const area = part('area', {
   },
   verbs: {
     /** The end, or both ends. */
-    to(...ends) {
-      const options = isOptions(ends.at(-1)) ? ends.pop() : undefined;
-      const [a, b] = ends;
+    to(a, b, options) {
+      if (isOptions(b)) return this.to(a, undefined, b);
       return this.goThere(b === undefined ? { b: a } : { a, b }, options);
     },
     lowerCurve(s) {

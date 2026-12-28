@@ -2,6 +2,7 @@
 
 import { called, near, nothing, quote } from '../problems.js';
 import { isBeginning } from './change.js';
+import { fitting, mostOf } from './given.js';
 import { Node } from './node.js';
 import { isOptions, known } from './options.js';
 import { problem, rig } from './rig.js';
@@ -146,8 +147,10 @@ export const authorVerbs = {
   },
 
   /** A piece, by its text or its position from 1; -1 or 'last' is the last one. */
-  at(...key) {
-    const find = (...k) => (this.def.find ?? byTextOrPlace).call(this, ...k);
+  at(...given) {
+    const finds = this.def.find ?? byTextOrPlace;
+    const key = fitting(this.def.name, 'at', Math.max(mostOf(finds), 1), given);
+    const find = (...k) => finds.call(this, ...k);
     let found = find(...key);
     if (!isPiece(found) && isFromEnd(key)) found = find(...countedFromStart(key, find));
     if (found instanceof Node) {
