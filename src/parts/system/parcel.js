@@ -1,9 +1,8 @@
 // The part parcel: what is sent in a system. Where words stand it goes behind the thing, not over them.
 
 import { linear, mix, part } from '../../part/index.js';
+import { CONTENT_PX, contentWidth, drawContent, hueOf } from '../shared/content.js';
 import { lengthOf, pointAt } from '../shared/way-geometry.js';
-import { contentWidth, drawContent, hueOf } from './content.js';
-import { CONTENT_PX } from './measures.js';
 import { wayPoints } from './plan.js';
 
 /** Seconds that a leg takes at least, and to pass a thing between two of them. */

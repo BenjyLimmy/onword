@@ -1,8 +1,9 @@
 // Where everything in a system is at one moment.
 
+import { EDGE_PX } from '../shared/plate.js';
 import { columnsIn, heightsIn } from './columns.js';
 import { levelOf } from './levels.js';
-import { EDGE_PX, FOOT_PX, OVER_PX, TITLE_PX } from './measures.js';
+import { FOOT_PX, OVER_PX, TITLE_PX } from './measures.js';
 import { boxOfPlace } from './place.js';
 
 /** A way that ends on another level turns so far before what it leads to; where the room is free, what is sent goes round the corner in full sight. */

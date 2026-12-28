@@ -1,9 +1,10 @@
 // The part system: programs with the lines they run, stores with what they hold, and what goes between them.
 
 import { amount, lastOptions, part, rig } from '../../part/index.js';
+import { SIDE_PX } from '../shared/plate.js';
 import { colourShare } from '../shared/tint.js';
 import { heightsFor, measureColumns } from './columns.js';
-import { FULL_PX, LOW_PX, SIDE_PX, TITLE_PX, TITLE_STYLE } from './measures.js';
+import { FULL_PX, LOW_PX, TITLE_PX, TITLE_STYLE } from './measures.js';
 import { canPointAt, endCalled, nameOf } from './names.js';
 import { planSystem } from './plan.js';
 import { refuseWhatIsWrong } from './refusals.js';

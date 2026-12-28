@@ -1,27 +1,30 @@
 // The columns of a system, and how large its words are: what two systems have in common stands in both at the same x.
 
 import { clamp, rig } from '../../part/index.js';
-import { countLevels, giveLevels } from './levels.js';
 import {
   BESIDE_PX,
   CODE_STYLE,
+  CROSS_PX,
   EDGE_PX,
+  HEAD_PX,
+  ICON_PX,
+  INSET_PX,
+  LEVEL_PX,
+  NAME_STYLE,
+  PLACE_STYLE,
+  SIDE_PX,
+} from '../shared/plate.js';
+import { countLevels, giveLevels } from './levels.js';
+import {
   FOOT_PX,
   FULL_PX,
   GAP_PX,
   GROWTH,
-  HEAD_PX,
   HIGH_PX,
-  ICON_PX,
-  INSET_PX,
   LEAST_DRAWN,
-  LEVEL_PX,
   LOW_PX,
   MARGIN_PX,
-  NAME_STYLE,
   OVER_PX,
-  PLACE_STYLE,
-  SIDE_PX,
   TITLE_PX,
 } from './measures.js';
 import { seatWidth } from './place.js';
@@ -29,7 +32,6 @@ import { seatWidth } from './place.js';
 const HALVINGS = 12;
 /** Between a name and what stands at its right. */
 const APART_PX = 24;
-const CROSS_PX = 74;
 /** So much wider than what is in it a thing gets, where there is room. */
 const MOST_WIDER = 1.5;
 

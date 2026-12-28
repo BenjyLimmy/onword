@@ -1,7 +1,10 @@
 // What a place holds, and what is sent: a word on a small card.
 
 import { badge, clamp, rig, Swap } from '../../part/index.js';
-import { CONTENT_PX, TEXT_PX } from './measures.js';
+
+const TEXT_PX = 45;
+/** The card, with the room at the sides of its word. */
+export const CONTENT_PX = { w: 126, h: 58, side: 22 };
 
 /** Words such as PENDING are written as they stand in the code. */
 const styleOf = (text) =>

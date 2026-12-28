@@ -1,8 +1,15 @@
 // A place in a system: a named row of a store, a free place of a queue, or what a program works on.
 
 import { clamp, Node, part, share } from '../../part/index.js';
-import { contentsNow, contentWidth, drawContent, drawCross, hueOf } from './content.js';
-import { CONTENT_PX, INSET_PX, PLACE_STYLE, SIDE_PX } from './measures.js';
+import {
+  CONTENT_PX,
+  contentsNow,
+  contentWidth,
+  drawContent,
+  drawCross,
+  hueOf,
+} from '../shared/content.js';
+import { INSET_PX, PLACE_STYLE, SIDE_PX } from '../shared/plate.js';
 
 /** From the side of a row to what it holds. */
 const SEAT_INSET_PX = 10;
