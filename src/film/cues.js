@@ -14,12 +14,14 @@ export const cues = {
     const rest = followsAtOnce ? 0 : this.restBefore(i);
     // the cue before may have had to wait
     cue.t = Math.max(startOf(this, cue, rest), this.cues.at(-1)?.t ?? 0);
-    const free = cue.at - Math.max(this.settled, this.step.t + rest) - 0.02;
+    const thought = this.thoughtUntil();
+    const free = cue.at - Math.max(this.settled, this.step.t + rest, thought) - 0.02;
     cue.ahead = cue.quiet
       ? clamp(cue.quiet, 0, free)
       : clamp(Math.min(lastRun?.headStarts?.get(i) ?? 0, free), 0, LAST.ahead);
     cue.landing = lastRun?.landings?.get(i);
-    cue.lead = cue.landing && clamp(cue.at - this.settled - 0.02, 0, cue.landing.long);
+    cue.lead =
+      cue.landing && clamp(cue.at - Math.max(this.settled, thought) - 0.02, 0, cue.landing.long);
     cue.shows = !cue.landing && !!lastRun?.shows.has(i);
     // what a function changes before its show changes with
     // the new picture, which may set out before the word

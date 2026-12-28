@@ -251,3 +251,53 @@ test('think: what comes back after a rest of 3 s and more is no remark, after a 
     false,
   );
 });
+
+/** Something comes at a word after five seconds to think. */
+const afterThinking = (comes) =>
+  build(() => {
+    const [a, b] = [box('sender'), box('store')];
+    const way = link(a, b);
+    show(row(a, b), way);
+    say`One two three four five six.`;
+    ask`What happens now?`;
+    think(5);
+    comes({ a, b, way });
+  });
+
+/** The first moment in or after the rest at which anything but the sign is drawn otherwise than at its beginning. */
+function firstChange(film) {
+  const { from } = restOf(film);
+  const pictureAt = (t) => JSON.stringify(film.drawn(t).map(({ op }) => op));
+  const before = pictureAt(from + 0.05);
+  for (let t = from + 0.05; t < film.duration; t += 1 / 30) if (pictureAt(t) !== before) return t;
+  return null;
+}
+
+test('think: the picture stands until the time is over, whatever comes with the first words after it', () => {
+  const ways = {
+    'a new picture': () => say`${() => show(box('answer'))}Nothing at all happens now.`,
+    'a new picture at the third word': () => say`Nothing at ${() => show(box('answer'))}all now.`,
+    'a new thing': () => say`${() => add(box('answer'))}Nothing at all happens now.`,
+    'a letter that lands at its word': ({ way }) =>
+      say`Now ${() => way.send('letter', { lands: true })}it is there at last.`,
+    'a thing that needs room': () =>
+      say`Now ${() => add(box('a long answer to this'))}it is there.`,
+    'a picture between the lines': () => {
+      show(box('answer'));
+      say`Nothing at all.`;
+    },
+  };
+  for (const [name, comes] of Object.entries(ways)) {
+    const film = afterThinking(comes);
+    const { until } = restOf(film);
+    const t = firstChange(film);
+    ok(t !== null, `${name}: nothing changes, so this shows nothing`);
+    ok(t > until - 0.05, `${name}: comes ${(until - t).toFixed(2)} s before the time is over`);
+    ok(t < until + 2, `${name}: comes ${(t - until).toFixed(2)} s after the time is over`);
+    same(
+      remarksOn(film).filter((kind) => ['silence', 'late'].includes(kind)),
+      [],
+      name,
+    );
+  }
+});

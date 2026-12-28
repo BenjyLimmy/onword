@@ -39,6 +39,11 @@ export const stops = {
     this.rests.at(-1).isToThink = true;
   },
 
+  /** Until when the viewer thinks, in the last such rest before t: nothing of what comes next may begin before that. */
+  thoughtUntil(t = Infinity) {
+    return this.rests.findLast((rest) => rest.isToThink && rest.from < t)?.until ?? 0;
+  },
+
   /** A card with all parts of the film, on which this one is framed, and a rest; the mp4 has a chapter from here on. `found`: what the part comes to, which the next card shows. `list: false`: the card has this part alone. */
   beginPart(given, options = {}) {
     if (isInLine(this, 'part()')) return;

@@ -196,15 +196,18 @@ function waitForPicture(film, speech, i) {
       film.settled + 0.02,
       film.actionEnd + STAND,
       endBefore(film, line, opening) + BEFORE_PICTURE_S,
+      film.thoughtUntil(),
     );
     delay(speech, opening, silentFrom + quiet + standsFor(quiet) - line.words[opening].start);
   } else if (line.index + word > 0) {
     waitForStep(film, speech, i, isFirstInSentence);
+    if (isFirstInSentence && opening === 0) waitForThought(film, speech, word);
   }
   const room = isFirstInSentence && lastRun?.apart.get(`${line.index}|${opening}`);
   if (room) {
     // the picture makes room for what this sentence brings
-    const free = Math.max(film.settled, endBefore(film, line, opening)) + BEFORE_PICTURE_S;
+    const before = Math.max(film.settled, endBefore(film, line, opening), film.thoughtUntil());
+    const free = before + BEFORE_PICTURE_S;
     delay(speech, opening, free + room + LAST.lead - line.words[opening].start);
   }
 }
@@ -212,6 +215,14 @@ function waitForPicture(film, speech, i) {
 /** The end of the word before this one, which may be the last of the line before. */
 const endBefore = (film, line, word) =>
   (line.words[word - 1] ?? film.lines.at(-2).words.at(-1)).end;
+
+/** What sets out before this word does so when the time to think is over: the sentence waits for it. */
+function waitForThought(film, speech, word) {
+  const { headStarts, landings } = film.lastRun ?? {};
+  const i = film.cues.length;
+  const early = landings?.get(i)?.long ?? headStarts?.get(i) ?? 0;
+  delay(speech, 0, film.thoughtUntil() + 0.02 + early - beginOf(speech, word));
+}
 
 /**
  * What goes on from a step waits until that is over and

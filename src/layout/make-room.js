@@ -228,7 +228,7 @@ function silenceBefore(film, t, want = LATER.least) {
   const said = (line.words[cue.begins - 1] ?? film.lines[cue.line - 1]?.words.at(-1))?.end ?? 0;
   const end = word.start - LAST.lead;
   const earlier = film.cues.filter((c) => c.t < end - 1e-3 && c !== cue);
-  const over = Math.max(said, ...earlier.map((c) => c.settled));
+  const over = Math.max(said, film.thoughtUntil(t), ...earlier.map((c) => c.settled));
   const d = clamp(end - over - 0.05, LAST.shortest, want);
   return { t: Math.min(end - d, t), until: t, d, want, key: `${cue.line}|${cue.begins}` };
 }
