@@ -18,24 +18,27 @@ export function contentWidth(pen, text) {
 /** A word that the film gave a colour, by its name or as one of its words, has it here too. */
 export const hueOf = (text) => rig.film?.colours[text] ?? rig.film?.tints.get(text) ?? null;
 
-/** Its middle is at x, y. `ghost` 0 to 1: only an outline, for it is not sure yet. */
-export function drawContent(pen, { x, y, text, hue, ghost = 0, growth = 1, high = CONTENT_PX.h }) {
+/** Its middle is at x, y. `ghost` 0 to 1: only an outline, for it is not sure yet. `beside`: so much wider it is at the right of its word. */
+export function drawContent(
+  pen,
+  { x, y, text, hue, ghost = 0, growth = 1, high = CONTENT_PX.h, beside = 0 },
+) {
   const h = high / growth;
-  const w = contentWidth(pen, text);
+  const w = contentWidth(pen, text) + beside;
   const box = [-w / 2, -h / 2, w, h];
   const style = { ...styleOf(text), align: 'center' };
   pen.group({ x, y, scale: growth }, () => {
     if (ghost > 0) {
       const look = { fill: hue ? `${hue}.soft` : 'surface', stroke: hue ? `${hue}.edge` : 'faint' };
       pen.rect(...box, { ...look, width: 4, dash: true, radius: 14 });
-      pen.text(text, 0, 0, { ...style, fill: hue ? `${hue}.ink` : 'ink' });
+      pen.text(text, -beside / 2, 0, { ...style, fill: hue ? `${hue}.ink` : 'ink' });
     }
     if (ghost >= 1) return;
     pen.group({ alpha: 1 - ghost }, () => {
       const edge = hue ? `${hue}.edge` : 'edge';
       pen.rect(-w / 2, -h / 2 + 5, w, h, { fill: edge, radius: 14 });
       pen.rect(...box, { fill: hue ?? 'surface', stroke: edge, width: 'thin', radius: 14 });
-      pen.text(text, 0, 0, { ...style, fill: hue ? `${hue}.on` : 'ink' });
+      pen.text(text, -beside / 2, 0, { ...style, fill: hue ? `${hue}.on` : 'ink' });
     });
   });
 }
@@ -51,9 +54,13 @@ export function contentsNow(content) {
 }
 
 /** The sign of what is dead; `dead` 0 to 1. */
-export function drawCross(pen, x, y, size, dead) {
-  const scale = clamp(2 * dead - 1); // what it stands over is gone by then
-  if (!(scale > 0)) return;
-  const colours = { colour: 'red', on: 'red.on' };
-  pen.group({ x, y, scale }, () => badge(pen, 0, 0, 'no', { size, ...colours }));
+export const drawCross = (pen, x, y, size, dead) =>
+  drawSign(pen, 'no', { x, y, share: dead, size, colour: 'red', on: 'red.on' });
+
+/** The sign of what holds good, as every part has it; `sure` 0 to 1. */
+export const drawTick = (pen, x, y, size, sure) => drawSign(pen, 'ok', { x, y, share: sure, size });
+
+function drawSign(pen, kind, { x, y, share, ...look }) {
+  const scale = clamp(2 * share - 1); // what it stands over is gone by then
+  if (scale > 0) pen.group({ x, y, scale }, () => badge(pen, 0, 0, kind, look));
 }

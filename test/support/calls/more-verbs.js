@@ -245,15 +245,19 @@ export const MORE_VERBS = {
         'a -> b': {},
       });
       show(x);
-      x.to({ b: { sub: 'now' } });
+      x.to({ b: { sub: 'now' }, 'a -> b': { state: 'no' } });
       return { x };
     },
     {
       to: [
         (c, p) => c.x.to({ x: { card: 'job', in: 'place' }, a: { ran: 1 } }, p),
-        { move: { x: 'a' }, d: 3 },
+        { move: { x: 'a' }, d: 3, sound: untried('it is heard, and not seen') },
       ],
-      jump: [(c, p) => c.x.jump({ a: { state: 'no' }, b: { sub: 'later' } }, p), { d: 3 }],
+      jump: [
+        (c, p) => c.x.jump({ a: { state: 'no' }, b: { sub: 'later' } }, p),
+        { d: 3, from: 'here' },
+      ],
+      only: [(c, p) => show(c.x.only(['b'], p)), { letters: 1, like: 'x' }],
       reset: [(c) => c.x.reset()],
     },
   ],

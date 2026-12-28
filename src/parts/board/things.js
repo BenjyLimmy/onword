@@ -3,13 +3,31 @@
 import { clamp, part, Swap, share } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { bothInOne } from '../custom/jump.js';
-import { CONTENT_PX, contentsNow, contentWidth, drawContent, hueOf } from '../shared/content.js';
+import {
+  CONTENT_PX,
+  contentsNow,
+  contentWidth,
+  drawContent,
+  drawTick,
+  hueOf,
+} from '../shared/content.js';
 import { drawFace, drawLines, drawName, PLACE_STYLE, SIDE_PX } from '../shared/plate.js';
 import { tint } from '../shared/tint.js';
 import { lengthOf, pointAt } from '../shared/way-geometry.js';
-import { BAR_PX, insideOf, looksLikeCode, SUB_GAP_PX, SUB_STYLE, WORDS_STYLE } from './room.js';
+import { inFullView } from './passing.js';
+import {
+  BAR_PX,
+  insideOf,
+  looksLikeCode,
+  SUB_GAP_PX,
+  SUB_STYLE,
+  TICK_PX,
+  WORDS_STYLE,
+} from './room.js';
 
 const LINE_HEIGHT = 1.25;
+/** The middle of the tick on a card, from its right side, and how large it is. */
+const TICK_AT_PX = 40;
 
 /** What all of them have: a box, which the plan of the board fills in. */
 const standing = {
@@ -85,7 +103,8 @@ export const plate = part('plate', {
     const { name, icon, w } = s;
     const inside = insideOf(this.key, { ...settled(body), sub: settled(s.sub) }, s, growth, room);
     const fill = off > 0 ? ['ink', 'muted', off] : undefined;
-    drawName(pen, { w, name, icon, growth, head: inside.head, dead, fill });
+    const dies = room.dies(this.key);
+    drawName(pen, { w, name, icon, growth, head: inside.head, dead, dies, fill });
     // while the plate still grows, its small words would stand on its name
     const lacks = Math.max(0, this.tracks.box.target()[3] - s.h);
     const alpha = clamp(1 - lacks / (SUB_STYLE.size * growth * 0.5));
@@ -168,9 +187,12 @@ function drawSub(pen, { sub }, { x, y, growth, isBeside, alpha = 1 }) {
     });
 }
 
+/** From passing words to the edge of the picture. */
+const EDGE_PX = 24;
 const cardLook = {
   ...standing,
   movedBy: ['box', 'trip'],
+  ownSign: ['no', 'ok'],
   args: ['words'],
   main: 'words',
   framed: true,
@@ -179,23 +201,28 @@ const cardLook = {
   props: { words: 'text', sub: 'text', trip: ['number', 0], box: ['numbers', [0, 0, 0]] },
   rect(pen, s) {
     const { growth } = this.board.plan;
-    const w = contentWidth(pen, s.words) * growth;
+    const w = (contentWidth(pen, s.words) + TICK_PX * share(s.state, 'ok')) * growth;
     const h = CONTENT_PX.h * growth;
-    const [x, y] = this.stand(s) ?? s.box;
+    const [at, y] = this.stand(s) ?? s.box;
+    // words that pass over what is near the edge of the picture are whole too
+    const x = this.isMessage ? clamp(at, w / 2 + EDGE_PX, 1920 - w / 2 - EDGE_PX) : at;
     return { x: x - w / 2, y: y - h / 2, w, h };
   },
   draw(pen, s) {
     const { growth } = this.board.plan;
-    const middle = { x: s.w / 2, y: s.h / 2, growth, high: s.h };
+    const sure = share(s.state, 'ok');
+    const middle = { x: s.w / 2, y: s.h / 2, growth, high: s.h, beside: TICK_PX * sure };
     const ghost = share(s.state, 'ghost');
     const dead = share(s.state, 'no');
+    const isThere = inFullView(this, s.trip - Math.ceil(s.trip) + 1);
     for (const [text, there] of contentsNow(s.words)) {
       const own = Array.isArray(s.as) ? s.as[s.as[2] < 0.5 ? 0 : 1] : s.as;
       const hue = dead > 0.5 ? 'red' : (own ?? hueOf(text));
-      pen.group({ alpha: there }, () =>
+      pen.group({ alpha: there * isThere }, () =>
         drawContent(pen, { ...middle, text, hue, ghost: Math.max(ghost, dead) }),
       );
     }
+    drawTick(pen, s.w - TICK_AT_PX * growth, s.h / 2, TICK_AT_PX * growth, sure);
     const isBeside = s.box[2] > 0.5;
     const at = isBeside
       ? { x: s.w + SUB_GAP_PX * growth, y: s.h / 2 }
@@ -278,6 +305,7 @@ export const guest = part('drawing', {
   }),
   arrange: (_pen, s) => s.kids.map((kid) => ({ x: (s.w - kid.w) / 2, y: (s.h - kid.h) / 2 })),
   rect(_pen, { box: [x, y, w, h] }) {
+    if (this.fills) return { x, y, w, h, k: this.board.plan.growth };
     const own = this.naturalSize ?? { w, h };
     const most = this.kind === 'draw' ? 1 : this.board.plan.growth;
     const k = Math.min(most, w / own.w, h / own.h);

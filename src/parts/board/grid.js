@@ -6,11 +6,13 @@ import { isWay, kindOf } from './scenes.js';
 /** The picture, with a margin round it. */
 export const FULL = { x: 40, y: 52, w: 1840, h: 988 };
 /** The smallest words have 36 px at the least growth. What does not fit then is refused, and drawn so much smaller that all of it is seen. */
-const GROWTH = { least: 0.82, most: 1.7 };
+const GROWTH = { least: 0.82, most: 1.7, close: 2.2 };
+/** What an author may ask for. */
+export const LETTERS = { least: GROWTH.least, most: GROWTH.close };
 const LEAST_DRAWN = 0.4;
 const GAP_PX = { w: { least: 56, most: 220 }, h: { least: 54, most: 120 } };
 /** So much larger than what is in it a thing may get. */
-const WIDER = { w: 1.3, h: 1.3 };
+const WIDER = { usual: 1.3, close: 2 };
 const FOOT_GAP_PX = 56;
 const HALVINGS = 12;
 
@@ -36,9 +38,11 @@ export function placed(scenes) {
 
 const valueAt = (pairs, g) => Math.max(0, ...pairs.map(([a, b]) => a * g + b));
 
-/** `things`: { cell, needs } of all that ever stands in a cell. Gives { growth, columns, rows }, or what does not fit. */
-/** `footAt(g)`: how wide and high the words at the foot of the picture are at this growth. */
-export function gridOf(things, footAt) {
+/**
+ * `things`: { cell, needs } of all that ever stands in a cell. `footAt(g)`: how wide and high the words at the foot of the picture are at this growth.
+ * `letters`: the growth that the author asks for; `isClose`: a few things of a larger board, which fill the picture. Gives { growth, columns, rows, most }, and what does not fit; `most`: the largest growth that does.
+ */
+export function gridOf(things, footAt, { letters, isClose }) {
   const roomAt = (g) => {
     const { h } = footAt(g);
     return { w: FULL.w, h: FULL.h - (h ? h + FOOT_GAP_PX : 0) };
@@ -65,15 +69,18 @@ export function gridOf(things, footAt) {
     const room = roomAt(g);
     return footAt(g).w <= FULL.w && ['w', 'h'].every((axis) => needed(axis, g) <= room[axis]);
   };
-  const growth = largest(fits);
+  const most = largest(fits, isClose || letters ? GROWTH.close : GROWTH.most);
+  const growth = Math.min(most, letters ?? most);
+  const wider = isClose ? WIDER.close : WIDER.usual;
   const room = roomAt(growth);
   const least = roomAt(GROWTH.least);
   const over = ['w', 'h'].filter((axis) => needed(axis, GROWTH.least) > least[axis]);
   return {
     growth,
+    most,
     room,
-    columns: spread(longs('w', growth), room.w, FULL.x, 'w'),
-    rows: spread(longs('h', growth), room.h, FULL.y, 'h'),
+    columns: spread(longs('w', growth), room.w, { from: FULL.x, gap: GAP_PX.w, wider }),
+    rows: spread(longs('h', growth), room.h, { from: FULL.y, gap: GAP_PX.h, wider }),
     tooMuch: over.map((axis) => ({
       axis,
       needs: Math.ceil(needed(axis, GROWTH.least)),
@@ -85,8 +92,8 @@ export function gridOf(things, footAt) {
 
 const spanOf = ({ cell }, axis) => cell[axis][1] - cell[axis][0];
 
-function largest(fits) {
-  let [low, high] = fits(GROWTH.least) ? [GROWTH.least, GROWTH.most] : [LEAST_DRAWN, GROWTH.least];
+function largest(fits, most) {
+  let [low, high] = fits(GROWTH.least) ? [GROWTH.least, most] : [LEAST_DRAWN, GROWTH.least];
   if (fits(high)) return high;
   for (let i = 0; i < HALVINGS; i++) {
     const middle = (low + high) / 2;
@@ -97,12 +104,11 @@ function largest(fits) {
 }
 
 /** What is left over goes into the gaps, then into the things, then round all of it. */
-function spread(longs, room, from, axis) {
-  const { least, most } = GAP_PX[axis];
+function spread(longs, room, { from, gap: { least, most }, wider: widest }) {
   const sum = longs.reduce((a, b) => a + b, 0);
   const gaps = Math.max(0, longs.length - 1);
   let free = room - sum - gaps * least;
-  const wider = clamp(1 + (free * 0.5) / Math.max(1, sum), 1, WIDER[axis]);
+  const wider = clamp(1 + (free * 0.5) / Math.max(1, sum), 1, widest);
   free -= sum * (wider - 1);
   const gap = gaps ? least + clamp(free / gaps, Math.min(0, free / gaps), most - least) : 0;
   let at = from + Math.max(0, room - sum * wider - gaps * gap) / 2;

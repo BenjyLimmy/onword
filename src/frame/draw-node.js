@@ -196,8 +196,9 @@ export function drawings(view) {
   /** Tick, cross or a turning ring, at the corner of a box and beside anything else. */
   function sign(node, s) {
     const [x, y] = node.def.framed ? [s.w - 10, 10] : [s.w + 36, s.h / 2];
+    const own = [node.def.ownSign].flat();
     for (const kind of ['ok', 'no', 'busy']) {
-      const on = kind === node.def.ownSign ? 0 : share(s.state, kind);
+      const on = own.includes(kind) ? 0 : share(s.state, kind);
       if (!on) continue;
       pen.group({ x, y, scale: 0.6 + 0.4 * on, alpha: Math.min(1, on * 2) }, () =>
         badge(pen, 0, 0, kind, { turn: s.t * 0.7, p: on, size: 48 }),

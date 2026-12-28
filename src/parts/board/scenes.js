@@ -5,15 +5,18 @@ import { near, quote } from '../../problems.js';
 
 /** What a thing is says its first word; without one of these it is a plate. */
 const KINDS = ['card', 'words', 'bar', 'cells', 'code', 'draw'];
+/** What lies over what. */
+const LAYERS = ['way', 'plate', 'bar', 'cells', 'code', 'draw', 'words', 'card'];
+export const layerOf = (kind) => LAYERS.indexOf(kind);
 const PLACE = ['at', 'x', 'y'];
 /** What each kind takes. A drawing also takes numbers of its own. */
 const TAKES = {
   plate: [...PLACE, 'w', 'h', 'name', 'icon', 'sub', 'runs', 'ran', 'holds', 'state', 'as'],
   card: ['card', 'in', ...PLACE, 'sub', 'state', 'as'],
-  words: ['words', ...PLACE, 'size', 'as'],
-  bar: ['bar', ...PLACE, 'w', 'name', 'sub', 'as'],
-  cells: ['cells', 'of', ...PLACE, 'as'],
-  code: ['code', ...PLACE, 'size'],
+  words: ['words', 'in', ...PLACE, 'size', 'as'],
+  bar: ['bar', 'in', ...PLACE, 'w', 'name', 'sub', 'as'],
+  cells: ['cells', 'of', 'in', ...PLACE, 'as'],
+  code: ['code', 'in', ...PLACE, 'size'],
   way: ['state', 'as'],
 };
 const ARROW = ' -> ';
@@ -35,10 +38,25 @@ export function sceneAfter(board, before, patch) {
     else if (isKnown(board, key, given, before)) after[key] = merged(key, before[key], given);
   }
   for (const [key, value] of Object.entries(after))
-    if (kindOf(key, value) === 'card' && value.in !== undefined)
-      if (!findIn(board, after, value.in, key)) delete after[key];
+    if (value.in !== undefined && !hasRoomFor(board, after, key)) delete after[key];
   return after;
 }
+
+/** A card stands in a plate or in a row of it, anything else in a plate. */
+function hasRoomFor(board, scene, key) {
+  const found = findIn(board, scene, scene[key].in, key);
+  if (!found) return false;
+  const kind = kindOf(key, scene[key]);
+  if (kind === 'card' || (found.row === undefined && found.line === undefined)) return true;
+  problem(
+    `${quote(key)}, a ${kind}, cannot stand in ${quote(scene[key].in)}, a row or a line`,
+    `only a card has room there; write in: ${quote(found.key)}, the whole plate`,
+  );
+  return false;
+}
+
+/** What stands in a plate and is no card: the plate gives it the room below its name. */
+export const isInner = (key, value) => value.in !== undefined && kindOf(key, value) !== 'card';
 
 /** A thing that is new says what it is, or where it stands: else its name is written wrong. */
 function isKnown(board, key, given, before) {

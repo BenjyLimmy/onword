@@ -1,11 +1,12 @@
 // What can be said of a board: the next scene, and the case that starts again.
 
-import { problem, rig } from '../../part/index.js';
+import { heardAt, knownSound, LAST, problem, rig } from '../../part/index.js';
 import { quote, site } from '../../problems.js';
 import { fastest } from '../../stage/index.js';
 import { cells } from '../cells/cells.js';
 import { code } from '../code/code.js';
 import { custom } from '../custom/custom.js';
+import { knownStart } from '../custom/jump.js';
 import { wordsPx } from './room.js';
 import { isWay, kindOf, mean, ranOf, sceneAfter, waysIn } from './scenes.js';
 import { bar, card, goingCard, guest, passingCard, plate, words } from './things.js';
@@ -27,14 +28,16 @@ export function begin(board, things) {
 }
 
 export const boardVerbs = {
-  to(patch, { move, d } = {}) {
+  to(patch, { move, d, sound } = {}) {
     const scene = sceneAfter(this, this.scene, patch);
     const trips = tripsTo(this, scene, move);
-    enter(this, scene, { trips, d });
+    heard(this, knownSound(sound), () => enter(this, scene, { trips, d }));
     return this;
   },
-  jump(patch, { d } = {}) {
-    const scene = sceneAfter(this, this.scenes[0].values, patch);
+  /** The first scene again with this patch, or the last one: from 'here'. */
+  jump(patch, { d, from } = {}) {
+    const isHere = knownStart(from, this) === 'here';
+    const scene = sceneAfter(this, isHere ? this.scene : this.scenes[0].values, patch);
     enter(this, scene, { trips: [], isAnew: true, d });
     return this;
   },
@@ -53,8 +56,19 @@ function tripsTo(board, scene, move = {}) {
     if (kindOf(key, before[key]) !== 'card') continue;
     if (placeOf(before[key]) !== placeOf(value)) trips.push(tripOf(board, scene, key, []));
   }
-  for (const [key, names] of Object.entries(move)) trips.push(tripOf(board, scene, key, [names]));
+  for (const [key, names] of Object.entries(move))
+    if (isSent(scene, key)) trips.push(tripOf(board, scene, key, [names]));
   return trips.filter(Boolean);
+}
+
+/** Only a card, or words that are no thing, go along the arrows. */
+function isSent(scene, key) {
+  if (!scene[key] || kindOf(key, scene[key]) === 'card') return true;
+  problem(
+    `${quote(key)} is sent along the arrows, and it is no card`,
+    'leave it out of move: it glides to its new place by itself; or send a card with words',
+  );
+  return false;
 }
 
 /** { key, stops, legs, start }: from where it stands, or the first name, past the others to its new place. */
@@ -104,7 +118,8 @@ function enter(board, scene, { trips, isAnew = false, d }) {
   const { film } = rig;
   const before = board.scene;
   const i = board.scenes.length;
-  const record = { values: scene, trips, isAnew, boxes: new Map(), site: site() };
+  const t = film?.t ?? 0;
+  const record = { values: scene, trips, isAnew, t, boxes: new Map(), site: site() };
   board.scenes.push(record);
   board.scene = scene;
   // where something goes, that takes the seconds that are given
@@ -112,7 +127,7 @@ function enter(board, scene, { trips, isAnew = false, d }) {
   const all = [...new Set([...Object.keys(before), ...Object.keys(scene)])];
   if (!trips.length || !film?.onStage(board) || film.still) {
     change(step, all);
-    return;
+    return { from: t, d: d ?? LAST.move };
   }
   const goes = new Set(trips.map(({ key }) => key));
   const first = new Set(trips.flatMap((trip) => setsOutWith(trip, before)));
@@ -126,7 +141,7 @@ function enter(board, scene, { trips, isAnew = false, d }) {
     (t, seconds) =>
       film.later(t - film.t, () => {
         change(step, early);
-        for (const trip of trips) travellers.push(launch(step, trip, seconds));
+        for (const trip of trips) travellers.push(launch(step, trip, { seconds, goes }));
       }),
     trips.map(({ key }) => quote(scene[key]?.card ?? key)).join(', '),
     d === undefined ? (t, seconds) => fastest(film, t, seconds, { on: travellers }) : undefined,
@@ -139,6 +154,17 @@ function enter(board, scene, { trips, isAnew = false, d }) {
     step,
     trips.filter(({ isMessage }) => !isMessage),
   );
+  return { from: start, d: lasts };
+}
+
+/** The sound that a scene is given is heard in place of the usual ones. `scene`: what happens then, and gives from when and how long. */
+function heard(board, sound, scene) {
+  const { film } = rig;
+  const had = new Set(film?.sounds);
+  const { from, d } = scene();
+  if (!sound || !film?.onStage(board) || film.still) return;
+  film.sounds = film.sounds.filter((one) => had.has(one) || one.isNamed);
+  for (const at of heardAt(sound, from, d)) film.namedSound(sound, at);
 }
 
 /** What changes when it sets out: where it comes from, what it passes and its ways, and where it goes to if that is new. */
@@ -150,7 +176,7 @@ function setsOutWith({ stops, legs, start }, before) {
 }
 
 /** One sets out, behind what it only passes. */
-function launch(step, trip, seconds) {
+function launch(step, trip, { seconds, goes }) {
   const { board, before, scene, record, i } = step;
   const { film } = rig;
   const { key, stops, legs, isMessage, start } = trip;
@@ -175,10 +201,10 @@ function launch(step, trip, seconds) {
   const names = new Set(legs.flatMap(({ from, to }) => [from.key, to.key]));
   if (!isMessage) names.delete(stops.at(-1).key);
   if (start) names.delete(stops[0].key);
-  for (const [name, value] of Object.entries(scene))
-    if (value.in !== undefined && name !== key && names.has(mean(scene, value.in)?.key))
-      names.add(name);
-  board.passings.push({ from: film.t, until: film.t + seconds, names });
+  const passing = { from: film.t, until: film.t + seconds, scene: i, key, names, goes };
+  passing.text = isMessage ? key : String(scene[key].card);
+  board.passings.push(passing);
+  if (isMessage) node.passing = passing;
   return node;
 }
 
@@ -209,6 +235,7 @@ function change(step, keys) {
       was &&
       is &&
       (kindOf(key, before[key]) !== kindOf(key, scene[key]) ||
+        !!node.fills !== (kindOf(key, scene[key]) === 'draw' && scene[key].in !== undefined) ||
         (isAnew && isElsewhere(before[key], scene[key])));
     if (was && (!is || isOther)) gone.push(node);
     if (is && (!was || isOther)) fresh.push(make(step, key, scene[key]));
@@ -286,7 +313,8 @@ const MAKE = {
     if (of !== undefined) one.fill(n, { as });
     return standing(board, key, one);
   },
-  draw: (board, key, value) => standing(board, key, drawingOf(value)),
+  draw: (board, key, value) =>
+    value.in === undefined ? standing(board, key, drawingOf(value)) : drawingIn(board, key, value),
 };
 
 /** So many in a row that the last row is full, if the whole is not too long then. */
@@ -297,12 +325,24 @@ function columnsOf(n) {
   return slant(best) < 1.2 ? best : undefined;
 }
 
-const NOT_ITS_OWN = ['draw', 'at', 'x', 'y', 'w', 'h'];
+const NOT_ITS_OWN = ['draw', 'in', 'at', 'x', 'y', 'w', 'h'];
 /** The numbers of a drawing: they move, and it reads them. */
 const numbersOf = (value) =>
   Object.fromEntries(Object.entries(value).filter(([name]) => !NOT_ITS_OWN.includes(name)));
-const drawingOf = (value) =>
-  custom({ w: value.w ?? 300, h: value.h ?? 200, state: numbersOf(value), draw: value.draw });
+const drawingOf = (value, draw = value.draw) =>
+  custom({ w: value.w ?? 300, h: value.h ?? 200, state: numbersOf(value), draw });
+
+/** In a plate it is as large as the words there, and is told how large its room is, `v.w` and `v.h`, also while the plate grows. */
+function drawingIn(board, key, value) {
+  let node;
+  const one = drawingOf(value, function (pen, v, tools) {
+    const [w, h] = node.now.box.slice(2).map((px) => px / board.plan.growth);
+    value.draw.call(this, pen, { ...v, w, h }, tools);
+  });
+  node = standing(board, key, one);
+  node.fills = true;
+  return node;
+}
 
 function standing(board, key, one) {
   const node = guest({});
@@ -400,11 +440,14 @@ function place(step, node, before, value) {
   const { record, d } = step;
   const kind = kindOf(node.key, value);
   const isMoved = differs(before, value, ...PLACES) || isCarried(step, before, value);
-  if (!isMoved && !(SIZES[kind] && differs(before, value, ...SIZES[kind]))) return;
+  const hasTick = kind === 'card' && [before, value].filter(({ state }) => state === 'ok').length;
+  const isTicked = hasTick === 1;
+  if (!isMoved && !isTicked && !(SIZES[kind] && differs(before, value, ...SIZES[kind]))) return;
   const at = placeAt(record, node.key, kind === 'card');
   const { film } = rig;
   const isInPlace = !isMoved && kind !== 'plate' && film?.onStage(node);
   const start = Math.max(film?.t ?? 0, node.readyAt);
-  if (isInPlace) node.change('box', at, { t: start + HALF_S, d: 0 });
+  if (isInPlace && isTicked) node.change('box', at, { d: LAST.state });
+  else if (isInPlace) node.change('box', at, { t: start + HALF_S, d: 0 });
   else node.change('box', at, d === undefined ? {} : { d });
 }

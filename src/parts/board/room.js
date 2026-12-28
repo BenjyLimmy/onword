@@ -15,7 +15,7 @@ import {
   PLACE_STYLE,
   SIDE_PX,
 } from '../shared/plate.js';
-import { kindOf } from './scenes.js';
+import { isInner, kindOf } from './scenes.js';
 
 export const SUB_STYLE = { size: 44, weight: 500 };
 export const WORDS_STYLE = { weight: 700 };
@@ -30,6 +30,8 @@ const ROW_FOOT_PX = 12;
 const ROW_GAP_PX = 8;
 /** From the side of a row to its first card. */
 export const ROW_INSET_PX = 14;
+/** The room of the tick beside the word on a card. */
+export const TICK_PX = 50;
 export const BAR_PX = { w: 420, h: 60, words: 56 };
 
 /** Lines that look like code are set in its letters: they have a sign of it, or begin with a word in capitals. */
@@ -49,7 +51,7 @@ export function needsOf(pen, key, value, room) {
   if (kind === 'plate') return needsOfPlate(pen, key, value, room);
   if (kind === 'card')
     return {
-      w: [[contentWidth(pen, value.card), 0], ...subWidth(pen, value)],
+      w: [[wordsAndTick(pen, value), 0], ...subWidth(pen, value)],
       h: [[CONTENT_PX.h + (value.sub ? SUB_HIGH_PX : 0), 0]],
     };
   if (kind === 'words') {
@@ -75,6 +77,21 @@ export function needsOf(pen, key, value, room) {
   return kind === 'draw' ? { w: [[0, w]], h: [[0, h]] } : { w: [[w, 0]], h: [[h, 0]] };
 }
 
+const wordsAndTick = (pen, { card, state }) =>
+  contentWidth(pen, card) + (state === 'ok' ? TICK_PX : 0);
+
+/** The least that a drawing and a bar ask for in a plate, when the author does not say it. */
+const INNER_PX = { draw: { w: 260, h: 170 }, bar: { w: 260 } };
+/** From what is in a plate beside a drawing to that drawing. */
+const INNER_GAP_PX = 12;
+
+/** What something that is no card asks for in a plate. */
+function needsInPlate(pen, key, value, room) {
+  const kind = kindOf(key, value);
+  const own = { ...INNER_PX[kind], ...value };
+  return kind === 'draw' ? { w: [[own.w, 0]], h: [[own.h, 0]] } : needsOf(pen, key, own, room);
+}
+
 const subWidth = (pen, { sub }, by = 0) => (sub ? [[widest(pen, sub, SUB_STYLE), by]] : []);
 
 function needsOfPlate(pen, key, value, room) {
@@ -87,6 +104,7 @@ function needsOfPlate(pen, key, value, room) {
     2 * SIDE_PX;
   const style = lineStyle(runs);
   const own = room.cardsIn(key);
+  const inner = room.innerOf(key);
   const w = [
     [title + (runs.length && own.most ? own.w + SIDE_PX : 0), 0],
     ...subWidth(pen, value, inset + 2 * SIDE_PX),
@@ -96,6 +114,7 @@ function needsOfPlate(pen, key, value, room) {
       [room.cardsIn(`${key}/${row}`).w, inset + 2 * ROW_INSET_PX],
     ]),
     ...(runs.length ? [] : [[own.w, inset + 2 * ROW_INSET_PX]]),
+    ...inner.w.map(([a, b]) => [a, b + inset]),
   ];
   const rows = holds.map((row) => rowHeight(room.cardsIn(`${key}/${row}`)));
   const direct = runs.length || holds.length ? 0 : directHeight(own);
@@ -103,10 +122,16 @@ function needsOfPlate(pen, key, value, room) {
     HEAD_PX +
     runs.length * LEVEL_PX.usual * 0.86 +
     rows.reduce((sum, h) => sum + h, 0) +
-    direct +
     (sub ? rowsOfText(sub).length * SUB_HIGH_PX : 0);
-  const gaps = (runs.length || direct || holds.length ? INSET_PX : 0) + holds.length * ROW_GAP_PX;
-  return { w, h: [[high, EDGE_PX + gaps + (sub ? 6 : 0)]] };
+  const isFilled = runs.length || direct || holds.length || inner.h.length;
+  const px = EDGE_PX + (isFilled ? INSET_PX : 0) + holds.length * ROW_GAP_PX + (sub ? 6 : 0);
+  // cards and a drawing that are never there together have the same room
+  const both = inner.isWithCards ? direct : 0;
+  const h = [
+    [high + direct, px],
+    ...inner.h.map(([a, b]) => [high + both + a, px + b + INNER_GAP_PX]),
+  ];
+  return { w, h };
 }
 
 const rowHeight = ({ most }) =>
@@ -117,10 +142,10 @@ const directHeight = (own) => (own.most ? own.most * seatHeight(own) + 2 * CARD_
 
 /** Whether a plate has more in it than its name, or was given several cells: then it takes all of its room. */
 export const isFull = (key, { runs, holds, at }, room) =>
-  !!(runs?.length || holds?.length || room.cardsIn(key).most) ||
+  !!(runs?.length || holds?.length || room.cardsIn(key).most || room.innerOf(key).h.length) ||
   (at ?? []).some((one) => Array.isArray(one) && one[0] !== one[1]);
 
-/** Where everything in a plate is, from its corner: the lines, the rows, the body for its cards, the words at its foot. */
+/** Where everything in a plate is, from its corner: the lines, the rows, the body for its cards, the `inner` one for what is no card, the words at its foot. */
 export function insideOf(key, value, { h }, g, room) {
   const { runs = [], holds = [], sub } = value;
   const head = HEAD_PX * g;
@@ -128,7 +153,10 @@ export function insideOf(key, value, { h }, g, room) {
   const own = sub ? rowsOfText(sub).length : 0;
   const small = isFull(key, value, room) ? room.smallRows(key) : own;
   const foot = small ? small * SUB_HIGH_PX * g + 6 : 0;
-  const bottom = h - EDGE_PX - (foot || INSET_PX);
+  const end = h - EDGE_PX - (foot || INSET_PX);
+  const inner = room.innerOf(key);
+  const isShared = inner.h.length > 0 && (runs.length || holds.length || inner.isWithCards);
+  const bottom = isShared ? end - pxAt(inner.h, g) - INNER_GAP_PX : end;
   const step = runs.length ? clamp((bottom - head) / runs.length, 0, LEVEL_PX.usual * g * 1.12) : 0;
   const lines = { from: head, step, h: runs.length * step + (runs.length ? 4 : 0) };
   const top = head + lines.h + (runs.length && holds.length ? ROW_GAP_PX : 0);
@@ -144,7 +172,8 @@ export function insideOf(key, value, { h }, g, room) {
     return row;
   });
   const seat = seatHeight(room.cardsIn(key)) * g;
-  return { head, lines, rows, body: [top, bottom], seat, foot: bottom + 2 };
+  const from = holds.length || inner.isWithCards ? bottom + INNER_GAP_PX : top;
+  return { head, lines, rows, body: [top, bottom], inner: [from, end], seat, foot: end + 2 };
 }
 
 /** The middle of the n-th card in the body of a plate that holds `most` at once. */
@@ -154,17 +183,34 @@ export function seatsIn({ body: [top, bottom], seat }, { most, hasSub }, g) {
   return Array.from({ length: Math.max(1, most) }, (_, i) => start + i * seat + middle);
 }
 
-export const cardWidth = (pen, { card }, g) => contentWidth(pen, card) * g;
+export const cardWidth = (pen, value, g) => wordsAndTick(pen, value) * g;
+
+/** So many px these pairs are at this growth. */
+export const pxAt = (pairs, g) => Math.max(...pairs.map(([a, b]) => a * g + b));
+
+/** The box of what stands in a plate and is no card: a drawing has all the room there, anything else its own size in the middle of it. */
+export function innerBox(pen, { key, value, plate, inside, g }, room) {
+  const [from, to] = inside.inner;
+  const all = { x: plate.x + INSET_PX, y: plate.y + from, w: plate.w - 2 * INSET_PX, h: to - from };
+  const kind = kindOf(key, value);
+  if (kind === 'draw') return all;
+  const needs = needsInPlate(pen, key, value, room);
+  const w = kind === 'bar' ? all.w : Math.min(all.w, pxAt(needs.w, g));
+  const h = Math.min(all.h, pxAt(needs.h, g));
+  return { x: all.x + (all.w - w) / 2, y: all.y + (all.h - h) / 2, w, h };
+}
 
 const NO_CARDS = { most: 0, w: 0, hasSub: false };
+const NO_INNER = { w: [], h: [], isWithCards: false };
 
 /** The cards of one scene: [the plate or row in which each stands, how wide it is there, whether it has small words]. */
 function cardsOf(pen, scene, homeOf) {
   return Object.entries(scene)
     .filter(([key, value]) => kindOf(key, value) === 'card' && value.in !== undefined)
-    .map(([, { card, sub, in: name }]) => {
+    .map(([, value]) => {
+      const { sub, in: name } = value;
       const { path, isInRow } = homeOf(scene, name);
-      const [w, small] = [contentWidth(pen, card), sub ? widest(pen, sub, SUB_STYLE) : 0];
+      const [w, small] = [wordsAndTick(pen, value), sub ? widest(pen, sub, SUB_STYLE) : 0];
       const both = w + (sub ? SUB_GAP_PX + small : 0);
       return { path, w: isInRow ? both : Math.max(w, small), hasSub: !!sub };
     });
@@ -190,10 +236,34 @@ export function readRoom(pen, scenes, { homeOf, guests }) {
       });
     }
   }
-  return {
+  const inner = new Map();
+  const room = {
     guests,
+    innerOf: (key) => inner.get(key) ?? NO_INNER,
     smallRows: (key) => small.get(key) ?? 0,
     dies: (key) => dead.has(key),
     cardsIn: (path) => cards.get(path) ?? NO_CARDS,
   };
+  for (const scene of scenes) readInner(pen, scene, { room, inner, homeOf });
+  return room;
+}
+
+/** What the plates of a scene hold that is no card, and whether cards stand beside it. */
+function readInner(pen, scene, { room, inner, homeOf }) {
+  const homesOf = (isMeant) =>
+    Object.entries(scene)
+      .filter(([key, value]) => value.in !== undefined && isMeant(key, value))
+      .map(([key, value]) => ({ key, value, home: homeOf(scene, value.in) }));
+  const withCards = new Set(
+    homesOf((key, value) => !isInner(key, value)).map(({ home }) => home.path),
+  );
+  for (const { key, value, home } of homesOf(isInner)) {
+    const { w, h, isWithCards } = room.innerOf(home.key);
+    const needs = needsInPlate(pen, key, value, room);
+    inner.set(home.key, {
+      w: [...w, ...needs.w],
+      h: [...h, ...needs.h],
+      isWithCards: isWithCards || withCards.has(home.key),
+    });
+  }
 }

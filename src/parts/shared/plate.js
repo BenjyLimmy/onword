@@ -1,7 +1,7 @@
 // How a program or a store looks: a plate with a sign and a name, and the lines that it runs. For the parts system and board.
 
 import { clamp } from '../../part/index.js';
-import { drawCross } from './content.js';
+import { contentsNow, drawCross } from './content.js';
 import { tint } from './tint.js';
 
 /** Words, and what is round them, are so large at growth 1. */
@@ -52,8 +52,11 @@ export function drawFace(pen, { w, h }, { as, own = 'surface', dead = 0, off = 0
   pen.group({ alpha: ghost }, () => pen.rect(0, 0, w, face, outline));
 }
 
-/** The signs of all plates stand on one line, with the name beside or under them. Over a name the cross takes the place of the sign. */
-export function drawName(pen, { w, name, icon, isOver, growth: g, head, dead, fill }) {
+/**
+ * The signs of all plates stand on one line, with the name beside or under them. Over a name the cross takes the place of the sign.
+ * `dies`: the cross comes at some time, and a name beside it leaves it its room.
+ */
+export function drawName(pen, { w, name, icon, isOver, growth: g, head, dead, dies, fill }) {
   const size = ICON_PX * g;
   const y = head / 2;
   const style = { ...NAME_STYLE, size: NAME_STYLE.size * g, ...(fill && { fill }) };
@@ -67,9 +70,16 @@ export function drawName(pen, { w, name, icon, isOver, growth: g, head, dead, fi
   }
   const x = SIDE_PX * g;
   if (icon) pen.icon(icon, x + size / 2, y, size, paint);
-  pen.text(name, icon ? x + size + BESIDE_PX * g : x, y, { ...style, align: 'left' });
+  const from = icon ? x + size + BESIDE_PX * g : x;
+  const room = w - from - (SIDE_PX + (dies ? CROSS_PX : 0)) * g;
+  // in a plate that was given its width it is as large as it has room
+  style.size *= Math.min(1, room / Math.max(1, nameWidth(pen, name, style)));
+  pen.text(name, from, y, { ...style, align: 'left' });
   drawCross(pen, w - 48 * g, y, 58 * g, dead);
 }
+
+const nameWidth = (pen, name, style) =>
+  Math.max(...contentsNow(name).map(([text]) => pen.measure(text, style)), 1);
 
 /**
  * The dark face of a terminal runs, a pale one does not. The line that runs now is `lit`, 0 to 1, and a red line

@@ -1,9 +1,12 @@
 // What a board says when something on it cannot be read, or cannot be true.
 
 import { quote } from '../../problems.js';
-import { isWay, kindOf, mean, waysIn } from './scenes.js';
+import { isInner, isWay, kindOf, mean, waysIn } from './scenes.js';
 
 const SOLID = ['plate', 'bar', 'cells', 'code', 'draw'];
+/** Not what stands in a plate: it is meant to lie on that. */
+const isSolid = (scene, key) =>
+  SOLID.includes(kindOf(key, scene[key])) && scene[key].in === undefined;
 /** Two things that only touch do not hide each other. */
 const TOUCH_PX = 6;
 
@@ -15,17 +18,24 @@ export function refuseWhatIsWrong(board, film) {
     film.problem(what, fix, site);
   };
   tooMuch(board, say);
+  tooLarge(board, say);
   neverThere(board, say);
   for (const [i, record] of board.scenes.entries()) {
     const now = board.plan.scenes[i];
     hidden(board, now, (what, fix) => say(what, fix, record.site));
     acrossAnEdge(board, now, (what, fix) => say(what, fix, record.site));
     noWay(now, (what, fix) => say(what, fix, record.site));
+    twoInOne(now, (what, fix) => say(what, fix, record.site));
     twice(record, board.scenes[i - 1], (what, fix) => say(what, fix, record.site));
   }
 }
 
-function tooMuch({ title, plan }, say) {
+/** What is wrong with all boards that are like each other is said of the first. */
+const shownOf = ({ boards }) => boards.filter(({ homes }) => homes.length);
+
+function tooMuch(board, say) {
+  const { title, plan, family } = board;
+  if (board !== shownOf(family)[0]) return;
   for (const { axis, needs, has, longs } of plan.tooMuch) {
     const [name, side] = axis === 'w' ? ['column', 'wide'] : ['row', 'high'];
     const list = longs.map((v, i) => [Math.round(v), i + 1]).sort(([a], [b]) => b - a);
@@ -36,6 +46,17 @@ function tooMuch({ title, plan }, say) {
       `the most take ${worst.join(' and ')}: ${less}, or make a second board for the rest`,
     );
   }
+}
+
+/** The letters that the author asks for have no room. */
+function tooLarge(board, say) {
+  const { plan, family } = board;
+  if (!(family.letters > plan.most + 0.005) || board !== shownOf(family)[0]) return;
+  const most = Math.floor(plan.most * 100) / 100;
+  say(
+    `${board.title} has letters: ${family.letters}, and there is room for ${most}`,
+    `write letters: ${most}, or put less on it`,
+  );
 }
 
 /** A way comes when both of its ends are there. This one never does. */
@@ -56,7 +77,7 @@ function neverThere({ scenes, title }, say) {
 
 /** Two things in one place. */
 function hidden({ title }, { scene, boxes }, say) {
-  const list = [...boxes].filter(([key]) => SOLID.includes(kindOf(key, scene[key])));
+  const list = [...boxes].filter(([key]) => isSolid(scene, key));
   for (const [i, [name, a]] of list.entries())
     for (const [other, b] of list.slice(i + 1)) {
       const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -69,11 +90,24 @@ function hidden({ title }, { scene, boxes }, say) {
     }
 }
 
+/** A plate has one room for what is no card. */
+function twoInOne({ scene }, say) {
+  const inner = Object.entries(scene).filter(([key, value]) => isInner(key, value));
+  const byHome = Map.groupBy(inner, ([, value]) => mean(scene, value.in).key);
+  for (const [home, [one, other]] of byHome)
+    if (other)
+      say(
+        `${quote(one[0])} and ${quote(other[0])} stand in ${quote(home)} at once, and it has room for one of them`,
+        `draw both in one { draw, in: ${quote(home)} }, or let the first go when the second comes: { ${quote(one[0])}: null }`,
+      );
+}
+
 /** Words over the edge of a thing belong to nothing. */
 function acrossAnEdge({ title }, { scene, boxes }, say) {
   const list = [...boxes];
-  for (const [name, a] of list.filter(([key]) => kindOf(key, scene[key]) === 'words'))
-    for (const [other, b] of list.filter(([key]) => SOLID.includes(kindOf(key, scene[key])))) {
+  const areWords = ([key]) => kindOf(key, scene[key]) === 'words' && scene[key].in === undefined;
+  for (const [name, a] of list.filter(areWords))
+    for (const [other, b] of list.filter(([key]) => isSolid(scene, key))) {
       const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
       const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
       if (w < TOUCH_PX || h < TOUCH_PX || (w > a.w - TOUCH_PX && h > a.h - TOUCH_PX)) continue;

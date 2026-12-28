@@ -1,12 +1,25 @@
 // Where everything on a board is, in each of its scenes.
 
+import { clamp } from '../../part/index.js';
 import { boxOfCell, cellOf, FULL, gridOf, placed } from './grid.js';
-import { cardWidth, insideOf, isFull, needsOf, ROW_INSET_PX, readRoom, seatsIn } from './room.js';
+import {
+  cardWidth,
+  innerBox,
+  insideOf,
+  isFull,
+  needsOf,
+  pxAt as px,
+  ROW_INSET_PX,
+  readRoom,
+  seatsIn,
+} from './room.js';
 import { routeBetween, tidy } from './route.js';
-import { isWay, kindOf, mean, waysIn } from './scenes.js';
+import { isInner, isWay, kindOf, mean, waysIn } from './scenes.js';
 
 const LEVELLINGS = 3;
 const PAIR_PX = 20;
+/** So wide is the room at the right of the foot that the sign for time to think takes, with some air. */
+const SIGN_PX = 168;
 /** Between two words at the foot of the picture. */
 const FOOT_APART_PX = 80;
 
@@ -22,18 +35,20 @@ const homeOf = (scene, name) => {
   return { key, path: row === undefined ? key : `${key}/${row}`, isInRow: row !== undefined };
 };
 
-/** `scenes`: [{ values, trips }]; `guests(key)`: the size of a part that stands on the board. */
-export function planBoard(pen, scenes, guests) {
+/** `scenes`: [{ values, trips, isAnew, isFirst, isToThink }], `isFirst`: of its board, `isToThink`: the viewer thinks while it stands; `guests(key)`: the size of a part that stands on the board; `letters`: how large the author wants the words. */
+export function planBoard(pen, scenes, { guests, letters, isClose }) {
   const placeOf = placed(scenes.map(({ values }) => values));
   const all = scenes.map(({ values }) =>
     Object.fromEntries(Object.entries(values).map(([key, value]) => [key, placeOf(key, value)])),
   );
   const room = readRoom(pen, all, { homeOf, guests });
   const needs = needsOfAll(pen, all, room);
-  const footAt = (g) => footOf(all, needs, g);
+  const isToThink = (i) => scenes[i].isToThink;
+  const footAt = (g) => footOf(all, needs, { g, isToThink });
   const grid = gridOf(
     [...needs.values()].filter(({ cell }) => cell),
     footAt,
+    { letters, isClose },
   );
   const foot = footAt(grid.growth);
   const plan = { ...grid, needs, scenes: [], room };
@@ -68,14 +83,20 @@ function needsOfAll(pen, all, room) {
 }
 
 const isAtFoot = (key, value) =>
-  kindOf(key, value) === 'words' && !value.at && value.x === undefined && value.y === undefined;
+  kindOf(key, value) === 'words' &&
+  value.in === undefined &&
+  !value.at &&
+  value.x === undefined &&
+  value.y === undefined;
 
-/** The words at the foot of the picture: those that are ever there together stand side by side. */
-function footOf(all, needs, g) {
+/** The words at the foot of the picture: those that are ever there together stand side by side. Those that are there while the viewer thinks go to the left as far as they can, for the sign at their right. */
+function footOf(all, needs, { g, isToThink }) {
   const groups = [];
-  for (const scene of all) {
+  const bySign = new Set();
+  for (const [i, scene] of all.entries()) {
     const keys = Object.keys(scene).filter((key) => isAtFoot(key, scene[key]));
     if (!keys.length) continue;
+    if (isToThink(i)) for (const key of keys) bySign.add(key);
     const met = groups.filter((group) => keys.some((key) => group.includes(key)));
     const one = [...new Set([...met.flat(), ...keys])];
     for (const group of met) groups.splice(groups.indexOf(group), 1);
@@ -90,7 +111,8 @@ function footOf(all, needs, g) {
   for (const keys of groups) {
     const sizes = keys.map(sizeOf);
     const wide = sizes.reduce((sum, one) => sum + one.w + FOOT_APART_PX, -FOOT_APART_PX);
-    let x = 960 - wide / 2;
+    const right = keys.some((key) => bySign.has(key)) ? SIGN_PX : 0;
+    let x = clamp(FULL.x + FULL.w - right - wide, FULL.x, 960 - wide / 2);
     w = Math.max(w, wide);
     for (const [i, key] of keys.entries()) {
       at.set(key, { ...sizes[i], x });
@@ -100,8 +122,6 @@ function footOf(all, needs, g) {
   }
   return { at, w, h };
 }
-
-const px = (pairs, g) => Math.max(...pairs.map(([a, b]) => a * g + b));
 
 /** The box of one thing in a scene, and its cell if it may go up and down in it. */
 function boxOf(pen, key, value, { plan, foot }) {
@@ -140,11 +160,18 @@ function standIn(pen, scene, { plan, foot }) {
   for (const [key, box] of boxes)
     if (kindOf(key, scene[key]) === 'plate')
       insides.set(key, insideOf(key, scene[key], box, g, room));
+  for (const [key, value] of Object.entries(scene)) {
+    if (!isInner(key, value)) continue;
+    const { key: home } = mean(scene, value.in);
+    if (!insides.has(home)) continue;
+    const own = { key, value, plate: boxes.get(home), inside: insides.get(home), g };
+    boxes.set(key, innerBox(pen, own, room));
+  }
   return { scene, boxes, insides, free, g, room, levels: new Map() };
 }
 
-function planScene(pen, now, { trips, isAnew, i }, { plan, seats }) {
-  const before = plan.scenes[i - 1];
+function planScene(pen, now, { trips, isAnew, isFirst, i }, { plan, seats }) {
+  const before = isFirst ? null : plan.scenes[i - 1];
   const ways = routesOf(now, before?.now);
   const cards = seatCards(pen, now, { ways, seats: isAnew ? new Map() : seats, trips, all: seats });
   const paths = new Map(
@@ -152,7 +179,8 @@ function planScene(pen, now, { trips, isAnew, i }, { plan, seats }) {
   );
   now.ways = ways;
   const { scene, boxes, insides, g } = now;
-  return { now, scene, boxes, insides, ways, cards, paths, g };
+  const kinds = new Map(Object.entries(scene).map(([key, value]) => [key, kindOf(key, value)]));
+  return { now, scene, kinds, boxes, insides, ways, cards, paths, g };
 }
 
 /** On which height a way meets this: that of a line or a row, or of the one card that a plate holds; null where any will do. */
@@ -208,15 +236,18 @@ function levelNames(stands) {
 }
 
 const SOLID = ['plate', 'code', 'cells', 'draw'];
+/** What a way goes round. What stands in a plate is in nobody's way. */
+const isSolid = (scene, key) =>
+  SOLID.includes(kindOf(key, scene[key])) && scene[key].in === undefined;
 
 /** The ways of a scene. One that was there before stays as it is, as long as nothing on it is another. */
 function routesOf(now, before) {
   const { scene, boxes } = now;
   const found = waysIn(scene).filter(({ from, to }) => boxes.has(from.key) && boxes.has(to.key));
   const solid = ({ scene: values, boxes: all }) =>
-    JSON.stringify([...all].filter(([key]) => SOLID.includes(kindOf(key, values[key]))));
+    JSON.stringify([...all].filter(([key]) => isSolid(values, key)));
   const isSame = before && solid(now) === solid(before);
-  const plates = [...boxes].filter(([key]) => SOLID.includes(kindOf(key, scene[key])));
+  const plates = [...boxes].filter(([key]) => isSolid(scene, key));
   const routes = new Map();
   for (const { key } of found)
     if (isSame && before.ways.has(key)) routes.set(key, before.ways.get(key));
