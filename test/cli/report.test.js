@@ -82,6 +82,25 @@ test('report: too many sounds are told with the option that leaves the named one
   ok(/^ {2}8 within a second .*: 0\.0 and 0\.5, .*, and 2 more s/.test(told({ close })[0]));
 });
 
+test('report: one event that is heard twice is told with both lines and with what leaves one sound', () => {
+  const told = (...twice) =>
+    printed((say) => reportTooMany({ aMinute: null, close: [], twice }, true, say))
+      .map((text) => text.trim())
+      .join(' ');
+  const sound = (t, line, kind = 'no') => ({ kind, t, line });
+  const apart = told([sound(401.43, 38), sound(401.73, 588)]);
+  ok(
+    /"no" at 401\.4 and 401\.7 s, on lines 38 and 588\. state: 'no' is heard by itself/.test(apart),
+  );
+  const inOne = told([sound(3, 7, 'ok'), sound(3.8, 7, 'ok')]);
+  ok(
+    /"ok" at 3\.0 and 3\.8 s, both on line 7\. .*\.to\(\{\}, \{ d: 2, sound: 'ok' \}\)$/.test(
+      inOne,
+    ),
+  );
+  ok(!/by itself/.test(inOne), inOne);
+});
+
 test('report: five remarks at most, all of them with --all', () => {
   const found = { problems: [], findings: Array.from({ length: 9 }, (_, i) => remark(i + 1)) };
   const short = printed((say) => reportProblems(found, '', { say }));

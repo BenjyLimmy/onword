@@ -259,10 +259,10 @@ export class Film extends Stage {
     return sound;
   }
 
-  /** A sound that the author gave its name, or the one of what fails: heard also with sounds: 'named'. */
-  namedSound(kind, t) {
+  /** A sound that the author gave its name, or the one of what fails: heard also with sounds: 'named'. `at`: where it is written; `isListed`: with the value at which it is heard, beside others. */
+  namedSound(kind, t, { at = site(), isListed = false } = {}) {
     const sound = this.sound(kind, t);
-    if (sound) sound.isNamed = true;
+    if (sound) Object.assign(sound, { isNamed: true, line: lineOf(at), isListed });
     return sound;
   }
 

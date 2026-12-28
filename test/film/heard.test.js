@@ -273,11 +273,55 @@ test("heard: with sounds: 'named' only what has a sound in its cue is, and what 
 test('heard: more than five a minute are too many, and so are two of different words within a second', () => {
   const at = (...times) => times.map(([t, cue]) => ({ kind: 'tick', t, cue }));
   const spread = at([1, 1], [12, 2], [24, 3], [36, 4], [48, 5], [59, 6]);
-  same(tooMany(spread, 60), { aMinute: 6, close: [] });
-  same(tooMany(spread.slice(1), 60), { aMinute: null, close: [] });
+  same(tooMany(spread, 60), { aMinute: 6, close: [], twice: [] });
+  same(tooMany(spread.slice(1), 60), { aMinute: null, close: [], twice: [] });
   same(tooMany(at([1, 1], [2, 2]), 10).aMinute, null, 'a short film:');
   same(tooMany(at([1, 1], [1.4, 1], [2.1, 2], [4, undefined], [4.5, undefined]), 60).close, [
     [1.4, 2.1],
     [4, 4.5],
   ]);
+});
+
+test('heard: one event with the same sound twice is told with both lines, and a series or a list is not', () => {
+  const twiceIn = (move) => {
+    const film = build(() => {
+      const [phone, server] = [box('phone'), box('server')];
+      const pic = custom({
+        w: 80,
+        h: 80,
+        state: { x: 0 },
+        draw: (pen, s) => pen.circle(40 + s.x, 40, 10, { fill: 'ink' }),
+      });
+      const much = value(0);
+      show(row(phone, server, pic, number(much)));
+      say`One ${() => move({ phone, pic, much })}two three four five six seven eight nine ten.`;
+    });
+    const { twice, close } = tooMany(schedule(film.sounds, film.duration), film.duration);
+    same(close, []);
+    return twice.map((pair) => pair.map(({ kind, line }) => [kind, line]));
+  };
+  const [[[kind, first], [again, second]], ...more] = twiceIn(({ phone, pic }) => {
+    phone.set({ state: 'no' });
+    pic.to({ x: 20 }, { d: 0.5, sound: 'no' });
+  });
+  same([kind, again, second - first, more], ['no', 'no', 1, []]);
+  same(
+    twiceIn(({ pic }) => pic.to({ x: 10 }, { x: 20 }, { d: 1.6, sound: 'no' })).length,
+    1,
+    'after each of two steps:',
+  );
+  const meant = {
+    'one step': ({ pic }) => pic.to({ x: 10 }, { d: 0.8, sound: 'no' }),
+    'two steps with the sound at the end': ({ pic }) =>
+      pic.to({ x: 10 }, { x: 20 }, { d: 1.6 }).to({}, { d: 1.6, sound: 'no' }),
+    'a series': ({ pic }) => pic.to({ x: 10 }, { x: 20 }, { x: 30 }, { d: 2.4, sound: 'no' }),
+    'a list of values': ({ much }) => much.run(60, { d: 2, sound: { no: [10, 30] } }),
+    'two that are far from each other': ({ pic }) =>
+      pic.to({ x: 10 }, { x: 20 }, { d: 3, sound: 'no' }),
+    'two different ones': ({ phone, pic }) => {
+      phone.set({ state: 'no' });
+      pic.to({ x: 20 }, { d: 0.5, sound: 'arrive' });
+    },
+  };
+  for (const [name, move] of Object.entries(meant)) same(twiceIn(move), [], name);
 });

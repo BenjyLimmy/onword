@@ -141,8 +141,29 @@ export function reportSounds(heard, say = console.log) {
 
 const PAIRS = 6; // of sounds that are told of
 
+/** One event that is heard twice: where both sounds are written, and what leaves one. */
+function reportTwice(twice, say) {
+  if (!twice.length) return;
+  const shown = twice.slice(0, PAIRS).map(([a, b]) => {
+    const [one, other] = [a, b].map(({ line }) => lineText(line));
+    const where = one === other ? `, both on line ${one}` : `, on lines ${one} and ${other}`;
+    return `"${a.kind}" at ${a.t.toFixed(1)} and ${b.t.toFixed(1)} s${where}`;
+  });
+  const more = twice.length > PAIRS ? `; and ${twice.length - PAIRS} more` : '';
+  const [inOneCall] = twice.find(([a, b]) => a.line === b.line) ?? [];
+  const mend = [
+    twice.some(([a, b]) => a.line !== b.line) &&
+      "state: 'no' is heard by itself, so what happens beside it needs no sound",
+    inOneCall &&
+      `.to(a, b, { d: 2, sound: '${inOneCall.kind}' }) is heard after a and after b; once, at the end: .to(a, b, { d: 2 }).to({}, { d: 2, sound: '${inOneCall.kind}' })`,
+  ].filter(Boolean);
+  const text = `the same sound twice within a second, where one thing happens: ${shown.join('; ')}${more}. ${mend.join('. ')}`;
+  for (const [i, line] of wrap(text, WIDTH - 7).entries()) say(`${i ? '       ' : '  '}${line}`);
+}
+
 /** Effects that are too many, or too close to each other, to say anything. `isNamedOnly`: the film has sounds: 'named' already. */
-export function reportTooMany({ aMinute, close }, isNamedOnly, say = console.log) {
+export function reportTooMany({ aMinute, close, twice = [] }, isNamedOnly, say = console.log) {
+  reportTwice(twice, say);
   if (aMinute) {
     const mend = isNamedOnly
       ? 'take sound: from what explains nothing'
