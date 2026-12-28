@@ -1,7 +1,9 @@
 """What is written to out.json."""
 
 import json
+import math
 
+from settings import VOICES
 from store import line_key, read_sound, save_json, save_sound, sound_seconds, touch
 
 
@@ -30,7 +32,17 @@ def _join_parts(store, parts):
     return wav, json.loads(file.read_text())
 
 
-def line_result(store, parts, spelled):
+def pitch_of(who, parts):
+    """In Hz: how high the line was said, and how high this voice usually is. Of several takes the
+    one farthest from that; None where nobody measured it."""
+    usual = VOICES[who]["pitch_hz"]
+    measured = [part.verdict["pitch"] for part in parts if part.verdict.get("pitch")]
+    if not measured:
+        return None
+    return [max(measured, key=lambda hertz: abs(math.log(hertz / usual))), usual]
+
+
+def line_result(store, who, parts, spelled):
     for part in parts:
         verdict = store.verdict(part.verdict["key"])
         take = store.take(part.verdict["take"])
@@ -55,6 +67,7 @@ def line_result(store, parts, spelled):
         takes=max(part.takes for part in parts),
         flat=flat,
         spelled=spelled,
+        pitch=pitch_of(who, parts),
     )
 
 

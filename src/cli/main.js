@@ -20,12 +20,13 @@ ${COMMAND} look <film.mp4> --every 2         a film that is made, without its fi
        --words  each sentence with its last picture   --from 8:20 --to 8:32  a stretch, also with one of the other two   --phone  390 px wide, as a phone held upright shows it
        12 8:26.4  frames in full size at these seconds
 ${COMMAND} look <new.mp4> --against <old.mp4>  where two of them differ, as stretches with their seconds, and both side by side at each; whether sound and subtitles are the same. 1 when anything differs
+${COMMAND} say '<sentence>' '<or so>'         speaks one sentence, in one wording or several, without a film: how each was understood, its pitch, and where the sound lies. --ask: with the voice of the learner
 ${COMMAND} parts [name]                      what a film can show; with a name: its arguments, verbs, an example and its picture
 ${COMMAND} patterns [name]                   short films to start from, and when to use each; with a name: its code and its picture
 ${COMMAND} setup [--voice]                   looks for what is needed and fetches the browser; with --voice the built-in voice too
 ${COMMAND} clean                             removes what no film has used for 30 days
 --night, --paper                         check, look, make, parts and patterns in the dark or the light theme, whatever theme the film gives itself
---voice none | qwen | '<command>'        check, look and make: who speaks. none: a film without speech; a command: a program of your own`;
+--voice none | qwen | '<command>'        check, look, make and say: who speaks. none: a film without speech; a command: a program of your own`;
 
 const flag = { type: 'boolean' };
 const text = { type: 'string' };
@@ -61,6 +62,11 @@ const COMMANDS = {
     options: { voice: text },
     most: 1,
     run: async (...given) => (await import('./commands/voice.js')).voice(...given),
+  },
+  say: {
+    options: { voice: text, ask: flag },
+    most: Infinity,
+    run: async (...given) => (await import('./commands/say.js')).say(...given),
   },
   parts: {
     options: THEME,

@@ -2,7 +2,10 @@
 
 import unittest
 
-from result import word_times
+from types import SimpleNamespace
+
+from result import pitch_of, word_times
+from settings import VOICES
 
 
 class WordTimes(unittest.TestCase):
@@ -12,3 +15,13 @@ class WordTimes(unittest.TestCase):
 
     def test_a_word_ends_with_the_sound(self):
         self.assertEqual(word_times([["more.", 1.2, 1.9]], 1.75), [[1.2, 1.75]])
+
+
+class Pitch(unittest.TestCase):
+    def test_of_several_takes_the_one_farthest_from_the_usual_voice_is_told(self):
+        usual = VOICES["narrator"]["pitch_hz"]
+        parts = [SimpleNamespace(verdict=dict(pitch=hertz)) for hertz in (usual + 1, usual - 20)]
+        self.assertEqual(pitch_of("narrator", parts), [usual - 20, usual])
+
+    def test_what_was_never_measured_is_not_told(self):
+        self.assertIsNone(pitch_of("narrator", [SimpleNamespace(verdict={})]))

@@ -12,7 +12,7 @@ export const NOTHING_ELSE = {
   spoken: 0,
   waited: 0,
 };
-const LINE = { faults: [], takes: 1, flat: [], spelled: {} };
+const LINE = { faults: [], takes: 1, flat: [], spelled: {}, pitch: null };
 
 const isTime = (time) => Number.isFinite(time) && time >= 0;
 const isWordTime = (word) =>

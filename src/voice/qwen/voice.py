@@ -37,12 +37,12 @@ lines.json
             waiting "voice" ends when a newer job for the same film comes, and leaves it its place
 
 out.json
-  lines     [{ wav, duration, words: [[from, to], ...], faults, takes, flat, spelled } or null, ...]
+  lines     [{ wav, duration, words: [[from, to], ...], faults, takes, flat, spelled, pitch } or null, ...]
             times from the start of the wav; faults: [[word, what is wrong, in how many takes]],
             only when every take of a sentence was refused, then this is the best of them; flat:
             questions that sound like a statement in every right take, which refuses nothing;
             spelled: { word: [spelling, ...] } of words that were refused in one spelling and then
-            spoken in another, the last one is heard
+            spoken in another, the last one is heard; pitch: [Hz, the usual of this voice]
   guessed   [{ word, say, why }]       words that no list knows
   ways      [{ word, lines, heard }]   names said in two ways
   spoken    seconds of sound; rounds; waited: seconds for other films
@@ -249,7 +249,8 @@ def make(job, out, folder, cached=False, boss=None):
     if script.need and not cached:
         session.run()
     lines = [
-        parts and line_result(store, parts, spellings_tried(entry["line"]))
+        parts
+        and line_result(store, entry["line"]["who"], parts, spellings_tried(entry["line"]))
         for entry, parts in zip(script.lines, script.plans)
     ]
     waited = seconds_spent.pop("waited", 0.0)

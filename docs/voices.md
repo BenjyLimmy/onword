@@ -10,7 +10,7 @@ onword make film.js --voice 'node my-voice.js'    your own program
 export ONWORD_VOICE='node /full/path/my-voice.js' the same for every command
 ```
 
-`check` and `look` take the same setting: they use the times of lines that were spoken before. A voice that was asked for and fails is an error. onword never changes to another voice by itself. The built-in voice has the name `qwen`: `--voice qwen` asks for it where `ONWORD_VOICE` names another.
+`check`, `look` and `say` take the same setting: they use the times of lines that were spoken before. A voice that was asked for and fails is an error. onword never changes to another voice by itself. The built-in voice has the name `qwen`: `--voice qwen` asks for it where `ONWORD_VOICE` names another.
 
 ## No voice
 
@@ -33,6 +33,8 @@ Every line is listened to by speech recognition before it is used. A line with a
 ```js
 film('Two copies', { terms: { kubectl: 'cube control' } }, () => { ... });
 ```
+
+`onword say 'When is the clock wrong?' 'How do you know that the clock is wrong?'` speaks a sentence without a film, in one wording or in several. Of each it tells whether every word was understood, or what was heard instead, how far its pitch lies from that of the voice, and where the sound lies. `--ask` takes the voice of the learner.
 
 Words that belong together are one term: `{ 'been read': 'been red' }` changes "read" there and leaves "you can read it" as it is. With enough words beside it a term is for one line only.
 
@@ -93,6 +95,7 @@ With `--cached` it must speak nothing: it gives what it already has, and `null` 
 | `takes` | how often the line was spoken. Left out: once |
 | `spelled` | the words that were refused in one spelling and then spoken in another: `{ "PostgreSQL": ["Postgres", "post gress"] }`, the last one is heard; `make` does not propose these again. Left out: none |
 | `flat` | the questions of the line, as text, that sound like a statement; `make` tells of them and refuses nothing. Left out: none |
+| `pitch` | how high the line was said and how high this voice usually is, in Hz: `[118, 121]`; `onword say` tells it. Left out: not measured |
 
 **How it ends**, its exit code:
 

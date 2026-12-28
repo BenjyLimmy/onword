@@ -118,7 +118,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
 1. **Read the narration alone, before any drawing.** `onword words film.js` (or a table in `words.md`) names what is too long, hard to hear or absolute; `onword words words.md --against film.js` later says whether the film has every sentence. Ask 'why?' and 'or else?' after each sentence: what the film does not answer is a hole.
 2. **Then write the whole film in one go.** `onword parts custom`, `value` and `zoom` tell all that a drawing takes. A film may import files beside it.
-3. **`onword check film.js`** names in seconds what refuses the film, each with a repair, then remarks: first those on what a picture says, which are read one by one, then the pace. Mend all of it in one edit. Do not wait for the voice.
+3. **`onword check film.js`** names in seconds what refuses the film, each with a repair, then remarks: first those on what a picture says, then the pace. Mend all in one edit. Do not wait for the voice.
 4. **Look at the story**: the sheet that `check` names. Does each frame show what is said?
 5. **Look at the movement**: `onword look film.js --strips`, a row for each sentence; `18-21` shows 12 frames of one, `18-21 83-89` several in one sheet. Is the sender still alive? Does each thing change at its word, and the effect begin where the cause arrives?
 6. **Look at frames that you did not choose**: `onword look film.js 5 15 25 35`. Read each without its words: what does every bar, line, frame and colour claim, and is it true?
@@ -151,7 +151,7 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 | You see | Write |
 |---|---|
 | two charts of one amount, which do not agree by eye | one drawing with one scale |
-| the voice refuses a short line again and again | four words or more |
+| the voice refuses a line | four words or more; `onword say 'so' 'or so'` tells how each is heard |
 | a word said wrong | `film(title, { terms: { kubectl: 'cube control' } }, ...)` |
 
 What onword lacks: draw it, and propose an issue.
