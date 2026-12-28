@@ -1,6 +1,6 @@
 // A drawing that goes over into another state without moving there: what changes fades away, and comes in as it is then.
 import { inspect } from '../../draw/index.js';
-import { problem } from '../../part/index.js';
+import { problem, readBy, seenAt } from '../../part/index.js';
 import { quote } from '../../problems.js';
 import { clamp, clock, smooth } from '../../time/index.js';
 
@@ -12,7 +12,8 @@ const FADE_SHARE = 0.44;
 export const atHalf = (u) => (u < 0.5 ? 0 : 1);
 
 /** How much is seen of what changes, `u` of the time after the beginning. */
-const seenAt = (u) => smooth(clamp((u < 0.5 ? FADE_SHARE - u : u - 1 + FADE_SHARE) / FADE_SHARE));
+const shareSeen = (u) =>
+  smooth(clamp((u < 0.5 ? FADE_SHARE - u : u - 1 + FADE_SHARE) / FADE_SHARE));
 
 /** The jump in which a drawing is now: { t, d, names }, or nothing. */
 export const jumpNow = ({ jumps }) =>
@@ -68,13 +69,29 @@ export function tellMovedParts(node, next) {
   }
 }
 
-/** What a drawing draws, and what it draws on the other side of the jump, at this very moment. */
-export function bothSides(node, { t, d, names }, s) {
+/** How much is seen, at this very moment, of what differs on the two sides of a jump or a turn; and `drawOther(draw)`: what is drawn with the state on the other side. */
+export function bothSides(node, { t, d, names, values = [] }, s) {
   const isBefore = clock.t < t + d / 2;
   const there = isBefore ? t + d : t;
-  const other = Object.fromEntries(names.map((name) => [name, node.tracks[name].at(there)]));
-  return { other: { ...s, ...other }, share: seenAt((clock.t - t) / d) };
+  const drawOther = (draw) =>
+    seenAt(values, there, () => {
+      const follow = [...values].length
+        ? node.def.states.filter((name) => node.tracks[name].live && !names.includes(name))
+        : [];
+      const other = [
+        ...follow.map((name) => [name, node.tracks[name].at(clock.t)]),
+        ...names.map((name) => [name, node.tracks[name].at(there)]),
+      ];
+      draw({ ...s, ...Object.fromEntries(other) });
+    });
+  return { drawOther, share: shareSeen((clock.t - t) / d) };
 }
+
+/** The values that the states of a drawing follow, also inside of functions. */
+export const followedBy = ({ tracks, def }) =>
+  readBy(() => {
+    for (const name of def.states) if (tracks[name].live) tracks[name].target()?.();
+  });
 
 const HEAD_LENGTH = { g: 10, k: 6 }; // of a group and a window: all but what follows from the content
 const CONTENT = { g: 11, k: 6 };
@@ -176,5 +193,5 @@ export function bothInOne(pen, drawOld, drawNew, p) {
   drawNew();
   const fresh = list.splice(before);
   const [now, other] = p < 0.5 ? [old, fresh] : [fresh, old];
-  list.push(...fadeWhatDiffers(now, other, seenAt(p)));
+  list.push(...fadeWhatDiffers(now, other, shareSeen(p)));
 }

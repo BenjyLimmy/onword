@@ -66,3 +66,23 @@ export function turnIn({ from, d }, isAlone, isGiven) {
   const long = isAlone && isGiven ? d : Math.min(d, LAST.turn);
   return { t: isAlone ? from : from + (d - long) / 2, d: long };
 }
+
+/** Whether this state still is the value() that it began as: .to({ x: 3 }) of the drawing gives it a number of its own. */
+const isLed = ({ tracks }, follows, name) =>
+  !!follows[name] && tracks[name].target() === tracks[name].first;
+
+/** The numbers of a patch that are meant for a value() which a state follows. */
+export const ledBy = (node, follows, patch) =>
+  Object.entries(patch).filter(
+    ([name, value]) => isLed(node, follows, name) && Number.isFinite(value),
+  );
+
+/** All else of it, without what stays as it is: the state follows its value. */
+export const withoutLed = (node, follows, patch) =>
+  Object.fromEntries(
+    Object.entries(patch).filter(
+      ([name, value]) =>
+        !isLed(node, follows, name) ||
+        !(Number.isFinite(value) || value === node.tracks[name].first),
+    ),
+  );

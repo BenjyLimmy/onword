@@ -24,6 +24,7 @@ import {
   bothSides,
   fadeWhatDiffers,
   firstOf,
+  followedBy,
   JUMP_S,
   jumpNow,
   knownStart,
@@ -31,7 +32,7 @@ import {
   turnsNow,
 } from './jump.js';
 import { namedPlace, tellEmptyPlaces } from './named-places.js';
-import { fitting, isFollowed, onlyTurns, statesOf, turnIn } from './states.js';
+import { fitting, isFollowed, ledBy, onlyTurns, statesOf, turnIn, withoutLed } from './states.js';
 
 /** Names of `s` that get their values from here: a state with one of them would never be seen. The documents list them from here, and a test finds each that is missing. */
 export const OWN_NAMES =
@@ -121,8 +122,8 @@ const isWholePicture = ({ w, h }) => w >= STAGE.w && h >= STAGE.h;
 /** Its named places, without the parts that stand at them. */
 const placesOf = (pic) => pic.kids.filter((kid) => kid.def === namedPlace.def);
 
-/** The part for one drawing: `states` are its props, `places` its named places. */
-const makePart = (picture, { name, states, places, ends }) =>
+/** The part for one drawing: `states` are its props, `follows` the value() that one of them is, `places` its named places. */
+const makePart = (picture, { name, states, follows, places, ends }) =>
   part('custom', {
     ends,
     holds: true,
@@ -171,9 +172,9 @@ const makePart = (picture, { name, states, places, ends }) =>
       const sides = [...turnsNow(this, jump), ...(jump ? [jump] : [])]
         .map((one) => bothSides(this, one, s))
         .toSorted((a, b) => a.share - b.share);
-      for (const { other, share } of sides) {
+      for (const { drawOther, share } of sides) {
         const now = list.splice(before);
-        drawPicture(this, picture, pen, other);
+        drawOther((other) => drawPicture(this, picture, pen, other));
         list.push(...fadeWhatDiffers(now, list.splice(before), share));
       }
       oneAfterTheOther(list.slice(before));
@@ -188,17 +189,28 @@ const makePart = (picture, { name, states, places, ends }) =>
         const own = fitting(this, patch);
         const next = knownStart(from, this) === 'start' ? { ...firstOf(this), ...own } : own;
         const d = checkSeconds(given, '.jump(state', 'state') ? (given ?? JUMP_S) : JUMP_S;
-        if (!film?.onStage(this) || film.still) return this.set(next);
+        const led = ledBy(this, follows, next);
+        if (!film?.onStage(this) || film.still) {
+          for (const [name, value] of led) follows[name].set(value);
+          return this.set(withoutLed(this, follows, next));
+        }
         tellMovedParts(this, next);
         const t = Math.max(film.t, this.readyAt);
-        const names = Object.keys(next).filter((name) => states[name]);
+        // a value that it follows goes over with it: named here, or set beside this in the same function
+        const leap = { at: film.t, t, d, moved: new Set() };
+        for (const value of followedBy(this)) value.leapWith(leap);
+        for (const [name, value] of led) follows[name].leapTo(value);
+        const rest = withoutLed(this, follows, next);
+        const names = Object.keys(rest).filter((name) => states[name]);
         soundedAs(knownSound(sound), () => {
-          for (const [name, value] of Object.entries(next)) {
+          for (const [name, value] of Object.entries(rest)) {
             if (states[name]) this.change(name, value, { t, d, ease: atHalf });
             else this.set({ [name]: value });
           }
         });
-        this.jumps = [...(this.jumps ?? []), { t, d, names, from, line: lineOf(site()) }];
+        if (!names.length) film.note(this, t, d, 'change');
+        const jump = { t, d, names, from, values: leap.moved, line: lineOf(site()) };
+        this.jumps = [...(this.jumps ?? []), jump];
         this.ready = Math.max(this.ready, t + d);
         return this;
       },
@@ -279,7 +291,8 @@ export const custom = ({
   const entries = Object.entries(state);
   const states = statesOf(state, [steps].flat(), name ? `custom ${quote(name)}` : 'custom()');
   const followed = Object.fromEntries(entries.filter(([, value]) => isFollowed(value)));
-  return makePart(picture, { name, states, places, ends: knownEnds(ends, states) })({
+  const follows = Object.fromEntries(entries.filter(([, value]) => value?.isValue));
+  return makePart(picture, { name, states, follows, places, ends: knownEnds(ends, states) })({
     ...followed,
     ...options,
   });

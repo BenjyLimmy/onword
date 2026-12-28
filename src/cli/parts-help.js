@@ -73,6 +73,7 @@ state: names that are taken: ${OWN_NAMES.join(' ')}
   Put no ease() on a state again: it is soft already. even: true is for a fall, a clock, equal steps
   A state that is a word turns over at once, in ${LAST.turn} s; in one step with numbers that glide, at the half of their time. So does a number named in steps: ['tries'].
   Any other number passes all that lies between: from 0 to 5 a counter shows 1, 2, 3 and 4, and a list of words the words between
+  A value() that a state follows goes over with .jump() too: name it, .jump({ now: 0 }), or .set() it in the same function. A .to() or .run() of it behind that begins when the jump is over
   sound: ${SOUNDS.join(' ')}; ${HEARD_FIRST.join(' and ')} are heard when the movement begins, write all along, the others when it ends. Without it a drawing is silent
   .to(a, b, { d: 4, sound: 'arrive' }) is heard at each step, a and b. Once, when all is over: .to(a, b, { d: 4 }).to({}, { d: 4, sound: 'arrive' })
 A drawing that draws nothing keeps a place free: lines go through it.

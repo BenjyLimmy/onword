@@ -25,6 +25,12 @@ export class Value {
     this.awaited = [];
     /** Since when it goes on by itself, or comes to rest after that. */
     this.flowsFrom = undefined;
+    /** A drawing that follows it goes over into another case, { at, t, d }: `at` is the moment at which that was written. */
+    this.leap = undefined;
+    /** What is written next begins when that is over. */
+    this.ready = 0;
+    /** The second for which it is read in place of the present one: see seenAt(). */
+    this.asOf = undefined;
     this.site = site();
     rig.film?.values.push(this);
     if (!rig.running) madeOutsideFilm.add(this);
@@ -34,13 +40,35 @@ export class Value {
   }
   get now() {
     clock.watch?.add(this);
+    if (this.asOf !== undefined) return this.track.at(this.asOf);
     // while the body runs, what goes on is where it is at this word
     if (clock.t === Infinity && this.flowing && rig.film) return this.track.at(rig.film.t);
     return this.track.read();
   }
   set(v, options) {
     known(options, [], 'value().set()');
+    const { film } = rig;
+    if (film && !film.still && this.leap?.at === film.t) return this.leapTo(v);
     return this.move(v, () => 0);
+  }
+  /**
+   * A drawing that follows it starts its case again at the second t, and fades for d seconds. What
+   * was set in this very moment, or is now, is so from the middle on, when nobody sees it.
+   */
+  leapWith(leap) {
+    this.leap = leap;
+    const last = this.track.keys.at(-1);
+    const isSetNow = last?.d === 0 && last.t === leap.at && last.isSet;
+    if (isSetNow) this.track.keys.pop();
+    return isSetNow ? this.leapTo(last.to) : this;
+  }
+  leapTo(v) {
+    const { t, d } = this.leap;
+    this.endFlow(t);
+    this.track.key(t + d / 2, 0, v);
+    this.leap.moved.add(this);
+    this.ready = t + d;
+    return this;
   }
   /** Goes there while the words about it are said, or in `d` seconds, and is heard with this `sound`. */
   to(v, options) {
@@ -58,8 +86,9 @@ export class Value {
     checkSeconds(given, `.run(${v}`, 14);
     if (given >= 0) return this.move(v, () => given, { ease: linear, sound });
     const { film } = rig;
-    const d = film && !film.still ? Math.max(film.sentenceEnd - film.t, LAST.shortest) : 0;
-    if (d) film.runs.push({ value: this, to: v, t: film.t, end: film.t + d, site: site() });
+    const t = film && Math.max(film.t, this.ready);
+    const d = film && !film.still ? Math.max(film.sentenceEnd - t, LAST.shortest) : 0;
+    if (d) film.runs.push({ value: this, to: v, t, end: t + d, site: site() });
     return this.move(v, () => d, { ease: linear, sound });
   }
   /**
@@ -79,12 +108,12 @@ export class Value {
       return this;
     }
     if (!film) return this;
-    const { t } = film;
+    const t = Math.max(film.t, this.ready);
     const turn = film.still ? 0 : d;
     this.endFlow(t);
     if (sound !== undefined) this.waitFor(sound, rate);
     this.track.flow(t, turn, rate);
-    this.flowing = film.flow({ value: this, rate, turn });
+    this.flowing = film.flow({ value: this, rate, turn, t });
     if (!rate) this.endFlow(t);
     this.flowsFrom = t;
     return this;
@@ -182,9 +211,10 @@ export class Value {
       return this;
     }
     const d = film.still ? 0 : seconds(film);
-    const { t } = film;
+    const t = Math.max(film.t, this.ready);
     this.endFlow(t);
     this.track.key(t, d, v, ease);
+    if (!d) this.track.keys.at(-1).isSet = true;
     if (d) {
       this.changes.push([t, t + d]);
       film.note(null, t, d, 'value', this.track);
@@ -196,6 +226,8 @@ export class Value {
   renew() {
     this.track.keys.length = 0;
     this.changes.length = 0;
+    this.leap = undefined;
+    this.ready = 0;
     this.flowing = null;
     this.heard = [];
     this.awaited = [];

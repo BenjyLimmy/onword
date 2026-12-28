@@ -56,9 +56,9 @@ export const journeys = {
     return d;
   },
 
-  /** Something goes on from now until its record gets an end. Nobody waits for it. */
-  flow(record) {
-    const { t, cue } = this;
+  /** Something goes on from now, or from its `t`, until its record gets an end. Nobody waits for it. */
+  flow({ t = this.t, ...record }) {
+    const { cue } = this;
     const flow = { ...record, t, until: Infinity, cue };
     this.flows.push(flow);
     this.events.push({
