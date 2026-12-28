@@ -57,6 +57,7 @@ const KINDS = {
     'drawings that leave the lower part of the screen empty for long: draw them larger, or bring below them what the sentence speaks of',
   ],
   small: [SEEN, 'pictures with small words'],
+  silent: [PACE, 'films that are silent for long'],
   series: [PACE, 'messages in a row, too fast to follow each of them'],
   steps: [PACE, 'sentences with several steps'],
   late: [PACE, 'changes that begin some time after their word'],

@@ -9,6 +9,7 @@ import { deniedColours } from './denied.js';
 import { emptyBelow, smallDrawings } from './filled.js';
 import { keptByJumps } from './kept.js';
 import { labelsThatTouch } from './labels-touch.js';
+import { muchSilence } from './much-silence.js';
 import { emptyScreens } from './nothing-there.js';
 import { oldStates } from './old-state.js';
 import { wordsInTurn } from './pale-words.js';
@@ -221,6 +222,7 @@ const NOTES = {
   window: cutByWindow,
   sign: coveredSigns,
   lists: silentLists,
+  silent: muchSilence,
   old: oldStates,
   unfound: unseenFindings,
   pauses: pausesForNothing,

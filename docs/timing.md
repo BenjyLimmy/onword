@@ -121,6 +121,8 @@ A ring or a focus starts the count of the still picture again, because the eye g
 
 With estimated times the first two limits are 1.9 s (2.5 s) and 6.8 s. So most of what passes without a voice also passes with it. Not all does: words come later or sooner than estimated, and a change can then stand too close to another. `check` says when it judged with estimated times, and `make` looks again with the spoken ones before it draws. What goes as long as the words about it, and has more than 85 % of the highest speed, is a remark until then: with `{ d }` it no longer depends on the voice.
 
+A film of a minute or more that is silent for more than 35 % of its time, from 0.25 s after the last word of a line to the first of the next one, gets one remark: the share, how many rests are over 2.5 s, and the five longest that no `think()` asks for. Finished films are silent for 27 to 33 %. A rest looks right at each place, and only all of them together make a film slow; the card of a part takes 7 to 10 s.
+
 Everything else that `check` says about the pace is a remark and does not refuse the film.
 
 ### Words that nobody can read
