@@ -59,6 +59,7 @@ const INSTEAD = [
     'say`the words`, a tagged text; a change stands in it at its word',
   ],
   ['wait sleep delay', 'pause(1), between two sentences'],
+  ['chapter scene', "part('What does it cost?'), between two sentences"],
   ['hide clear', 'remove(x), or show(...) with what stays'],
   ['highlight emphasize emphasise', 'focus(x), or x.mark()'],
   [

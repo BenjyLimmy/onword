@@ -2,6 +2,7 @@
 
 import { run } from '../system/index.js';
 import { readLayout } from './boxes.js';
+import { chapterFaults } from './chapters.js';
 import { flags } from './ffmpeg-flags.js';
 
 const COLOURS = ['color_range', 'color_space', 'color_transfer', 'color_primaries'];
@@ -12,12 +13,13 @@ const QUIET = flags('-v error -nostdin');
 async function probe(file) {
   const stream = `codec_type,codec_name,width,height,nb_frames,duration,r_frame_rate,${COLOURS}`;
   const { out } = await run('ffprobe', [
-    ...flags(`-v error -show_entries stream=${stream}:format_tags=title -of json`),
+    ...flags(`-v error -show_entries stream=${stream}:format_tags=title -show_chapters -of json`),
     file,
   ]);
-  const { streams = [], format } = JSON.parse(out || '{}');
+  const { streams = [], chapters = [], format } = JSON.parse(out || '{}');
   const ofKind = (kind) => streams.find((stream) => stream.codec_type === kind);
-  return { video: ofKind('video'), audio: ofKind('audio'), title: format?.tags?.title };
+  const title = format?.tags?.title;
+  return { video: ofKind('video'), audio: ofKind('audio'), chapters, title };
 }
 
 async function pictureSum(file) {
@@ -84,7 +86,7 @@ function subtitleFaults(said, subs) {
 
 /** What is wrong with the file. Its picture must be, byte for byte, the one provePictures saw. */
 export async function proveFile(file, expected) {
-  const { picture, fps, title, subs = [], sound } = expected;
+  const { picture, fps, title, subs = [], chapters = [], sound } = expected;
   const { indexFirst, subtitlesOn } = readLayout(file);
   const [found, sum, provenSum, measured, said] = await Promise.all([
     probe(file),
@@ -100,6 +102,7 @@ export async function proveFile(file, expected) {
     wrong.push('its picture is not the one that was compared with the film');
   wrong.push(...videoFaults(video, expected));
   if (found.title !== title) wrong.push(`its title is "${found.title}"`);
+  wrong.push(...chapterFaults(found.chapters, chapters));
   if (audio && !sound) wrong.push('it has sound, and none was made');
   if (sound && !audio) wrong.push('it has no sound');
   const heard = sound && audio ? measured : null;

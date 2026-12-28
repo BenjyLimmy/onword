@@ -27,6 +27,12 @@ const onStageAt = (film, nodes, t) =>
     return { nodes: new Set(on), known: new Map(on.map((node) => [knownBy(node, t), node])) };
   });
 
+/** Whether it was away as long as a viewer remembers it, and the film did not stop meanwhile, for a new part. */
+function isMissed(film, gone, t) {
+  const away = t - gone;
+  return away > BLINK_S && away < NEW_SCENE_S && !film.stopsBetween(gone, t);
+}
+
 /** Everything that comes back: node -> { gone, t }[]. */
 function comebacks(film) {
   const nodes = film.nodes.filter(isThing);
@@ -47,8 +53,7 @@ function comebacks(film) {
       if (!goneAt.has(key)) continue;
       const gone = goneAt.get(key);
       goneAt.delete(key);
-      const away = t - gone;
-      if (before.nodes.has(node) || away >= NEW_SCENE_S || away <= BLINK_S) continue;
+      if (before.nodes.has(node) || !isMissed(film, gone, t)) continue;
       if (!isDrawn(film, node, looks[i + 1])) continue;
       list.set(node, [...(list.get(node) ?? []), { gone, t }]);
     }

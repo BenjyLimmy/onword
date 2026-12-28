@@ -4,7 +4,7 @@ import { before, test } from 'node:test';
 import { ok, same } from '../support/assert.js';
 import { cache } from '../support/own-cache.js';
 
-const { assemble, proveFile } = await import('../../src/render/index.js');
+const { assemble, chaptersOf, proveFile } = await import('../../src/render/index.js');
 const { ffmpeg, run } = await import('../../src/system/index.js');
 
 const FPS = 60;
@@ -74,6 +74,34 @@ test('mp4: it tells its title and nothing about who made it, when, or with what'
     (tag) => !/^(title|.*_brands?|minor_version)$/.test(tag),
   );
   same(rest, []);
+});
+
+const PARTS = [
+  { t: 0.7, title: 'What; does = it # cost \\?' },
+  { t: 1.4, title: 'Where else?' },
+];
+
+test('mp4: the parts of a film are its chapters, the first from the first second', async () => {
+  const chapters = chaptersOf({ title: TITLE, chapters: PARTS }, SECONDS);
+  same(
+    chapters.map(({ from, to, title }) => [from, to, title]),
+    [
+      [0, 0.7, TITLE],
+      [0.7, 1.4, PARTS[0].title],
+      [1.4, SECONDS, PARTS[1].title],
+    ],
+  );
+  const parted = path.join(cache, 'parted.mp4');
+  await assemble({ picture, sound, subs, chapters, title: TITLE }, parted);
+  same((await proveFile(parted, { ...facts, chapters })).wrong, []);
+  const { format } = await probe(parted);
+  same(format.tags.title, TITLE);
+  const { wrong } = await proveFile(parted, { ...facts, chapters: chapters.slice(1) });
+  same(wrong, ['it has 3 chapters, and the film 2']);
+});
+
+test('mp4: a film without parts has no chapters', () => {
+  same(chaptersOf({ title: TITLE, chapters: [] }, SECONDS), []);
 });
 
 test('mp4: without sound and subtitles it is a picture alone', async () => {

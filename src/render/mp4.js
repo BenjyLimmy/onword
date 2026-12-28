@@ -1,9 +1,10 @@
-// Puts picture, sound and subtitles into one mp4.
+// Puts picture, sound, subtitles and chapters into one mp4.
 
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ffmpeg, scratch } from '../system/index.js';
 import { turnSubtitlesOff } from './boxes.js';
+import { asMetadata } from './chapters.js';
 import { flags } from './ffmpeg-flags.js';
 
 const digits = (n, count) => String(n).padStart(count, '0');
@@ -24,15 +25,25 @@ function writeSrt(subs) {
   return file;
 }
 
-/** @param {{ picture: string, sound?: string, subs?: object[], title: string }} parts */
-export async function assemble({ picture, sound, subs = [], title }, out) {
+function writeChapters(chapters) {
+  const file = path.join(scratch(), 'chapters.txt');
+  writeFileSync(file, asMetadata(chapters));
+  return file;
+}
+
+/** @param {{ picture: string, sound?: string, subs?: object[], chapters?: object[], title: string }} parts */
+export async function assemble({ picture, sound, subs = [], chapters = [], title }, out) {
   const inputs = [[picture, 'v']];
   if (sound) inputs.push([sound, 'a']);
   if (subs.length) inputs.push([writeSrt(subs), 's']);
   await ffmpeg([
     ...inputs.flatMap(([file]) => ['-i', file]),
+    ...(chapters.length ? ['-f', 'ffmetadata', '-i', writeChapters(chapters)] : []),
     ...inputs.flatMap(([, kind], i) => ['-map', `${i}:${kind}`]),
-    ...flags('-c copy -c:s mov_text -map_metadata -1 -metadata'),
+    ...flags(`-map_chapters ${chapters.length ? inputs.length : -1}`),
+    // of the other files only the titles of the chapters are taken over
+    ...flags('-c copy -c:s mov_text -map_metadata:g -1 -map_metadata:s -1'),
+    '-metadata',
     `title=${title}`,
     ...flags('-metadata:s:a language=eng -metadata:s:s language=eng -disposition:s 0'),
     ...flags('-fflags +bitexact -movflags +faststart'),

@@ -30,6 +30,8 @@ const isSending = (e) => e.kind === 'journey' && e.node?.def.overlay;
 /** What one step has in common: the word that sets it going, or the place between two lines. */
 function keyOf(film, { cue, kind, t }) {
   if (cue) return cue;
+  const card = film.chapters.findIndex((one) => t >= one.t - 0.02 && t < one.until - 0.02);
+  if (card >= 0) return `card ${card}`;
   const line = film.lines.findLastIndex((l) => l.end <= t + 0.02);
   const isWithPicture =
     kind === 'show' || film.pictures.some((p) => p.t > 0 && !p.cue && Math.abs(p.t - t) < 2);

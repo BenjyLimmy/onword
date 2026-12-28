@@ -19,11 +19,11 @@ export const DRAWINGS = {
 
 /** The parts in the order of docs/reference.md, each with the second of its example that is drawn. */
 export const PARTS = {
-  'Words and things': { box: 0, icon: 0, text: 2.7, number: 3.7, link: 7.55, brace: 5 },
+  'Words and things': { box: 0, icon: 0, text: 2.7, number: 3.7, link: 7.8, brace: 5 },
   'Rows, columns, grids': { row: 0, col: 0, grid: 0, over: 0 },
   'Things that hold others': { cells: 5.2, list: 6.8, table: 16.3, code: 5.6, terminal: 5 },
   'How things hang together': { graph: 14.5, tree: 6.1, sequence: 18.75 },
   'Time and amounts': { value: 9, ruler: 10.5, lanes: 11, bars: 6.5, histogram: 9 },
   Mathematics: { axes: 4.7, shapes: 10.4, plane: 6.8, formula: 5.5 },
-  'A drawing of your own': { custom: 2.5, zoom: 5 },
+  'A drawing of your own': { custom: 2.7, zoom: 5 },
 };

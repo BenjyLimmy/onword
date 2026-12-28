@@ -1,4 +1,6 @@
 // From display lists to a proven mp4.
+
+export { chaptersOf } from './chapters.js';
 export { FULL, render } from './chunks.js';
 export { joined } from './join.js';
 export { assemble } from './mp4.js';

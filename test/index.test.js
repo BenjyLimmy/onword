@@ -3,7 +3,19 @@ import { test } from 'node:test';
 import * as onword from 'onword';
 import { ok, same } from './support/assert.js';
 
-const TELLING = ['add', 'ask', 'film', 'focus', 'pause', 'remove', 'say', 'show', 'value', 'zoom'];
+const TELLING = [
+  'add',
+  'ask',
+  'film',
+  'focus',
+  'part',
+  'pause',
+  'remove',
+  'say',
+  'show',
+  'value',
+  'zoom',
+];
 const LAYOUTS = ['all', 'col', 'grid', 'over', 'row'];
 const PARTS = [
   'axes',

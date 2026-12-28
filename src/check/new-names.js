@@ -4,7 +4,7 @@ import { oncePerFilm } from './once.js';
 import { piecesOf } from './pieces.js';
 import { story } from './story.js';
 
-const UNNAMED = ['number', 'terminal', 'line', 'code'];
+const UNNAMED = ['number', 'terminal', 'line', 'code', 'card'];
 const SOON_S = 4; // a name counts when its part comes so soon after the sentence
 
 /** Whether anything is drawn of it: a drawing of the film's own can be empty. */

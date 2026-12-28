@@ -68,12 +68,13 @@ const crowdFindings = ({ all }) =>
     }));
 
 /** New pictures too soon after each other. */
-function pictureFindings({ all }) {
+function pictureFindings({ film, all }) {
   const pictures = all.filter((step) => step.picture);
+  const isCard = ({ t }) => film.chapters.some((chapter) => Math.abs(chapter.t - t) < 0.05);
   return pictures.slice(1).flatMap((step, i) => {
     const before = pictures[i];
     const gap = step.t - before.end;
-    if (gap >= PICTURE_S) return [];
+    if (gap >= PICTURE_S || isCard(step) || isCard(before)) return [];
     const text = `a new picture ${inSeconds(gap)} after the last one (line ${before.line})`;
     const fix = 'keep the first one and change it in its place, or say more about it';
     return [{ kind: 'pictures', line: step.line, t: step.t, text, fix }];

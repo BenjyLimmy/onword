@@ -1,7 +1,7 @@
 // From a film file to its mp4: voice, check, frames beside sound, one file, and the proof of that file.
 import { stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { assemble, FULL, proveFile, subtitles, WIDTH } from '../../render/index.js';
+import { assemble, chaptersOf, FULL, proveFile, subtitles, WIDTH } from '../../render/index.js';
 import { schedule, track } from '../../sound/index.js';
 import { Stop, whole } from '../../system/index.js';
 import { toldOfSilence, unsaid } from '../../voice/index.js';
@@ -71,13 +71,14 @@ const soundOf = (film, voice, frames) =>
       : [],
   });
 
-/** Puts picture, sound and subtitles into one file and proves it. It is not kept when anything in it is wrong. */
+/** Puts picture, sound, subtitles and chapters into one file and proves it. It is not kept when anything in it is wrong. */
 function assembled(target, { film, voice, made, sound, timed }) {
   const { picture, rows, frames, seen } = made;
   const subs = subtitles(film.lines);
   const { title } = film;
+  const chapters = chaptersOf(film, frames / FULL.fps);
   return whole(target, async (part) => {
-    await timed('assemble', assemble({ picture, sound: sound.file, subs, title }, part));
+    await timed('assemble', assemble({ picture, sound: sound.file, subs, chapters, title }, part));
     const expected = {
       picture,
       width: WIDTH,
@@ -86,6 +87,7 @@ function assembled(target, { film, voice, made, sound, timed }) {
       fps: FULL.fps,
       title,
       subs,
+      chapters,
       sound: { voice: Boolean(voice) },
     };
     const proof = await timed('prove file', proveFile(part, expected));
@@ -134,7 +136,8 @@ export async function makeFilm(file, { out, theme: asked, captions = false, spea
     const facts = await assembled(target, { film, voice, made, sound, timed });
     const { size } = await stat(target);
     const loudness = voice ? `${facts.lufs} LUFS` : 'effects';
-    const proven = `${facts.compared} pictures, ${loudness}, subtitles, lengths`;
+    const chapters = film.chapters.length ? 'chapters, ' : '';
+    const proven = `${facts.compared} pictures, ${loudness}, subtitles, ${chapters}lengths`;
     printStage('proof', proven, lap());
 
     const seconds = (performance.now() - from) / 1000;

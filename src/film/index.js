@@ -1,5 +1,16 @@
 // The narration, its cues, and the functions an author calls.
-export { add, ask, focus, pause, remove, say, show, value, zoom } from './author.js';
+export {
+  add,
+  ask,
+  focus,
+  part,
+  pause,
+  remove,
+  say,
+  show,
+  value,
+  zoom,
+} from './author.js';
 export { film } from './build.js';
 export { LATE } from './cues.js';
 export { isNamed, names } from './names.js';

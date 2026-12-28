@@ -1,5 +1,19 @@
 // What a film file imports from 'onword'.
-export { add, ask, film, focus, pause, remove, say, show, value, zoom } from './film/index.js';
+import './parts/card.js';
+
+export {
+  add,
+  ask,
+  film,
+  focus,
+  part,
+  pause,
+  remove,
+  say,
+  show,
+  value,
+  zoom,
+} from './film/index.js';
 export { all } from './part/index.js';
 export { axes } from './parts/axes/axes.js';
 export { bars } from './parts/bars/bars.js';

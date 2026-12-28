@@ -24,6 +24,7 @@ export default film('A server', settings, () => {
 | `` say.quick`...` `` | The same without the second of rest after a change, for a quick series |
 | `` ask`...` `` | A line of the learner, the second voice |
 | `pause(n)` | `n` more seconds of silence, 1 without a number |
+| `part('What does it cost?', { found: 'a look now and then' })` | A new part of the film: a card with the titles of all parts, this one in a frame, and a rest. `found` is what the part comes to, in a few words: the card of the next part shows it. The mp4 has a chapter for each part |
 | `show(a, b, ...)` | Replaces the picture. What is in both moves to its new place |
 | `add(a, ...)`, `remove(a, ...)` | Changes the picture that is there. `add(x, { from: a })`: a becomes x; words of a text, code, box, list or table leave their place there empty, go to the same words in x, and the rest of x comes round them. `{ from: [a, b] }`: each goes to its own place; `copy: true` leaves them where they are too |
 | `focus(a, ...)` | The rest goes pale until the line ends |

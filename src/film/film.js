@@ -16,6 +16,7 @@ import { lookAhead } from './look-ahead.js';
 import { messages } from './messages.js';
 import { MOST_READING_S, narration } from './narration.js';
 import { series } from './series.js';
+import { stops } from './stops.js';
 import { unseen } from './unseen.js';
 
 const HUES = ['blue', 'green', 'yellow', 'red', 'purple', 'teal'];
@@ -40,6 +41,8 @@ export class Film extends Stage {
   flows = [];
   values = [];
   problems = [];
+  /** The parts of the film: { t, until, title, found, line }; until: the end of the rest on its card. */
+  chapters = [];
 
   // the picture
   root = null;
@@ -234,6 +237,7 @@ export class Film extends Stage {
   }
 
   finish() {
+    this.tellUnseenFinding();
     this.nodes = this.nodes.filter((node) => !node.isOnlyPlace);
     this.events = this.events.filter(({ node }) => !node?.isOnlyPlace);
     const readBy = Math.min(this.readableAt, this.lineFrom + MOST_READING_S);
@@ -273,4 +277,14 @@ function arriveWithCount(film, mark) {
   }
 }
 
-Object.assign(Film.prototype, narration, cues, journeys, series, messages, lookAhead, unseen);
+Object.assign(
+  Film.prototype,
+  narration,
+  cues,
+  journeys,
+  series,
+  stops,
+  messages,
+  lookAhead,
+  unseen,
+);

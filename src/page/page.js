@@ -71,6 +71,7 @@ const about = () => ({
   })),
   sounds: film.sounds,
   pictures: film.pictures.length,
+  chapters: film.chapters.map(({ t, title }) => ({ t, title })),
 });
 
 /** One frame in full size. Here and below `asked` is the theme that the command asks for, before the one of the film. */
