@@ -903,9 +903,9 @@ say`Out from the middle ${() => pic.to({ cut: 1 })}goes the radius. ${() => pic.
 
 ### zoom
 
-`zoom(x)`: the camera goes straight to x and follows it when it moves; `zoom()` goes straight back, and so does `show()` of a new picture
+`zoom(x)`: the camera goes straight to x and follows it when it moves; `zoom()` goes straight back
 
-`zoom(land.at('town'))` right after `show(land)`, before the first line, opens the film near.
+A new picture begins whole, or near with `zoom(land.at('town'))` right after `show(land)`, in the same function or between the same two lines: the last one goes as it was seen, and no flight is seen, unless something of it stays or zoom has `{ d }`.
 
 x         a part, a piece of one, or a place that a drawing names: `pic.at('town')`. A part comes at most 2.2 times nearer. A place `[x, y, w, h]` is shown whole, with air round it, however small it is; one in the shape of the screen (16:9), in a drawing of the whole picture, is shown exactly, edge to edge.
 
