@@ -49,36 +49,43 @@ function watchedIn(film, gap) {
   return watched;
 }
 
-/** Whether a silence is on purpose: by pause(), or by the seconds of what is to be watched in it. */
-function isWanted(film, gap, all) {
-  const { before, after, d } = gap;
-  if (before.line !== after?.line && before.line.pause > 0) return true;
+const hasPause = ({ before, after }) => before.line !== after?.line && before.line.pause > 0;
+
+/** Whether it is too long for one that no pause() asks for, and not what the author gave the seconds of. */
+function isTooLong(film, gap, all) {
+  if (gap.d <= mostSilent(film, gap, all)) return false;
   const watched = watchedIn(film, gap);
-  return watched <= MOST_WATCHED_S + ROUNDING_S && d - watched <= mostSilent(film, gap, all);
+  return watched > MOST_WATCHED_S + ROUNDING_S || gap.d - watched > mostSilent(film, gap, all);
 }
 
-/** The step that takes most of the time in a silence. */
-function mainStep(steps, from, to) {
-  const share = (step) => Math.min(step.end, to) - Math.max(step.t, from);
-  return steps.reduce((a, b) => (a && share(a) >= share(b) ? a : b), null);
+const shareOf = ({ t, end }, gap) => Math.min(end, gap.t + gap.d) - Math.max(t, gap.t);
+
+/** The step that takes most of the time in a silence. The new picture of the sentence after it has some of it for itself. */
+function mainStep(steps, gap) {
+  const isAwaited = ({ picture, cue }) =>
+    picture && cue && gap.after && cue.line === gap.after.line.index;
+  const cost = (step) => shareOf(step, gap) - (isAwaited(step) ? SILENT.picture : 0);
+  return steps.reduce((a, b) => (a && cost(a) >= cost(b) ? a : b), null);
 }
+
+/** Between two rows of the storyboard, and from the last one to the end of the film. */
+const gapsOf = (film) =>
+  story(film).map((before, i, rows) => {
+    const after = rows[i + 1];
+    return { before, after, t: before.end, d: (after?.start ?? film.duration) - before.end };
+  });
 
 /**
  * The silences that are too long, but for those on purpose.
  * @returns {{ before, after, t, d, during, main }[]} before, after: the rows of the storyboard round it, no `after` at the end of the film; during: the steps in it; main: the one that takes the time, or null
  */
 export function longSilences(film, all) {
-  const rows = story(film);
-  return rows
-    .map((before, i) => {
-      const after = rows[i + 1];
-      return { before, after, t: before.end, d: (after?.start ?? film.duration) - before.end };
-    })
-    .filter((gap) => gap.d > mostSilent(film, gap, all) && !isWanted(film, gap, all))
+  return gapsOf(film)
+    .filter((gap) => !hasPause(gap) && isTooLong(film, gap, all))
     .map((gap) => {
       const end = gap.t + gap.d;
       const during = all.filter((step) => step.t < end - 0.05 && step.end > gap.t + 0.05);
-      return { ...gap, during, main: mainStep(during, gap.t, end) };
+      return { ...gap, during, main: mainStep(during, gap) };
     });
 }
 
@@ -93,6 +100,33 @@ const shorterWay = (way, earlier) =>
   way.piece
     ? `with { d } it may go on for up to ${MOST_WATCHED_S} s without the voice: make it shorter, or say something while it goes`
     : `put the two it goes between beside each other, or ${earlier}`;
+
+/** Where a step is written: at a word of a sentence, or between two of them. */
+const placeOf = (step) => (step.cue ? `at ${startOf(step)}` : 'after the sentence');
+/** What stands between two sentences is told with the line of the first one: behind it it is written. */
+const lineOfStep = ({ cue }, { before }) => cue?.source ?? before.line.line;
+
+/** Whether several steps fill a silence, none of them more than half of it: then moving one of them is not enough. */
+const isShared = (gap) => gap.during.length > 1 && shareOf(gap.main, gap) < gap.d / 2;
+
+/** Which steps fill a silence, with the line of each. */
+export function filledBy(gap) {
+  if (!isShared(gap)) return `the step ${placeOf(gap.main)} fills it`;
+  const each = gap.during.map((step) => {
+    const where = `${step.picture ? 'a new picture ' : ''}${placeOf(step)}`;
+    return `${where} (line ${lineText(lineOfStep(step, gap))}, ${inSeconds(shareOf(step, gap))})`;
+  });
+  return `${each.length} steps fill it, each when the one before it has stood for a moment: ${each.join(', then ')}`;
+}
+
+/** What to do with the step that takes the time: `it` in the words of the repair. */
+function earlierBegin(row, gap, all) {
+  const { main } = gap;
+  const it = isShared(gap) ? `the one ${placeOf(main)}` : 'it';
+  const word = earlierWord(row, gap, main, all);
+  if (word && word !== main.word) return `let ${it} begin at "${word}"`;
+  return `let ${it} begin some words earlier${row ? '' : ', at a word of the sentence before'}`;
+}
 
 /** Why it is silent, and the repair. */
 function causeOf(film, gap, all) {
@@ -118,11 +152,8 @@ function causeOf(film, gap, all) {
     ];
   }
 
-  const word = earlierWord(row, gap, main, all);
-  const earlier =
-    word && word !== main.word
-      ? `let it begin at "${word}"`
-      : `let it begin some words earlier${row ? '' : ', at a word of the sentence before'}`;
+  const earlier = earlierBegin(row, gap, all);
+  if (isShared(gap)) return [filledBy(gap), `${earlier}, or leave one of them out`];
   const rest = left
     ? `the ${left} words left there last ${inSeconds(left / WORDS_A_SECOND)}`
     : 'no word is left for it';
@@ -131,7 +162,7 @@ function causeOf(film, gap, all) {
     const goes = `${travellerOf(film, way)} goes ${inPixels(way.far)} px in ${inSeconds(way.d)}`;
     return [`${goes}${cue ? ` at ${start}` : ''}, and ${rest}`, shorterWay(way, earlier)];
   }
-  const step = `the step at ${start} lasts ${lasts}`;
+  const step = `the step ${placeOf(main)} lasts ${lasts}`;
   if (!left) return [`${step}, and ${rest}`, earlier];
   const other = during.find((x) => x !== main);
   return [
@@ -145,7 +176,7 @@ export function silenceText(film, gap, all) {
   const [why, fix] = causeOf(film, gap, all);
   const { before, after, main } = gap;
   const nextLine = (after ?? before).line.line;
-  const line = main?.cue?.source ?? nextLine;
+  const line = main ? lineOfStep(main, gap) : nextLine;
   const next = after?.words.slice(0, 3).map((w) => w.text);
   const at = line === nextLine ? '' : ` (line ${lineText(nextLine)})`;
   const where = next ? `before "${next.join(' ')}"${at}` : 'after the last sentence';

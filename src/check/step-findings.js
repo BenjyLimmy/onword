@@ -1,5 +1,7 @@
 // What is wrong with the pace from one step to the next.
+
 import { lineText } from '../problems.js';
+import { filledBy } from './silence.js';
 import { sendingTimes } from './steps.js';
 import { story } from './story.js';
 import { inSeconds, startOf } from './wording.js';
@@ -60,7 +62,8 @@ function severalSteps({ film, all, silences, told }, row) {
     facts.push(`what ${startOf(first)} is about comes ${after} after the word`);
   }
   if (silent.length) {
-    facts.push(`nobody speaks for ${inSeconds(Math.max(...silent.map((gap) => gap.d)))}`);
+    const longest = silent.reduce((a, b) => (a.d >= b.d ? a : b));
+    facts.push(`nobody speaks for ${inSeconds(longest.d)}, ${filledBy(longest)}`);
   }
   if (!facts.length) return [];
   for (const one of [...hurried, ...late, ...silent]) told.add(one);

@@ -98,6 +98,27 @@ test('pace: a silence is told at the line of the movement that makes it, with th
   );
 });
 
+test('pace: a silence that several steps fill names each of them, with its line, also one between two sentences', () => {
+  const film = build(() => {
+    const [n, m] = [value(0), value(0)];
+    show(row(box(n), box(m)));
+    say`One two three four ${() => n.run(1)}five.`;
+    m.run(1);
+    say`${() => show(box('two'))}Three four five.`;
+  });
+  const [before, after] = film.lines.map(({ line }) => line);
+  const { line, text, fix } = findingIn(film, 'silence');
+  same(line, before);
+  const seconds = String.raw`\d\.\d s\)`;
+  expectText(
+    text,
+    new RegExp(
+      `^nobody speaks for \\d\\.\\d s before "Three four five\\." \\(line ${after}\\): 3 steps fill it, .*: at "five\\." \\(line ${before}, ${seconds}, then after the sentence \\(line ${before}, ${seconds}, then a new picture at "Three" \\(line ${after}, ${seconds}`,
+    ),
+  );
+  expectText(fix, /^let the one after the sentence begin/);
+});
+
 test('pace: in a film of several files each line in a text is told with its file', () => {
   beginFile('http://127.0.0.1:1/film.js');
   try {
