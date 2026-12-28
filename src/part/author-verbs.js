@@ -113,6 +113,7 @@ export const authorVerbs = {
   /** Its content becomes this. */
   to(value, options) {
     const how = known(options, ['d'], `${this.def.name}.to()`);
+    rig.film?.noteIfUnseen(this, how.d);
     this.change(this.def.main ?? 'label', value, how);
     return this;
   },

@@ -1,10 +1,20 @@
 // Changes of which nothing is to be seen: a state that a drawing does not show yet, a value that
 // nothing follows at that time. Nobody waits for them, and they are no step.
+// And movements of what is not on the stage: it is there at once, whatever seconds they were given.
+
+import { site } from '../problems.js';
 
 /** Where in a change it is looked for: at its end first, where nearly every one is seen. */
 const LOOKS = [1, 0.5, 0.25, 0.75];
 
 export const unseen = {
+  /** Asked by each verb with which an author gives seconds to a change: whether the thing is on the stage, and if not, that is written down. */
+  noteIfUnseen(node, d) {
+    const seconds = [d].flat().reduce((sum, one) => sum + one, 0);
+    if (!(seconds > 0) || this.onStage(node)) return;
+    this.movedUnseen.push({ node, d: seconds, t: this.t, cue: this.cue, site: site() });
+  },
+
   /** Whether the run before found nothing of this change in the picture. Every run counts them in the same order. */
   isUnseen(node, kind, track, t, d) {
     if (!track || !d || this.still) return false;

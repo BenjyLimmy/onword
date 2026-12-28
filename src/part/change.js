@@ -130,6 +130,7 @@ export const changing = {
   /** Numbers go there while the words about them are said, or in `d` seconds. */
   goThere(props, options) {
     const { d = 'long' } = known(options, ['d'], `${this.def.name}.to()`);
+    rig.film?.noteIfUnseen(this, d);
     for (const [name, value] of Object.entries(props)) this.change(name, value, { d });
     return this;
   },

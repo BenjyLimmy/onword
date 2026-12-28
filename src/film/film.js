@@ -77,6 +77,8 @@ export class Film extends Stage {
   briefStates = [];
   /** The changes of values and of drawings, for unseen.js. */
   trackChanges = [];
+  /** Changes with seconds of their own of what was not on the stage: { node, d, t, cue, site }. */
+  movedUnseen = [];
   moveSeconds = LAST.move;
 
   /** Where the recording is, in seconds. */

@@ -17,6 +17,7 @@ import { smallestWords } from './small-words.js';
 import { story } from './story.js';
 import { wordsStruckThrough } from './struck.js';
 import { unsaidWords } from './unsaid.js';
+import { movementsNotSeen } from './unseen-moves.js';
 import { standsIn } from './where.js';
 
 const WORKS_S = 6; // a part goes on working so long while nothing has to do with it
@@ -204,6 +205,7 @@ export function unseenFindings(film) {
 
 /** Each with its kind, which remarks.js puts in order. */
 const NOTES = {
+  unseen: movementsNotSeen,
   empty: emptyScreens,
   comesCut: comeCutOff,
   edge: cutByEdge,

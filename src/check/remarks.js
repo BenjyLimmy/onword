@@ -8,7 +8,14 @@ const PACE = 'pace';
 
 /** Of each kind: what it is about, and what many of them are called. The heaviest first. */
 const KINDS = {
-  stands: [SAYS, 'results that the next step takes away before anybody has taken them in'],
+  unseen: [
+    SAYS,
+    'movements that are over before their picture comes, so that nobody sees them: write each after show(), or leave { d } out where it only has to be so from the start',
+  ],
+  stands: [
+    SAYS,
+    'results that the next step takes away before anybody has taken them in: a sentence for each step, or pause(1) between two',
+  ],
   old: [SAYS, 'things that come back as they were when they left, and change only then'],
   empty: [SAYS, 'stretches with nothing on the stage'],
   denied: [SAYS, 'words behind "not" in the colour of what they mean'],

@@ -207,6 +207,7 @@ const makePart = (picture, { name, states, places, ends }) =>
         const { film } = rig;
         const { steps, seconds, ease, sound } = stepsAndOptions(this, given);
         if (!film?.onStage(this) || film.still) {
+          film?.noteIfUnseen(this, seconds);
           for (const next of steps) this.set(next);
           return this;
         }

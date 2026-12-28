@@ -99,7 +99,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **Large.** What is read has 52 px (`'m'`) or more: on a phone everything is a fifth of its size. What is spoken of first is half as high as the screen, or the camera begins near it, with nothing cut by the edge. Two to four things of a map get a picture of their own: `show(map.only(['queue', 'worker']))`.
 - **A shape and a colour mean one thing** in the whole film. Three colours are enough. What turns bad gets its colour with `as` at the word, not by its name.
 - **Colours from the subject, not from the examples.** The theme is light, or `{ theme: 'night' }`; another ground is a first `pen.rect` over the whole screen. A mix of two is a colour: `['red', 'yellow', 0.5]` is orange.
-- **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`. One that returns is changed first, then shown.
+- **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`. One that returns is changed first, then shown: `pic.to({ map: 0 }); show(pic)`. What is to be seen moving stands after `show(pic)`: before it, it is over when the picture comes, whatever its `{ d }`.
 
 ## Tell one thing at a time
 

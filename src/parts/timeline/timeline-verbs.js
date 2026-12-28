@@ -30,6 +30,7 @@ export const timelineVerbs = {
     const name = sound === false ? undefined : knownSound(sound);
     const scene = sceneAfter(this, this.scenes.at(-1), patch);
     const isSeen = film?.onStage(this) && !film.still;
+    film?.noteIfUnseen(this, d);
     const from = isSeen ? Math.max(film.t, this.readyAt) : 0;
     const until = enter(this, scene, { d, isQuiet: sound !== undefined });
     if (isSeen && name)

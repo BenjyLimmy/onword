@@ -33,6 +33,7 @@ export const boardVerbs = {
     const scene = sceneAfter(this, this.scene, patch);
     const landings = new Map(landingsIn(patch).filter(([key]) => scene[key]));
     const trips = tripsTo(this, scene, move, landings);
+    rig.film?.noteIfUnseen(this, d);
     heard(this, knownSound(sound), () => enter(this, scene, { trips, d, landings }));
     return this;
   },
