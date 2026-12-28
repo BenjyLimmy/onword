@@ -30,7 +30,10 @@ test('much silence: a film that is silent for more than 35 % is told once, with 
   );
   same(seconds.length, 5);
   ok(seconds[0] < 9 && seconds.every((s, i) => !i || s <= seconds[i - 1]), seconds.join());
-  expectText(fix, /^let what comes in a rest come earlier/);
+  expectText(
+    fix,
+    /^let what comes in a rest come earlier, .* take out the pause\(\) or rest\(\) behind it\. .*film\(title, \{ rest: 1\.4 \}, \.\.\.\) adds only what is missing$/,
+  );
 });
 
 test('much silence: the card of a part has its name there', () => {

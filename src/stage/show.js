@@ -18,7 +18,8 @@ export const showing = {
     const things = given.map(successor);
     if (!this.still && (!this.cue || this.cue.word === '(end)')) {
       // nobody speaks: what was sent or changed last is seen first
-      this.t = Math.max(this.t, this.went || this.cue ? this.actionEnd + STAND : 0);
+      const seen = this.went || this.cue ? this.actionEnd + STAND : 0;
+      this.t = Math.max(this.t, seen, this.goesFrom());
     }
     this.beat();
     const { cue } = this;

@@ -44,7 +44,7 @@ Write 2 to 4 as comments above the film.
 
 `onword patterns <name>` prints a short film and its picture. Take the nearest one.
 
-**Parts or a drawing?** Draw it yourself with `custom()` when the viewer knows the thing by its look, when lengths must be compared by eye, or when things change places far apart. One drawing may carry a whole film; then this page is enough. Take parts (boxes, links, lists, charts) for things that talk to each other, hold something or are counted. **For a film with parts, read [parts.md](parts.md) beside this file, now.**
+**Parts or a drawing?** Draw it yourself with `custom()` when the viewer knows the thing by its look, when lengths must be compared by eye, or when things change places far apart. One drawing may carry a whole film; then this page is enough. Take parts (boxes, links, lists, charts) for things that talk to each other, hold something or are counted. **For a film with parts, read [parts.md](parts.md) now.**
 
 ## A film to start from
 
@@ -54,8 +54,8 @@ import { ask, box, custom, film, pause, say, show, think, value } from 'onword';
 // Answer: the Moon turns once in the time in which it goes round us once.
 // Wrong idea: the Moon does not turn.
 // Movement: the Moon goes round us with a red spot on it, on and on. Without a turn of its own the spot leaves us; with one it stays.
-export default film('Why do we always see the same side of the Moon?', { theme: 'night' }, () => {
-  const round = value(180), turn = value(0); // in degrees: how far round us, how far about itself
+export default film('Why do we always see the same side of the Moon?', { theme: 'night', rest: 1.4 }, () => {
+  const round = value(180), turn = value(0); // degrees round us, and about itself
   const at = (s) => (s.round * Math.PI) / 180;
   const moon = (s) => ({ x: 960 + 390 * Math.cos(at(s)), y: 540 - 390 * Math.sin(at(s)), r: 100 });
   const sky = custom({
@@ -79,10 +79,10 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
   say`From the Earth you always see the same side of the Moon. A red spot marks it.`;
   ask`So ${() => sky.mark('moon')}the Moon never turns?`;
   think(3);
-  say`Let us try that. ${() => round.flow(45)}The Moon goes round you, and it does not turn. The spot leaves you, and you see the back.`; // goes on by itself, through the rests too
+  say`Let us try that. ${() => round.flow(45)}The Moon goes round you, and it does not turn. The spot leaves you, and you see the back.`; // goes on through the rests too
   say`Once more, ${() => round.to(540)}from the start.`;
   say`Now ${() => { round.flow(45); turn.flow(45); }}it also turns, once in every round. The spot stays with you.`;
-  pause(3); // the movement alone, without the voice
+  pause(3); // the movement alone
   say`So the Moon does turn: once, in the time in which it goes round you once.`;
 });
 ```
@@ -99,7 +99,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **Large.** What is read has 52 px (`'m'`) or more: on a phone everything is a fifth of its size. What is spoken of first is half as high as the screen, or the camera begins near it, with nothing cut by the edge and nothing empty below. Two to four things of a map get a picture of their own: `show(map.only(['queue', 'worker']))`.
 - **A shape and a colour mean one thing** in the whole film. Three colours are enough. What turns bad gets its colour with `as` at the word, not by its name.
 - **Colours from the subject, not from the examples.** The theme is light, or `{ theme: 'night' }`; another ground is a first `pen.rect` over the whole screen. A mix of two is a colour: `['red', 'yellow', 0.5]` is orange.
-- **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`. One that returns is changed first, then shown: `pic.to({ map: 0 }); show(pic)`. What is to be seen moving stands after `show(pic)`: before it, it is over when the picture comes, whatever its `{ d }`.
+- **When one scene replaces another, the old one is gone first**: `pic.to({ street: 0 }, { map: 1 })`. One that returns is changed first, then shown: `pic.to({ map: 0 }); show(pic)`. What is to be seen moving stands after `show(pic)`: before it, it is over when the picture comes.
 
 ## Tell one thing at a time
 
@@ -110,7 +110,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **An answer in several steps is named before it plays.** Write the steps on the stage, a few words each, and colour each at the word where it happens.
 - **One new name a sentence**, in the voice's words, on the thing it belongs to.
 - **`ask` is the question that the viewer has now**, one to three in a film or `part()`. `think(5)` after it gives time to answer, with a sign that shows the time left. In a question longer than 2.5 s the thing it is about changes or is ringed at its word.
-- **Where the answer is seen, nobody speaks for 3 to 5 s**: `pic.to({ water: 1 }, { d: 5 })` at the last word before it, or `pause(3)` where something flows. The word for what was seen comes after it. A result stands 1.4 s before the next picture: let it come earlier.
+- **Where the answer is seen, nobody speaks for 3 to 5 s**: `pic.to({ water: 1 }, { d: 5 })` at the last word before it, or `pause(3)` where something flows. The word for what was seen comes after it. `rest: 1.4` at the head of a film lets every picture stand so long before it goes.
 - **End in the picture of the question**, changed to the answer. The last sentence says what follows from it.
 - Spoken language, 20 words a sentence at most.
 
@@ -134,8 +134,8 @@ The built-in voice speaks English, on a Mac with Apple silicon, after a download
 - **Leave words after a change**: `.to()` lasts as long as the words up to the next one, 0.6 to 2.4 s. `{ d: 3 }` sets the seconds. `.run(x)` of a value goes at an even pace and is there when the sentence ends, or after `{ d: 6 }`.
 - **At once or in turn**: `pic.to({ a: 1 }).to({ b: 1 })` begins both at once. `pic.to({ a: 1 }, { b: 1 }, { d: 4 })` runs one after the other, 4 s for both, `{ d: [1, 3] }` for each. A `board` does the same. `pic.jump({ a: 0 }, { from: 'start' })` starts the case again: what differs fades, nothing flies back; without `from` a drawing keeps what you do not name. A state that is a word, `{ is: 'READY' }`, turns over at once; name a number in `steps: ['tries']` and it does too. Any other number passes all that lies between: never choose words by it. What only appears gets a call of its own, or it fades in for 4 s.
 - **`.flow(rate)` goes on by itself**, so much a second, through every rest, and nothing waits for it; `.flow(0)` holds it.
-- The rests come by themselves. `pause()` adds 1 s, `` say.quick`...` `` leaves out the second after each step of a series.
-- `check` refuses 2 s in which nobody speaks, unless `pause()`, `think()` or a movement with `{ d }`, up to 6 s, fills them, and a picture that for 8 s of speech stands still, or only flows, with no ring or focus. Why, and all other times: `docs/timing.md`.
+- `rest(3)`: the picture stands 3 s, from when all in it stands; `pause(3)`: nobody speaks for 3 s. `` say.quick`...` `` leaves out the second after each step of a series.
+- `check` refuses 2 s in which nobody speaks, unless `rest()`, `pause()`, `think()` or a movement with `{ d }`, up to 6 s, fills them, and a picture that for 8 s of speech stands still, or only flows, with no ring or focus. Why, and all other times: `docs/timing.md`.
 
 ## A drawing of your own
 

@@ -1,6 +1,6 @@
 // What comes last in a picture and goes with it at once: mostly the result.
 import { test } from 'node:test';
-import { box, custom, part, pause, row, say, show, text, think } from 'onword';
+import { box, custom, part, rest, row, say, show, text, think } from 'onword';
 import { goneTooSoon } from '../../src/check/too-soon.js';
 import { wordsTooBrief } from '../../src/check/unread-words.js';
 import { ok, same } from '../support/assert.js';
@@ -43,21 +43,21 @@ test('too soon: a number that comes last and goes with its picture is told, with
   );
   expectText(
     fix,
-    /^let it come earlier in its sentence; only where that cannot be, write pause\([\d.]+\) before the next picture$/,
+    /^let it come earlier in its sentence, or let every picture stand so long before it goes: film\(title, \{ rest: 1\.4 \}, \.\.\.\)$/,
   );
 });
 
-test('too soon: the pause that is told is long enough, and half of a second less is not', () => {
+test('too soon: the rest() that is told for what needs longer to be read is enough, and half a second less is not', () => {
   const words = 'seven of the twelve machines are left there';
   const [{ fix }] = soonAfter(() => sum(words));
-  const seconds = Number(fix.match(/pause\(([\d.]+)\)/)[1]);
+  const seconds = Number(fix.match(/, or write rest\(([\d.]+)\) before the next picture$/)[1]);
   const after = (length) =>
     soonAfter(
       () => sum(words),
-      () => pause(length),
+      () => rest(length),
     ).map(({ text: told }) => told);
   same(after(seconds), []);
-  same(after(seconds - 1).length, 1);
+  same(after(seconds - 0.5).length, 1);
 });
 
 test('too soon: nothing is told of what the voice says, also in words for figures, nor of what stays or was seen before', () => {

@@ -14,7 +14,7 @@ const KINDS = {
   ],
   stands: [
     SAYS,
-    'results that the next step takes away before anybody has taken them in: a sentence for each step, or pause(1) between two',
+    'results that the next step takes away before anybody has taken them in: a sentence for each step, or rest(1) between two',
   ],
   passed: [
     SAYS,
@@ -26,7 +26,7 @@ const KINDS = {
   ],
   soon: [
     SAYS,
-    'pictures that go before anybody has taken in what came last, mostly the result: let it come earlier in its sentence, and only where that cannot be write pause() before the next picture',
+    'pictures that go before anybody has taken in what came last, mostly the result: let it come earlier in its sentence; film(title, { rest: 1.4 }, ...) lets every picture stand so long by itself, and rest(3) one that needs longer',
   ],
   brief: [
     SAYS,

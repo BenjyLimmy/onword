@@ -19,7 +19,7 @@ const filmWith = (between, { picture = true, voice = say } = {}) =>
 
 const silenceOf = ({ lines: [before, after] }) => after.words[0].start - before.words.at(-1).end;
 
-test('pauses: one that adds nothing before a new picture is told, with the seconds that would add one', () => {
+test('pauses: one that adds nothing before a new picture is told, with how long that picture stands still, and what makes it longer', () => {
   const film = filmWith(() => pause(1));
   near(
     silenceOf(film),
@@ -28,9 +28,20 @@ test('pauses: one that adds nothing before a new picture is told, with the secon
     'it adds something, so this shows nothing:',
   );
   const [{ text }] = pausesForNothing(film);
-  expectText(text, /^pause\(1\) on line \d+ \(\d\.\d s\) adds nothing/);
+  expectText(
+    text,
+    /^pause\(1\) on line \d+ \(nobody speaks for \d\.\d s anyway, and the picture stands still for \d\.\d s until it goes\) adds nothing: for a picture that has to stand longer write rest\(3\) in its place/,
+  );
+  const [stands] = text.match(/[\d.]+(?= s until it goes)/);
+  near(Number(stands), film.pictures[1].t, 0.06, 'it stands from the first frame on');
+});
+
+test('pauses: before the other voice, where no picture goes, the note says what would add a second', () => {
+  const filmFor = (seconds) => filmWith(() => pause(seconds), { picture: false, voice: ask });
+  const [{ text }] = pausesForNothing(filmFor(0.5));
+  expectText(text, /^pause\(0\.5\) on line \d+ \(nobody speaks for \d\.\d s anyway\) adds nothing/);
   const longer = Number(text.match(/for a second more write pause\(([\d.]+)\)/)[1]);
-  near(silenceOf(filmWith(() => pause(longer))) - silenceOf(film), 1, 0.1);
+  near(silenceOf(filmFor(longer)) - silenceOf(filmFor(0.5)), 1, 0.1);
 });
 
 test('pauses: one that is heard is not told: without a new picture, or longer than it', () => {

@@ -18,7 +18,6 @@ const STAYS_S = 0.7; // after the change of picture: what is there then has not 
 const TOGETHER_S = 0.3;
 const ROW_PX = 4;
 const SCALE = 3; // short texts of one size in one row or column that come together: the marks of an axis
-const TAIL_S = 0.2; // from the end of a pause to the first word
 const NAMED = 3; // texts in one remark
 const LONGEST = 40; // letters of one
 
@@ -98,17 +97,17 @@ function worstOf(late, goes) {
   return worst;
 }
 
-/** What gives the picture the seconds that it lacks. A silence between two lines can be longer; where the picture changes while somebody speaks, only the words can. */
-function moreTime(film, goes, { all, lacks }) {
+/** What gives the picture the seconds that it lacks. Where it changes while somebody speaks, only words can. */
+function moreTime(film, goes, { all, need }) {
   const earlier = `let ${all.length > 1 ? 'them' : 'it'} come earlier in its sentence`;
   const next = film.lines.findIndex(({ words }) => words[0].start > goes - 0.02);
   const before = film.lines[next - 1];
   if (!before || before.words.at(-1).end > goes + 0.02) {
     return `${earlier}, or say another sentence before the next picture`;
   }
-  const silentFrom = Math.max(before.end, all[0].from);
-  const seconds = film.lines[next].words[0].start - silentFrom - TAIL_S + lacks;
-  return `${earlier}; only where that cannot be, write pause(${Math.ceil(seconds * 2) / 2}) before the next picture`;
+  return need > NEED_S.see || film.pictureRest
+    ? `${earlier}, or write rest(${Math.ceil(need * 10 - 0.01) / 10}) before the next picture`
+    : `${earlier}, or let every picture stand so long before it goes: film(title, { rest: ${NEED_S.see} }, ...)`;
 }
 
 const isPartCard = ({ root }) => root?.def.name === 'card' && !!root.def.scene;

@@ -107,7 +107,7 @@ function hurryMend({ word, next }, isOneSentence) {
     return 'give the second its own sentence: then a second is left between the two; a quick series on purpose is say.quick`...`';
   }
   if (word === null && next.word === null) {
-    return 'write pause(1) between the two, or the second at a word of the line';
+    return 'write rest(1) between the two, or the second at a word of the line';
   }
   return 'begin the first some words earlier, or say more before the second';
 }

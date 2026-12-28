@@ -6,6 +6,8 @@ const MOST = 0.35;
 const LONG_S = 2.5;
 const NAMED = 5;
 const HEARD_S = 0.25; // so long a last word is still in the ear, as its subtitle stands
+const BY_ITSELF =
+  '. A pause() before a new picture counts from the last word, also where the picture has stood for long: film(title, { rest: 1.4 }, ...) adds only what is missing';
 const WHOLE_FILM_S = 60; // in less than that one pause is much
 
 /** The rests between two lines, with the times to think and the cards. */
@@ -38,7 +40,7 @@ export function muchSilence(film) {
       line: longest[0].line,
       t: longest[0].from,
       text: `nobody speaks for ${Math.round(share * 100)} % of the film; 27 to 33 % are usual. ${long} rests are over ${LONG_S} s; the longest that no think() asks for: ${each.join(', ')}`,
-      fix: 'let what comes in a rest come earlier, at a word, and take out the pause() behind it',
+      fix: `let what comes in a rest come earlier, at a word, and take out the pause() or rest() behind it${film.pictureRest ? '' : BY_ITSELF}`,
     },
   ];
 }

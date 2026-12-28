@@ -47,6 +47,11 @@ export const pause = (seconds) => {
 export const think = (seconds) => {
   running('think').think(seconds, site());
 };
+/** The picture stands still so long before anything changes, counted from when everything in it stands. */
+export const rest = (seconds) => {
+  running('rest').stand(seconds, site());
+};
+
 /** A new part of the film: a card with all of them, and a chapter in the mp4. `found`: what it comes to, for the next card. */
 export const part = (title, options) => {
   running('part').beginPart(title, options);

@@ -1,4 +1,4 @@
-// Where a film stops on purpose: time to think, and the card with which a part of it begins.
+// Where a film stops on purpose: time to think, a result that is needed longer, and the card with which a part of it begins.
 
 import { known, rig } from '../part/index.js';
 import { lineOf, quote } from '../problems.js';
@@ -39,9 +39,35 @@ export const stops = {
     this.rests.at(-1).isToThink = true;
   },
 
-  /** Until when the viewer thinks, in the last such rest before t: nothing of what comes next may begin before that. */
-  thoughtUntil(t = Infinity) {
-    return this.rests.findLast((rest) => rest.isToThink && rest.from < t)?.until ?? 0;
+  /** What is there now stands so long before anything changes, counted from when all of it stands. What is said meanwhile counts too: only what is missing is added. */
+  stand(seconds = 3, at = undefined) {
+    if (isInLine(this, 'rest()')) return;
+    if (!(seconds > 0)) {
+      this.problem(`rest() takes seconds, not ${quote(seconds)}`, 'write rest(3)', at);
+      return;
+    }
+    const from = this.standsFrom();
+    const until = from + seconds;
+    this.rests.push({ from, until, site: at, isToStand: true });
+    this.t = Math.max(this.t, until);
+    const before = this.lines.at(-1);
+    if (before) before.isRested = true;
+  },
+
+  /** When everything that was written so far stands. */
+  standsFrom() {
+    return Math.max(this.settled, this.step.t);
+  },
+
+  /** From when on a new picture may take the place of this one, where the film says how long each stands. */
+  goesFrom() {
+    return this.pictureRest ? this.standsFrom() + this.pictureRest : 0;
+  },
+
+  /** Until when the picture stays as it is, by the last think() or rest() before t: nothing of what comes next may begin before that. */
+  stillUntil(t = Infinity) {
+    const still = this.rests.filter((one) => (one.isToThink || one.isToStand) && one.from < t);
+    return Math.max(0, ...still.map(({ until }) => until));
   },
 
   /** A card with all parts of the film, on which this one is framed, and a rest; the mp4 has a chapter from here on. `found`: what the part comes to, which the next card shows. `list: false`: the card has this part alone; `number: false`: it has no number. */
@@ -92,7 +118,7 @@ export const stops = {
   /** Whether the film stops between two moments: for a part of it, or for a long rest. */
   stopsBetween(from, to) {
     const isIn = (t) => t > from - LEAVES_S && t < to;
-    const isLong = (rest) => rest.until - rest.from > LONG_REST_S - 0.01;
+    const isLong = (rest) => !rest.isToStand && rest.until - rest.from > LONG_REST_S - 0.01;
     return (
       this.chapters.some(({ t }) => isIn(t)) ||
       this.rests.some((rest) => isLong(rest) && isIn((rest.from + rest.until) / 2))

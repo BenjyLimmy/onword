@@ -14,14 +14,14 @@ export const cues = {
     const rest = followsAtOnce ? 0 : this.restBefore(i);
     // the cue before may have had to wait
     cue.t = Math.max(startOf(this, cue, rest), this.cues.at(-1)?.t ?? 0);
-    const thought = this.thoughtUntil();
-    const free = cue.at - Math.max(this.settled, this.step.t + rest, thought) - 0.02;
+    const still = this.stillUntil();
+    const free = cue.at - Math.max(this.settled, this.step.t + rest, still) - 0.02;
     cue.ahead = cue.quiet
       ? clamp(cue.quiet, 0, free)
       : clamp(Math.min(lastRun?.headStarts?.get(i) ?? 0, free), 0, LAST.ahead);
     cue.landing = lastRun?.landings?.get(i);
     cue.lead =
-      cue.landing && clamp(cue.at - Math.max(this.settled, thought) - 0.02, 0, cue.landing.long);
+      cue.landing && clamp(cue.at - Math.max(this.settled, still) - 0.02, 0, cue.landing.long);
     cue.shows = !cue.landing && !!lastRun?.shows.has(i);
     // what a function changes before its show changes with
     // the new picture, which may set out before the word
@@ -60,11 +60,13 @@ export const cues = {
 
   /**
    * Seconds that the step before cue i has to stand, when
-   * something went somewhere in it or does in this one.
+   * something went somewhere in it or does in this one, or when a new picture takes its place.
    * Small changes, each in its place, are one step. Known from the second run of the body on.
    */
   restBefore(i) {
-    const now = this.lastRun?.steps.get(i);
+    const { steps, shows } = this.lastRun ?? {};
+    const now = steps?.get(i);
+    if (this.pictureRest && shows?.has(i)) return this.pictureRest;
     return now && (this.step.moves || now.moves) ? STAND : 0;
   },
 
@@ -92,13 +94,14 @@ export const cues = {
   /** When this step has to be over: at the next one, or so long before it that it has stood. */
   overBy() {
     const i = this.cues.length;
-    const { steps, between, quiet, headStarts } = this.lastRun ?? {};
+    const { steps, between, quiet, headStarts, shows } = this.lastRun ?? {};
+    const stands = shows?.has(i) ? (this.pictureRest ?? STAND) : STAND;
     // what comes in the silence after the sentence sets out when its last word is over
-    if (between?.has(i - 1) || quiet?.has(i)) return this.sentenceEnd + 0.1 - STAND;
+    if (between?.has(i - 1) || quiet?.has(i)) return this.sentenceEnd + 0.1 - stands;
     if (this.cue.roomNext) return this.sentenceEnd;
     const next = steps?.get(i);
     const rests = next && (next.moves || steps.get(i - 1)?.moves);
-    return this.cue.nextAt - (rests ? (headStarts?.get(i) ?? 0) + STAND : 0);
+    return this.cue.nextAt - (rests ? (headStarts?.get(i) ?? 0) + stands : 0);
   },
 };
 

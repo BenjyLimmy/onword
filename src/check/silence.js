@@ -27,6 +27,7 @@ function mostSilent(film, { t, d, before, after }, all) {
   return (
     (isSpoken ? SILENT.spoken : SILENT.estimated) +
     (hasMore ? SILENT.picture : 0) +
+    (isBeforePicture ? (film.pictureRest ?? 0) : 0) +
     (after ? 0 : restAtEnd(film)) +
     0.02
   );
@@ -54,7 +55,8 @@ function watchedIn(film, gap) {
   return watched;
 }
 
-const hasPause = ({ before, after }) => before.line !== after?.line && before.line.pause > 0;
+const hasPause = ({ before, after }) =>
+  before.line !== after?.line && (before.line.pause > 0 || before.line.isRested);
 
 /** Whether it is too long for one that no pause() asks for, and not what the author gave the seconds of. */
 function isTooLong(film, gap, all) {

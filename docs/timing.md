@@ -87,7 +87,9 @@ The narration also waits for the picture:
 
 - A step stands for 1 s before the next one, when something travels in one of the two. `` say.quick`...` `` leaves this second out. A change of which nothing is seen, such as a state that a drawing does not show yet, is no step: nothing waits for it.
 - The next line waits until what is moving has come to rest and new words on the screen can be read: 0.22 s for a word, 1.7 s at most.
-- `pause()` adds 1 s after the line before it, `pause(2)` adds 2 s.
+- `film(title, { rest: 1.4 }, ...)`: every picture stands still for 1.4 s before the next one takes its place, counted from when the last thing in it has come to rest. A result that comes with the last word gets the time to be read, and what came early costs nothing. Without it that is 1 s, and a ring or the camera may still be on its way. Write it at the head of every new film; one that is finished gets longer by it, by up to 2 %.
+- `rest(3)` between two lines is the same for one picture that needs longer, 3 s here, and for a change in the same picture.
+- `pause()` adds 1 s after the line before it, `pause(2)` adds 2 s. It is for the voice: nobody speaks while something flows. Before a new picture it is the wrong word, because it counts from the last word also where the picture has stood for long, and most of a short one passes there anyway.
 - `think(8)` is a rest of 8 s in which the viewer finds an answer. A pause sign shows how much of it is left, because a film that only falls silent looks like one that hangs.
 - `part('What does it cost?')` rests on its card for 1 to 3 s, by the number of its words, and as long again when it shows what the part before it found, with the list or without it.
 - After the last line the picture stands for 2 s.
@@ -108,14 +110,14 @@ These limits are about time. `check` names the line, and a repair, for each.
 
 | Refused | Limit |
 |---|---|
-| nobody speaks, and neither `pause()` nor `{ d }` asked for it | more than 2 s, or 2.6 s when a new picture comes in that silence, when the picture makes room in it, or after the last sentence, where the 2 s for which the last picture stands are not counted |
+| nobody speaks, and no `rest()`, `pause()` or `{ d }` asked for it | more than 2 s, or 2.6 s when a new picture comes in that silence, when the picture makes room in it, or after the last sentence, where the 2 s for which the last picture stands are not counted |
 | the picture stands still while the narrator speaks | more than 8 s of speech |
 | something with words on it goes too fast | more than 1,500 px a second |
 | something without words goes too fast | more than 4,000 px a second |
 | a change comes after its word, because something else is still on its way | more than 1 s |
 | a long sentence | more than 22 words |
 
-The seconds that you write as `{ d }` are to be watched: up to 6 s of them in a silence do not count, whether a value, a drawing or the camera moves. `pause()` comes on top of them.
+The seconds that you write as `{ d }` are to be watched: up to 6 s of them in a silence do not count, whether a value, a drawing or the camera moves. `rest()` and `pause()` come on top of them.
 
 A ring or a focus starts the count of the still picture again, because the eye goes there. So a reason of several sentences can be told over one picture: ring what each of them is about. When nothing but rings comes for more than 25 s, that is a remark.
 
@@ -133,7 +135,7 @@ Everything else that `check` says about the pace is a remark and does not refuse
 - A new text that goes before it can be read. It needs 0.15 s, and 0.25 s for each of its words, from when it is complete. Words that the voice says at that moment, or that stood long enough before, need nothing.
 - Two texts that lie on each other for 0.15 s or more while one gives way to the other.
 
-What comes last in a picture is mostly its result, often one number, and it has to be found and understood before the next picture takes it away: from when it has arrived 1.4 s, or as long as the words take to read that the voice does not say. `check` names each picture that goes sooner, what came last and for how long it stood. Mostly it can come earlier in its sentence; only where that cannot be does it need a pause, and `check` says how long a one. Of more than ten such pictures it tells the number and the five worst (`--all`: each). The card of a part, the marks of an axis, a clock and what the next picture has as well do not count.
+What comes last in a picture is mostly its result, often one number, and it has to be found and understood before the next picture takes it away: from when it has arrived 1.4 s, or as long as the words take to read that the voice does not say. `check` names each picture that goes sooner, what came last and for how long it stood. Mostly it can come earlier in its sentence. `rest: 1.4` at the head of the film gives every picture these 1.4 s, and where the words take longer to read, `check` says how long a `rest()` they need. Of more than ten such pictures it tells the number and the five worst (`--all`: each). The card of a part, the marks of an axis, a clock and what the next picture has as well do not count.
 
 A number that counts, words that somebody writes, a card on its way, the same words in the next picture and what fades with its picture are none of these.
 

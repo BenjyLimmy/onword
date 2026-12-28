@@ -8,7 +8,7 @@ import { solve } from '../layout/index.js';
 import { explain, lineOf, near, quote, site } from '../problems.js';
 import { NAME } from '../project.js';
 import { HOME, onItsWay, Stage } from '../stage/index.js';
-import { clock, LAST, Track } from '../time/index.js';
+import { clock, LAST, STAND, Track } from '../time/index.js';
 import { aboutDuring } from './about.js';
 import { cues } from './cues.js';
 import { journeys } from './journeys.js';
@@ -22,6 +22,8 @@ import { unseen } from './unseen.js';
 const HUES = ['blue', 'green', 'yellow', 'red', 'purple', 'teal'];
 /** Seconds to read a word on the screen. */
 const READ_WORD_S = 0.22;
+/** More than that is no rest for every picture of a film. */
+const MOST_REST_S = 4;
 /** Changes that only point to something: nobody waits for them. */
 const POINTING = ['mark', 'focus', 'camera'];
 
@@ -115,8 +117,9 @@ export class Film extends Stage {
 
   constructor(title, options = {}, times, from, lastRun) {
     super();
-    const { colours = {}, terms = {}, theme = 'paper', sounds = 'all' } = options;
+    const { colours = {}, terms = {}, theme = 'paper', sounds = 'all', rest } = options;
     Object.assign(this, { title, terms, times, lastRun });
+    this.pictureRest = this.restOf(rest, from);
     this.theme = this.themeCalled(theme, from);
     this.hearsNamedOnly = this.isNamedOnly(sounds, from);
     this.colours = {};
@@ -138,6 +141,18 @@ export class Film extends Stage {
     const known = Object.keys(themes).map((one) => `theme: '${one}'`);
     this.problem(`the theme "${name}" is not there`, `write ${known.join(' or ')}`, from);
     return 'paper';
+  }
+
+  /** For so many seconds everything in a picture stands before a new one takes its place; undefined where the film does not say it: then it is STAND for what moved, and nothing for a ring or the camera. */
+  restOf(seconds, from) {
+    const isFit = Number.isFinite(seconds) && seconds >= STAND && seconds <= MOST_REST_S;
+    if (seconds === undefined || isFit) return seconds;
+    this.problem(
+      `rest is ${quote(seconds)}`,
+      `write rest: 1.4, from ${STAND} to ${MOST_REST_S} s: so long each picture stands still before it goes; one that needs longer gets rest(3) behind its last sentence`,
+      from,
+    );
+    return undefined;
   }
 
   /** Whether of all sounds only those are heard that the author names. */
@@ -291,7 +306,8 @@ export class Film extends Stage {
     this.nodes = this.nodes.filter((node) => !node.isOnlyPlace);
     this.events = this.events.filter(({ node }) => !node?.isOnlyPlace);
     const readBy = Math.min(this.readableAt, this.lineFrom + MOST_READING_S);
-    this.duration = Math.max(this.lineFrom, this.settled, readBy) + LAST.hold;
+    const over = Math.max(this.lineFrom, this.settled, readBy) + LAST.hold;
+    this.duration = Math.max(over, this.stillUntil());
     for (const value of new Set(this.flows.map((flow) => flow.value))) value?.finish(this.duration);
     joinSuccessive(this.marks, this.lines.at(-1)?.end, (a, b) => a.owner === b.owner);
     joinSuccessive(this.focuses, this.lines.at(-1)?.end, () => true);

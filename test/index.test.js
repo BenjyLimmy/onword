@@ -11,6 +11,7 @@ const TELLING = [
   'part',
   'pause',
   'remove',
+  'rest',
   'say',
   'show',
   'think',

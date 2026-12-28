@@ -97,7 +97,7 @@ export const narration = {
     });
     this.cue = null;
     this.speaking = null;
-    if (line.unpaused !== null) this.rests.at(-1).adds = line.start - line.unpaused;
+    if (line.unpaused !== null) lastPause(this).adds = line.start - line.unpaused;
     endLine(this, line);
   },
 
@@ -142,9 +142,12 @@ function startOfLine(film, who, firstWord, { lineFrom = film.lineFrom, isPaused 
   );
 }
 
+/** The last silence that pause() or think() made. */
+const lastPause = ({ rests }) => rests.findLast((rest) => !rest.isToStand);
+
 /** When this line would begin if the pause() right before it were not there; null where there is none. */
 function startWithoutPause(film, who, firstWord) {
-  const { site, until, lineFrom } = film.rests.at(-1) ?? {};
+  const { site, until, lineFrom } = lastPause(film) ?? {};
   const isBefore = site && until === film.lineFrom && film.settled <= until;
   return isBefore ? startOfLine(film, who, firstWord, { lineFrom, isPaused: false }) : null;
 }
@@ -209,17 +212,18 @@ function waitForPicture(film, speech, i) {
       film.settled + 0.02,
       film.actionEnd + STAND,
       endBefore(film, line, opening) + BEFORE_PICTURE_S,
-      film.thoughtUntil(),
+      film.goesFrom(),
+      film.stillUntil(),
     );
     delay(speech, opening, silentFrom + quiet + standsFor(quiet) - line.words[opening].start);
   } else if (line.index + word > 0) {
     waitForStep(film, speech, i, isFirstInSentence);
-    if (isFirstInSentence && opening === 0) waitForThought(film, speech, word);
+    if (isFirstInSentence) waitForStillness(film, speech, word, opening);
   }
   const room = isFirstInSentence && lastRun?.apart.get(`${line.index}|${opening}`);
   if (room) {
     // the picture makes room for what this sentence brings
-    const before = Math.max(film.settled, endBefore(film, line, opening), film.thoughtUntil());
+    const before = Math.max(film.settled, endBefore(film, line, opening), film.stillUntil());
     const free = before + BEFORE_PICTURE_S;
     delay(speech, opening, free + room + LAST.lead - line.words[opening].start);
   }
@@ -229,12 +233,12 @@ function waitForPicture(film, speech, i) {
 const endBefore = (film, line, word) =>
   (line.words[word - 1] ?? film.lines.at(-2).words.at(-1)).end;
 
-/** What sets out before this word does so when the time to think is over: the sentence waits for it. */
-function waitForThought(film, speech, word) {
+/** What sets out before this word does so when think() or rest() is over: the sentence waits for it. */
+function waitForStillness(film, speech, word, opening) {
   const { headStarts, landings } = film.lastRun ?? {};
   const i = film.cues.length;
   const early = landings?.get(i)?.long ?? headStarts?.get(i) ?? 0;
-  delay(speech, 0, film.thoughtUntil() + 0.02 + early - beginOf(speech, word));
+  delay(speech, opening, film.stillUntil() + 0.02 + early - beginOf(speech, word));
 }
 
 /**
@@ -301,8 +305,12 @@ function cueOf(film, speech, i) {
 
 function endLine(film, line) {
   const { end } = line;
+  // where a picture stands still before it goes, a ring goes with it and not before
+  const isKept = film.pictureRest && film.lastRun?.quiet.has(film.cues.length);
   for (const held of [...film.marks, ...film.focuses]) {
-    if (!held.hold && held.until === Infinity && held.line <= line.index) held.until = end;
+    if (held.hold || held.until < Infinity || held.line > line.index) continue;
+    if (isKept) held.hold = true;
+    else held.until = end;
   }
   for (const x of film.overlays) {
     if (x.passing && x.seen.target() !== 0) film.dismiss(x, Math.max(end, x.readyAt, x.lands ?? 0));
