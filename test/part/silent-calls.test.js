@@ -29,6 +29,8 @@ const RIGHT_AS_IT_IS = {
   'sequence.focus({ hold })': 'all that is in the picture belongs to it',
   'board.focus()': 'all that is in the picture belongs to it',
   'board.focus({ hold })': 'all that is in the picture belongs to it',
+  'timeline.focus()': 'all that is in the picture belongs to it',
+  'timeline.focus({ hold })': 'all that is in the picture belongs to it',
   'system.focus()': 'all that is in the picture belongs to it',
   'system.focus({ hold })': 'all that is in the picture belongs to it',
 };

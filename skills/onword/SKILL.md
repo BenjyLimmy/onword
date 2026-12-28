@@ -34,6 +34,7 @@ Write the answer, the wrong idea and the movement as comments above the film.
 | what happens on the way | the thing goes through all stations, or into a box that opens. Alone it is a tour: let it fail at one station and go again | `one-trip`, `inside` |
 | what is sent and then stays | the message becomes the content of its place | `arrives` |
 | which of several ways, and when | one failure goes through each, then a table: what each costs, and its case | `trade-off` |
+| which way survives one moment, or which step comes first | a line falls through several rows, and at its end each says what it lost | `onword parts timeline` |
 | what is stopped and begins anew | a blow ends it; a fresh one comes into its outline | `restart` |
 | who gets what, and who does not | what is asked for comes back, or is refused | `refused`, `wanted` |
 | what is the same, and what is not | one is laid on the other, or copied from it | `laid-on`, `copy` |

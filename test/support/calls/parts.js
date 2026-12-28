@@ -167,6 +167,23 @@ export const PARTS = {
     },
     { sub: 'so', ways: { one: 'c' } },
   ],
+  timeline: [
+    (p) =>
+      on(
+        o.timeline(
+          {
+            a: [2, 6, 'x'],
+            b: [
+              [1, 3],
+              [3, 9, 'y'],
+            ],
+            c: { line: 4 },
+          },
+          p,
+        ),
+      ),
+    { from: -3, to: 12, unit: 's', ticks: [0, 5], now: 3 },
+  ],
   board: [
     (p) => {
       const x = o.board({

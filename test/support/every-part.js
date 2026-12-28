@@ -29,6 +29,7 @@ import {
   table,
   terminal,
   text,
+  timeline,
   tree,
 } from 'onword';
 
@@ -49,6 +50,16 @@ const twoThings = () =>
 /** It is the whole picture: no part holds it, and what stands on it is written on it. */
 const twoPlates = () =>
   board({ a: { at: [1, 1], runs: ['x'] }, b: { at: [2, 1], holds: ['c'] }, 'a -> b': {} });
+const twoRows = () =>
+  timeline(
+    {
+      a: { bars: [0, 6, 'x'], end: { lost: 'all' } },
+      b: [2, 9],
+      c: { line: 4, until: 5 },
+      d: { words: 'Which?' },
+    },
+    { to: 10 },
+  );
 const talk = () => sequence([box('p'), box('q')]);
 const line = () => ruler({ from: 0, to: 10 });
 const twoLanes = (first = 'init') =>
@@ -158,6 +169,14 @@ export const PIECES_THAT_HOLD_NOTHING = {
   'plate on a board': [twoPlates, (whole) => whole.at('a')],
   'row on a board': [twoPlates, (whole) => whole.at('c')],
   'way on a board': [twoPlates, (whole) => whole.at('a -> b')],
+  'row of a timeline': [twoRows, (whole) => whole.at('a')],
+  'bar of a timeline': [twoRows, (whole) => whole.at(['a', 1])],
+  'end of a row': [twoRows, (whole) => whole.at(['a', 'lost'])],
+  'line of a timeline': [twoRows, (whole) => whole.at('c')],
+  'time that a line leaves': [twoRows, (whole) => whole.at('c').room],
+  'title of the ends': [twoRows, (whole) => whole.at('lost')],
+  'words of a timeline': [twoRows, (whole) => whole.at('d')],
+  'axis of a timeline': [twoRows, (whole) => whole.kids.find((kid) => kid.isAxis)],
   'note of a sequence': [talk, (whole) => whole.note(whole.actors[0], 'remark')],
   link: [pair, linkIn],
   'message on a link': [pair, (whole) => linkIn(whole).send('m', { stay: true })],

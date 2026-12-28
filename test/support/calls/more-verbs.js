@@ -261,6 +261,22 @@ export const MORE_VERBS = {
       reset: [(c) => c.x.reset()],
     },
   ],
+  timeline: [
+    () => {
+      const x = o.timeline({ a: [0, 6, 'x'], b: [2, 9, 'y'] }, { to: 10, now: 3 });
+      show(x);
+      x.to({ now: 5, c: { line: 5, rows: ['a'] } });
+      return { x };
+    },
+    {
+      to: [
+        (c, p) => c.x.to({ now: 8, a: { end: 'done' } }, p),
+        { d: 3, sound: untried('it is heard, and not seen') },
+      ],
+      jump: [(c, p) => c.x.jump({ b: { bars: [1, 4, 'z'] } }, p), { from: 'here' }],
+      reset: [(c) => c.x.reset()],
+    },
+  ],
   'system place': [
     () => {
       const s = o.system('a to b', { a: { runs: ['one'] }, b: { holds: { place: 'x' } } });

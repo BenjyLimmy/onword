@@ -44,3 +44,4 @@ export { shapes } from './parts/shapes/shapes.js';
 export { system } from './parts/system/system.js';
 export { table } from './parts/table/table.js';
 export { terminal } from './parts/terminal/terminal.js';
+export { timeline } from './parts/timeline/timeline.js';

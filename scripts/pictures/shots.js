@@ -23,7 +23,7 @@ export const PARTS = {
   'Rows, columns, grids': { row: 0, col: 0, grid: 0, over: 0 },
   'Things that hold others': { cells: 5.2, list: 6.8, table: 16.3, code: 5.6, terminal: 5 },
   'How things hang together': { graph: 14.5, tree: 6.1, sequence: 18.75, system: 12, board: 8 },
-  'Time and amounts': { value: 9, ruler: 10.5, lanes: 11, bars: 6.5, histogram: 9 },
+  'Time and amounts': { value: 9, ruler: 10.5, lanes: 11, timeline: 16, bars: 6.5, histogram: 9 },
   Mathematics: { axes: 4.7, shapes: 10.4, plane: 6.8, formula: 5.5 },
   'A drawing of your own': { custom: 2.7, zoom: 5 },
 };

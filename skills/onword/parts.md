@@ -60,6 +60,7 @@ export default film('Why does a page open faster the second time?', { colours: {
 | `system` | programs and stores: what each holds now, which line runs, where it dies; two designs under each other |
 | `board` | one picture of many things that each sentence changes a little: plates, cards that go from one to the next, arrows, bars, a drawing of your own; written as scenes, each a patch of the last. For a machine, a body, a court, a whole map of programs |
 | `graph`, `tree` | what depends on what; a node is a name or a ready part, `g.add(web, { from: 'db' })` |
+| `timeline` | which way survives one moment, or which step has to come first: rows on one axis, a line that crosses all or some of them at its word, what is lost there and begins again, and what came of each row at its end |
 | `sequence`, `lanes`, `ruler` | messages in their order, what several things do at one time, a line of time or numbers |
 | `axes`, `bars`, `histogram` | a curve that is read, amounts side by side, how often |
 | `formula`, `shapes`, `plane` | terms that move, proofs that turn and cut, vectors and matrices |

@@ -48,7 +48,7 @@ const INSTEAD = [
   ['array queue items', "list(['a', 'b']), which has push and shift", 'list'],
   ['counter count digit', 'number(k), where const k = value(0) and k.to(5) counts', 'number'],
   ['variable signal state tracker', 'value(0), and other things follow it', 'value'],
-  ['timeline clock axis scale numberline', "ruler([0, 60], { unit: 's' })", 'ruler'],
+  ['clock axis scale numberline', "ruler([0, 60], { unit: 's' })", 'ruler'],
   ['network diagram flowchart', "graph({ a: ['b', 'c'] })", 'graph'],
   ['equation math tex latex', "formula('a / b')", 'formula'],
   ['vector matrix', 'plane(4), with vectors on it', 'plane'],
