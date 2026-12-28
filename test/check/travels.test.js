@@ -1,9 +1,9 @@
 // What the check sees as going from one place to another: how far, how fast, and how many different ways at once.
 import { test } from 'node:test';
-import { box, col, link, row, say, show } from 'onword';
+import { box, col, custom, link, row, say, show } from 'onword';
 import { isTooFast, travels } from '../../src/check/travels.js';
 import { ok, same } from '../support/assert.js';
-import { build } from '../support/build.js';
+import { build, evenWords } from '../support/build.js';
 import { placeAt } from '../support/probe.js';
 
 /** A client with a line to each of two servers, which are equally far away; `send` does something with the lines. */
@@ -62,4 +62,36 @@ test('travels: words may go at 1500 px a second, a thing without words at 4000',
   same(isTooFast({ words: true, peak: 1501 }), true);
   same(isTooFast({ words: false, peak: 4000 }), false);
   same(isTooFast({ words: false, peak: 4001 }), true);
+});
+
+/** A film in which the word of a movement is said so many seconds later. */
+const shiftedBy = (seconds, move) => {
+  const later = (who, text) => {
+    const { words, duration } = evenWords(who, text);
+    return {
+      words: words.map(([a, b]) => [a + seconds, b + seconds]),
+      duration: duration + seconds,
+    };
+  };
+  return build(move, { times: later });
+};
+
+test('travels: a short way has the same highest speed wherever it begins between two looks', () => {
+  const words = () => {
+    const wall = custom({
+      w: 1920,
+      h: 1080,
+      state: { u: 0 },
+      draw: (pen, s) => pen.text('letter', 300 + 560 * s.u, 500, { size: 60 }),
+    });
+    show(wall);
+    say`One two ${() => wall.to({ u: 1 }, { d: 0.6 })}three four five six.`;
+  };
+  const speeds = Array.from({ length: 9 }, (_, i) => {
+    const [way] = travels(shiftedBy(i * 0.005, words));
+    return way.peak;
+  });
+  const [least, most] = [Math.min(...speeds), Math.max(...speeds)];
+  ok(least > 1200 && most < 1900, `${least} to ${most} px a second: not near the limit`);
+  ok(most - least < 2, `${least.toFixed(0)} to ${most.toFixed(0)} px a second`);
 });

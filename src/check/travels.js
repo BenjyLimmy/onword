@@ -171,8 +171,55 @@ function watch(film) {
   return { runs: [...runs, ...running.values()], crowd, swift };
 }
 
-function wayOf({ key, node, piece, from, to, far, speeds, words, flow }) {
-  const highest = speeds.sort((a, b) => b - a);
+/** The third highest of some speeds: a jump of one look is no way. */
+const highestOf = (speeds) => speeds.sort((a, b) => b - a)[Math.min(2, speeds.length - 1)];
+
+/** When the change began that moves it: what is written at an earlier or later second goes as fast. */
+const beginOf = (film, { from, to }) =>
+  Math.max(
+    0,
+    ...film.events
+      .filter(({ t, d, kind }) => d && kind !== 'flow' && t < from + 2 / RATE && t + d > from)
+      .map(({ t }) => (t < to ? t : 0)),
+  );
+
+/** The highest speed of what is called `key` in a node, looked at so many times a second from `begin` on. */
+function speedFrom(film, { key, node, to }, begin) {
+  const speeds = [];
+  let before = new Map();
+  for (let t = begin; t <= to + 1 / RATE; t += 1 / RATE) {
+    const seen = seenAt(film, [node], t, before);
+    const one = seen.get(key);
+    if (one && before.has(key)) {
+      const v = one.v ?? speedOf(before.get(key).box, one.box, 1 / RATE);
+      speeds.push(Math.hypot(...v) * (one.near ?? 1));
+    }
+    before = seen;
+  }
+  return speeds.length > 2 ? highestOf(speeds) : null;
+}
+
+const PHASES = 4;
+
+/**
+ * The highest speed of a run, measured from its beginning. The looks at the whole film lie anywhere
+ * in a short way and give up to a tenth more when it begins 0.02 s later: here the lowest counts
+ * that they could give, so that a film which passed is not refused for a shift.
+ */
+function peakOf(film, run) {
+  const begin = beginOf(film, run) || run.from;
+  const all = Array.from({ length: PHASES }, (_, i) =>
+    speedFrom(film, run, begin + i / RATE / PHASES),
+  ).filter((speed) => speed !== null);
+  return all.length ? Math.min(...all) : null;
+}
+
+const NEAR_LIMIT = 0.8; // from this share of the highest speed on it is measured from its beginning
+
+function wayOf(film, run) {
+  const { key, node, piece, from, to, far, speeds, words, flow } = run;
+  const about = highestOf(speeds);
+  const isNear = !flow && rush({ peak: about, words }) > NEAR_LIMIT;
   return {
     key,
     node,
@@ -180,7 +227,7 @@ function wayOf({ key, node, piece, from, to, far, speeds, words, flow }) {
     t: from,
     d: to - from,
     far,
-    peak: highest[Math.min(2, highest.length - 1)], // the third highest: a jump of one look is no way
+    peak: (isNear && peakOf(film, run)) || about,
     words,
     flow,
     carrier: !!node.def.carrier,
@@ -258,7 +305,7 @@ const countSwift = (runs) =>
  */
 export const travels = oncePerFilm((film) => {
   const { runs, crowd, swift } = watch(film);
-  const ways = [...runs.map(wayOf), ...flightsOf(film)]
+  const ways = [...runs.map((run) => wayOf(film, run)), ...flightsOf(film)]
     .filter((way) => way.far > SHORT_PX / (way.piece ? 3 : 1) && way.d > 0.06)
     .sort((a, b) => a.t - b.t || b.far - a.far);
   const far = joined(ways).filter((way) => way.far > SHORT_PX);
