@@ -11,6 +11,7 @@ export {
   remove,
   say,
   show,
+  think,
   value,
   zoom,
 } from './film/index.js';

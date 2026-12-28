@@ -102,7 +102,9 @@ export const narration = {
   pause(seconds = 1) {
     const before = this.lines.at(-1);
     if (before) before.pause = (before.pause ?? 0) + seconds;
-    this.lineFrom = Math.max(this.lineFrom, this.settled) + seconds;
+    const from = Math.max(this.lineFrom, this.settled);
+    this.lineFrom = from + seconds;
+    this.rests.push({ from, until: this.lineFrom });
     this.t = Math.max(this.t, this.lineFrom);
   },
 };

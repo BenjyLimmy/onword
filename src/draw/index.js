@@ -7,6 +7,7 @@ export { loadFonts } from './fonts.js';
 export { alias, icons } from './icons.js';
 export { runWidth } from './measure.js';
 export { paint } from './paint.js';
+export { arc } from './path.js';
 export { createPen } from './pen.js';
 export { badge, between, depth, dot, piece, ring, slot, tone } from './surfaces.js';
 export { parse } from './svg-path.js';

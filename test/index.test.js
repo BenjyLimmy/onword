@@ -13,6 +13,7 @@ const TELLING = [
   'remove',
   'say',
   'show',
+  'think',
   'value',
   'zoom',
 ];

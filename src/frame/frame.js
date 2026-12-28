@@ -14,6 +14,7 @@ import { joinMarks, markDrawings } from './marks.js';
 import { placement } from './placement.js';
 import { findFerries, presences } from './presence.js';
 import { shown } from './showing.js';
+import { thinkSigns } from './think-sign.js';
 
 export function createFrame(film) {
   // what the files of this folder share: the pen, what is drawn after all that rests, and each
@@ -87,9 +88,20 @@ export function createFrame(film) {
     }
   }
 
-  function frame(t) {
+  /** The picture alone, without the sign for time to think. */
+  function picture(t) {
     pen.start();
     record(t);
+    return pen.finish();
+  }
+
+  const signs = thinkSigns(film, picture);
+
+  function frame(t) {
+    const rest = signs.prepare(t);
+    pen.start();
+    record(t);
+    if (rest) signs.draw(pen, rest, t);
     return pen.finish();
   }
 

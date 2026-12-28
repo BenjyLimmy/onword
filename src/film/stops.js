@@ -1,9 +1,11 @@
-// Where a film stops on purpose: the card with which a part of it begins.
+// Where a film stops on purpose: time to think, and the card with which a part of it begins.
 
 import { known, rig } from '../part/index.js';
 import { lineOf, quote } from '../problems.js';
 import { clamp } from '../time/index.js';
 
+/** From so many seconds on a rest is one in which the viewer thinks, and what comes after it may show again what was there. */
+export const LONG_REST_S = 3;
 /** After the last word, before the card comes. */
 const BEFORE_CARD_S = 0.6;
 const READ_WORD_S = 0.22;
@@ -23,6 +25,20 @@ function isInLine(film, verb) {
 }
 
 export const stops = {
+  /** Nobody speaks, the picture stands, and a sign shows how much of the time is left. */
+  think(seconds = 5) {
+    if (isInLine(this, 'think()')) return;
+    if (!(seconds >= LONG_REST_S)) {
+      this.problem(
+        `think() takes ${LONG_REST_S} s or more, not ${quote(seconds)}`,
+        'write think(5); a short rest is pause(2)',
+      );
+      return;
+    }
+    this.pause(seconds);
+    this.rests.at(-1).isToThink = true;
+  },
+
   /** A card with all parts of the film, on which this one is framed, and a rest; the mp4 has a chapter from here on. `found`: what the part comes to, which the next card shows. */
   beginPart(given, options = {}) {
     if (isInLine(this, 'part()')) return;
@@ -62,9 +78,13 @@ export const stops = {
     );
   },
 
-  /** Whether the film stops between two moments, for a new part of it. */
+  /** Whether the film stops between two moments: for a part of it, or for a long rest. */
   stopsBetween(from, to) {
     const isIn = (t) => t > from - LEAVES_S && t < to;
-    return this.chapters.some(({ t }) => isIn(t));
+    const isLong = (rest) => rest.until - rest.from > LONG_REST_S - 0.01;
+    return (
+      this.chapters.some(({ t }) => isIn(t)) ||
+      this.rests.some((rest) => isLong(rest) && isIn((rest.from + rest.until) / 2))
+    );
   },
 };

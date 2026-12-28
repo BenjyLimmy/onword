@@ -8,6 +8,7 @@ export {
   remove,
   say,
   show,
+  think,
   value,
   zoom,
 } from './author.js';

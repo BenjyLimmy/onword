@@ -27,7 +27,7 @@ const onStageAt = (film, nodes, t) =>
     return { nodes: new Set(on), known: new Map(on.map((node) => [knownBy(node, t), node])) };
   });
 
-/** Whether it was away as long as a viewer remembers it, and the film did not stop meanwhile, for a new part. */
+/** Whether it was away as long as a viewer remembers it, and the film did not stop meanwhile, for a new part or to let them think. */
 function isMissed(film, gone, t) {
   const away = t - gone;
   return away > BLINK_S && away < NEW_SCENE_S && !film.stopsBetween(gone, t);

@@ -58,7 +58,7 @@ const INSTEAD = [
     'narrate speak voice narration',
     'say`the words`, a tagged text; a change stands in it at its word',
   ],
-  ['wait sleep delay', 'pause(1), between two sentences'],
+  ['wait sleep delay', 'pause(1), between two sentences, or think(5) after a question'],
   ['chapter scene', "part('What does it cost?'), between two sentences"],
   ['hide clear', 'remove(x), or show(...) with what stays'],
   ['highlight emphasize emphasise', 'focus(x), or x.mark()'],

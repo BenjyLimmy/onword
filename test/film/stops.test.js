@@ -1,11 +1,12 @@
-// Where a film stops on purpose: the card of a part.
+// Where a film stops on purpose: the card of a part, and time to think.
 import { test } from 'node:test';
-import { box, part, row, say, show } from 'onword';
+import { add, ask, box, custom, link, part, pause, row, say, show, text, think } from 'onword';
 import { examine } from '../../src/check/index.js';
-import { ok, same } from '../support/assert.js';
-import { build, problemsOf } from '../support/build.js';
+import { near, ok, same } from '../support/assert.js';
+import { build, everyProblem, problemsOf } from '../support/build.js';
 import { wordsAt } from '../support/probe.js';
 import { expectAmong } from '../support/problems.js';
+import { seenAt } from '../support/screen.js';
 
 const remarksOn = (film) => examine(film).findings.map(({ kind }) => kind);
 
@@ -107,4 +108,111 @@ test('part: words that have no room in their row are a problem', () => {
     say`One two three.`;
   });
   expectAmong(problemsOf(film), /part 1 is \d+ px too wide for its row/);
+});
+
+/** A question and time to think, over this picture. */
+const thinking = (picture, seconds = 8) =>
+  build(() => {
+    show(picture());
+    say`One two three four five.`;
+    ask`What happens now?`;
+    think(seconds);
+    say`Nothing at all.`;
+  });
+
+const restOf = (film) => film.rests.find((rest) => rest.isToThink);
+
+/** What is drawn at this moment and not when nobody has begun to think. */
+const signAt = (film, t) => seenAt(film, t).slice(seenAt(film, 2).length);
+
+test('think: nobody speaks for so many seconds, and the picture stands', () => {
+  const film = thinking(() => box('store'));
+  const { from, until } = restOf(film);
+  near(until - from, 8, 0.01);
+  ok(!film.lines.some((line) => line.start < until - 0.01 && line.end > from + 0.01));
+  same(problemsOf(film), []);
+  same(remarksOn(film), []);
+});
+
+test('think: a sign is there from its beginning to its end, and changes as the time runs out', () => {
+  const film = thinking(() => box('store'));
+  const { from, until } = restOf(film);
+  same(signAt(film, from - 0.1), []);
+  same(signAt(film, until + 1), []);
+  const early = signAt(film, from + 2);
+  const late = signAt(film, until - 1);
+  ok(early.length > 4, 'there is no sign');
+  ok(JSON.stringify(early) !== JSON.stringify(late), 'the sign does not change');
+});
+
+test('think: the sign goes to a corner in which nothing lies', () => {
+  const cornerOf = (film) => {
+    const { from } = restOf(film);
+    const [{ x0, y0 }] = signAt(film, from + 2);
+    return [x0 > 960 ? 'right' : 'left', y0 > 540 ? 'bottom' : 'top'];
+  };
+  same(cornerOf(thinking(() => box('store'))), ['right', 'bottom']);
+  const taken = () =>
+    custom({
+      w: 1920,
+      h: 1080,
+      name: 'the map',
+      draw(pen) {
+        pen.rect(0, 0, 1920, 1080, { fill: 'blue.soft' });
+        pen.rect(1600, 800, 300, 250, { fill: 'green' });
+      },
+    });
+  same(cornerOf(thinking(taken)), ['right', 'top']);
+});
+
+test('think: it is no part of the time for which a picture stands still under the voice', () => {
+  const film = build(() => {
+    show(box('store'));
+    say`One two three four five six seven eight nine ten.`;
+    think(8);
+    say`One two three four five six ${() => add(box('post'))}seven eight nine ten.`;
+  });
+  same(everyProblem(film), []);
+});
+
+test('think: too short, or inside a sentence, it is a problem', () => {
+  expectAmong(problemsOf(thinking(() => box('store'), 2)), /think\(\) takes 3 s or more, not 2/);
+  const inside = build(() => {
+    show(box('store'));
+    say`One two ${() => think(5)}three.`;
+  });
+  expectAmong(problemsOf(inside), /think\(\) is inside a sentence/);
+});
+
+/** A picture goes, something is asked, and it comes back after this. */
+const recall = (stop) =>
+  build(() => {
+    const [a, b] = [box('sender'), box('store')];
+    show(row(a, b), link(a, b));
+    say`One two three four five six.`;
+    show(text('Now say it'));
+    say`One two three.`;
+    stop();
+    show(row(a, b));
+    say`One two three four.`;
+  });
+
+test('think: what comes back after a rest of 3 s and more is no remark, after a shorter one it is', () => {
+  const isBack = (stop) => remarksOn(recall(stop)).includes('back');
+  same(
+    isBack(() => {}),
+    true,
+  );
+  same(
+    isBack(() => pause(1)),
+    true,
+  );
+  same(
+    isBack(() => pause(3)),
+    false,
+  );
+  same(
+    isBack(() => think(5)),
+    false,
+  );
 });

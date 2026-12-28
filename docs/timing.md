@@ -88,10 +88,11 @@ The narration also waits for the picture:
 - A step stands for 1 s before the next one, when something travels in one of the two. `` say.quick`...` `` leaves this second out. A change of which nothing is seen, such as a state that a drawing does not show yet, is no step: nothing waits for it.
 - The next line waits until what is moving has come to rest and new words on the screen can be read: 0.22 s for a word, 1.7 s at most.
 - `pause()` adds 1 s after the line before it, `pause(2)` adds 2 s.
+- `think(8)` is a rest of 8 s in which the viewer finds an answer. A pause sign shows how much of it is left, because a film that only falls silent looks like one that hangs.
 - `part('What does it cost?')` rests on its card for 1 to 3 s, by the number of its words, and as long again when it shows what the part before it found.
 - After the last line the picture stands for 2 s.
 
-What goes away and comes back after a `part()` is no remark.
+What goes away and comes back after a `part()`, or after a rest of 3 s and more, is no remark: a film that lets its viewer recall something shows it again.
 
 A sentence is never stretched. Longer rests are made by cutting the voice in its own silence: between two sentences, by up to 6 s, or after a comma or a colon where the voice is silent for 0.3 s or more, by up to 0.6 s.
 
