@@ -83,14 +83,39 @@ function compareSaid(fresh, old) {
   };
 }
 
-/** Of the sentences that stand at other times in both: whose last picture differs. */
-async function compareLast(fresh, old, shifted) {
+/** The last picture of each of these sentences in both films: when it is there, whether it is the same, and else where it differs. */
+async function compareLast(fresh, old, pairs) {
   const [news, olds] = [await lastPictures(fresh), await lastPictures(old)];
-  return shifted.flatMap((pair) => {
+  return pairs.map((pair) => {
     const [a, b] = [news[pair.fresh.n - 1], olds[pair.old.n - 1]];
     const found = difference(a.grey, b.grey);
-    return found ? [{ ...pair, t: a.t, oldT: b.t, box: found.box }] : [];
+    return { ...pair, t: a.t, oldT: b.t, isSame: !found, box: found?.box };
   });
+}
+
+async function bothOf(file, other) {
+  const [fresh, old] = await Promise.all([file, other].map(readMade));
+  if (fresh.width * old.height !== fresh.height * old.width) {
+    throw new Stop(
+      `they have other shapes, ${fresh.width} × ${fresh.height} and ${old.width} × ${old.height}, so they cannot be compared`,
+    );
+  }
+  return { fresh, old };
+}
+
+/**
+ * @param {(said: object[]) => object[]} choose which of the sentences of the new film
+ * @returns {Promise<{ fresh, old, sentences: object[] }>} of each its row in both films, `old` where that one says it, and what compareLast finds
+ */
+export async function compareSentences(file, other, choose) {
+  const { fresh, old } = await bothOf(file, other);
+  const wanted = new Set(choose(fresh.said).map(({ n }) => n));
+  const pairs = compareSaid(fresh, old).pairs.filter((pair) => wanted.has(pair.fresh?.n));
+  const inBoth = pairs.filter((pair) => pair.old);
+  const compared = inBoth.length ? await compareLast(fresh, old, inBoth) : [];
+  const alone = pairs.filter((pair) => !pair.old);
+  const sentences = [...compared, ...alone].sort((a, b) => a.fresh.n - b.fresh.n);
+  return { fresh, old, sentences };
 }
 
 /**
@@ -98,12 +123,7 @@ async function compareLast(fresh, old, shifted) {
  *   count: the pictures compared at the same second, up to `until`; stretches: where they differ; last: the sentences behind that with another last picture
  */
 export async function compareFilms(file, other) {
-  const [fresh, old] = await Promise.all([file, other].map(readMade));
-  if (fresh.width * old.height !== fresh.height * old.width) {
-    throw new Stop(
-      `they have other shapes, ${fresh.width} × ${fresh.height} and ${old.width} × ${old.height}, so they cannot be compared`,
-    );
-  }
+  const { fresh, old } = await bothOf(file, other);
   const said = compareSaid(fresh, old);
   const [first] = said.shifted;
   const until = Math.min(
@@ -114,6 +134,7 @@ export async function compareFilms(file, other) {
     await comparePictures(fresh, old, until),
     await compareSound(fresh, old, until),
   ];
-  const last = first ? await compareLast(fresh, old, said.shifted) : [];
+  const compared = first ? await compareLast(fresh, old, said.shifted) : [];
+  const last = compared.filter(({ isSame }) => !isSame);
   return { fresh, old, until, ...pictures, last, said, sound };
 }

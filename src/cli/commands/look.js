@@ -8,14 +8,16 @@ import { readSeconds } from '../made/clock.js';
 import { lookAtMade } from '../made/look-at-made.js';
 import { savePicture } from '../pictures.js';
 import { reportNumbers, reportProblems } from '../report.js';
+import { nameOfSays, SAYS_ALONE, saidIn, stretchesOfSays } from '../says.js';
 
 const FRAMES = 12; // of a stretch
 const NAMED = 6; // a file of so many frames has every second in its name
 
 const nameOf = (t) => t.toFixed(2).padStart(6, '0');
 
-/** A stretch as it is given, `as` these words, in seconds: { from, to }. */
-function readStretch({ from, to, as = `--from ${from} --to ${to}` }, duration) {
+/** A stretch as it is given, `as` these words, in seconds: { from, to }. That of some sentences has its seconds already. */
+function readStretch({ from, to, as = `--from ${from} --to ${to}`, ...others }, duration) {
+  if (others.first) return { from, to, ...others };
   const first = readSeconds(from);
   const last = Math.min(readSeconds(to), duration);
   if (first >= 0 && last > first) return { from: first, to: last };
@@ -59,6 +61,14 @@ function secondOf(word) {
 /** Ends the name of each picture in a theme that was asked for, so that one does not replace another. */
 const endOf = (theme) => (theme ? `-${theme}` : '');
 
+/** What is asked for by the numbers of sentences: one stretch, several, or their strips. */
+function sentencesAsked({ says, strips }, film) {
+  const list = stretchesOfSays(says, saidIn(film), film.duration);
+  const as = { times: [], name: nameOfSays(says) };
+  if (strips) return { ...as, kind: 'strips', many: list, name: `strips-${as.name}` };
+  return list.length > 1 ? { ...as, kind: 'stretches', many: list } : { ...as, one: list[0] };
+}
+
 /** The sheets of sentences: what they are asked for with, and what the author has to ask of them. */
 const SHEETS = {
   words: {
@@ -100,8 +110,8 @@ function reportFleeting(rows) {
 }
 
 /** Every sentence with its frames, one sheet after the other. */
-async function saveSheets(view, kind, { folder, theme, stretch, save }) {
-  const name = sheetsOf(kind, stretch);
+async function saveSheets(view, kind, { folder, theme, stretch, save, name: given }) {
+  const name = given ?? sheetsOf(kind, stretch);
   await removeSheets(name, folder, theme);
   let count = 0;
   for (;;) {
@@ -128,7 +138,7 @@ function kindOf({ words, strips, from, to }, times) {
   }
   const kind = (words && 'words') || (strips && 'strips');
   if (from === undefined && to === undefined && !times.length && !kind) {
-    throw new Stop('give seconds, or --from a --to b, or --words, or --strips');
+    throw new Stop('give seconds, or --from a --to b, or --words, or --strips, or --says 98-101');
   }
   return kind;
 }
@@ -166,7 +176,10 @@ async function lookAtFile(file, seconds, options) {
   const { theme, voice } = options;
   const speaker = chooseSpeaker(voice);
   const { full, folder } = await filmFile(file);
-  const { times, kind, one, many } = askedFor(seconds, options);
+  const { says } = options;
+  const isTimed = [options.from, options.to, options.words].some((given) => given !== undefined);
+  if (says !== undefined && (seconds.length || isTimed)) throw new Stop(SAYS_ALONE);
+  const inSeconds = says === undefined && askedFor(seconds, options);
   await inPage(async (view) => {
     const { film } = await openSpoken(view, full, speaker);
     if (film.failed) {
@@ -178,6 +191,7 @@ async function lookAtFile(file, seconds, options) {
       await savePicture(out, data);
       console.log(out);
     };
+    const { times, kind, one, many, name } = inSeconds || sentencesAsked(options, film);
     const frames = one ? stretch(one, film.duration) : [];
     const list = many?.map((given) => readStretch(given, film.duration));
     const found = await view.call('problemsAt', kind ? undefined : [...frames, ...times]);
@@ -185,19 +199,19 @@ async function lookAtFile(file, seconds, options) {
     if (found.isUndrawn) throw new Stop('a drawing cannot be drawn so, so nothing was drawn', 1);
     if (kind) {
       const within = list ?? { from: frames[0], to: frames.at(-1) };
-      await saveSheets(view, kind, { folder, theme, stretch: within, save });
+      await saveSheets(view, kind, { folder, theme, stretch: within, save, name });
       return;
     }
-    await saveFrames(view, { full, frames, times, theme, save });
+    await saveFrames(view, { full, frames, times, theme, save, name });
   });
 }
 
 /** A stretch in one picture, or each second by itself and then all of them side by side. */
-async function saveFrames(view, { full, frames, times, theme, save }) {
+async function saveFrames(view, { full, frames, times, theme, save, name: given }) {
   const numbered = frames.length ? frames : times;
   reportNumbers(await view.call('numbers', numbered), numbered, await readFile(full, 'utf8'));
   if (frames.length) {
-    const name = `${nameOf(frames[0])}-${nameOf(frames.at(-1))}`;
+    const name = given ?? `${nameOf(frames[0])}-${nameOf(frames.at(-1))}`;
     await save(name, await view.call('tiles', frames, theme));
   }
   for (const t of times) await save(nameOf(t), await view.call('look', t, theme));

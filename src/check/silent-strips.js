@@ -59,7 +59,13 @@ export function rowsOfSilence(film, { before, from, to, own }, across) {
     const part = count > 1 ? `, ${i + 1} of ${count}` : '';
     const text = `nobody speaks for ${inSeconds(to - from)}, a frame for each change that begins${part}`;
     const line = own.find((e) => e.cue)?.cue.source ?? before.line.line;
-    const row = { ...before, n: `after ${before.n}`, text, line: { ...before.line, line } };
+    const row = {
+      ...before,
+      n: `after ${before.n}`,
+      after: before.n,
+      text,
+      line: { ...before.line, line },
+    };
     return { row, times: times.slice(i * across, (i + 1) * across) };
   });
 }

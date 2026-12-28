@@ -48,10 +48,10 @@ function spread(spans, count, duration) {
   });
 }
 
-/** The part of the frame in which these moments differ, in its shape: [x, y, width]. */
+/** The part of the frame in which these moments differ, in its shape: [x, y, width]. The sign for time to think runs in a corner of it and is no difference. */
 function windowOf(film, times) {
   const frames = times.map((t) =>
-    inspect(film.frame(t))
+    inspect(film.picture(t))
       .filter(({ alpha }) => alpha > SEEN)
       .map((item) => [JSON.stringify(item), item]),
   );
@@ -113,14 +113,21 @@ const spokenStrips = (film, rows) =>
     return [{ row, from, to, times, window: windowOf(film, times), fleeting: brief }];
   });
 
+/** Whether a row is asked for. What happens in the silence behind a sentence belongs to that sentence. */
+function isIn({ row, from: begins, to: ends }, { from = 0, to = Infinity, first, last }) {
+  const n = row.after ?? row.n;
+  return first === undefined ? ends >= from && begins <= to : n >= first && n <= last;
+}
+
 /**
  * First those in which something is wrong or gone only for a moment, for at the end of the sentence nobody finds it; then the others.
- * @param {{ from?: number, to?: number }} [stretch] only the sentences in which something changes in it
+ * @param {object | object[]} [asked] only those in which something changes in this stretch or one of these, { from, to } in seconds, or that are these sentences, { first, last } by their numbers
  * @returns {{ row: object, times: number[], window: [number, number, number], fleeting: string[] }[]} row: of the storyboard; times: from just before the first change to just after the last one, without the time between them; window: the part of the frame in which something changes: x, y and width; fleeting: what is so only for a moment
  */
-export function strips(film, { from = 0, to = Infinity } = {}) {
+export function strips(film, asked = {}) {
   if (!film.lines.length || film.broken) return [];
-  const within = all(film).filter((strip) => strip.to >= from && strip.from <= to);
+  const list = [asked].flat();
+  const within = all(film).filter((strip) => list.some((one) => isIn(strip, one)));
   return [
     ...within.filter((strip) => strip.fleeting.length),
     ...within.filter((strip) => !strip.fleeting.length),

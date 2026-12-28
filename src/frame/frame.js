@@ -149,6 +149,7 @@ export function createFrame(film) {
   prepare(film, { ...view, drawn });
   return {
     frame,
+    picture,
     drawn,
     seen,
     place: view.place,

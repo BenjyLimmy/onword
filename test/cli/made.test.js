@@ -128,6 +128,15 @@ test('look film.mp4: sentences, a stretch and single seconds, each also as a pho
   same((await names('2', '6.1'))[0], ['002.00.png', '006.10.png', 'look-002.00-006.10.png']);
 });
 
+test('look film.mp4: --says takes sentences by their numbers', async () => {
+  const two = await command('look', numbered, '--says', '2');
+  same([two.code, namesOf(two.out)], [0, ['says-2.png']], two.out);
+  const many = await command('look', numbered, '--says', '1,3');
+  same(namesOf(many.out), ['says-1,3-1.png', 'says-1,3-2.png'], many.out);
+  const phone = await command('look', numbered, '--says', '2', '--phone');
+  same(namesOf(phone.out), ['says-2-phone.png'], phone.out);
+});
+
 test('look film.mp4: what it cannot give is told, with what helps', async () => {
   for (const [words, told] of [
     [[], /^give --every 2/],
@@ -140,6 +149,9 @@ test('look film.mp4: what it cannot give is told, with what helps', async () => 
     [['13'], /^"13" is not a second of the film, which lasts 0:12\.0/],
     [['--from', '4', '--to', '2'], /the later one last/],
     [['--from', '4'], /belong together/],
+    [['--says', '4'], /the film has 3$/],
+    [['--says', '2', '--every', '2'], /give no seconds with it/],
+    [['--says', '2', '7'], /give no seconds with it/],
     [['--against', numbered, '--every', '2'], /nothing more/],
   ]) {
     const { code, out } = await command('look', numbered, ...words);
@@ -236,4 +248,40 @@ test('look --against: behind a sentence that is new the last picture of each sen
     out,
     /\nfrom sentence 3 on, at 0:06\.0, the new one is at other seconds: .* 2\.00 s later/,
   );
+});
+
+test('look --against: --says holds the same sentences side by side, at whatever seconds they are', async () => {
+  const later = 2;
+  const more = { from: 3, to: 4.25, text: 'Something new is said here.' };
+  const moved = subs.slice(1).map((s) => ({ ...s, from: s.from + later, to: s.to + later }));
+  const old = await film('before.mp4', boxes([[7.5, 12, 200]]));
+  const pictures = boxes([
+    [7.4 + later, 12, 200],
+    [10, 12, 40],
+  ]);
+  const fresh = await film('after.mp4', pictures, { said: [subs[0], more, ...moved] });
+
+  const same2 = await command('look', fresh, '--against', old, '--says', '1,3');
+  same(same2.code, 0, same2.out);
+  expectText(
+    same2.out,
+    /^of 2 sentences:\n {2}1, 0:00\.5, in the old one 1, 0:00\.5: the last picture is the same/,
+  );
+  expectText(
+    same2.out,
+    /\n {2}3, 0:06\.0, in the old one 2, 0:04\.0: the last picture is the same/,
+  );
+  same(namesOf(same2.out), ['against-says-1,3-1.png']);
+
+  const other = await command('look', fresh, '--against', old, '--says', '2-4');
+  same(other.code, 1, other.out);
+  expectText(
+    other.out,
+    /\n {2}2, 0:03\.0: the old one does not say it: "Something new is said here\."/,
+  );
+  expectText(other.out, /\n {2}4, 0:10\.0, in the old one 3, 0:08\.0: the last picture differs/);
+
+  const refused = await command('look', fresh, '--against', old, '--says', '9');
+  same(refused.code, 2, refused.out);
+  expectText(refused.out, /the film has 4$/);
 });

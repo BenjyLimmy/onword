@@ -1,6 +1,6 @@
 // The rows of frames for look --strips.
 import { test } from 'node:test';
-import { box, custom, link, pause, row, say, show } from 'onword';
+import { box, custom, link, pause, row, say, show, think } from 'onword';
 import { strips } from '../../src/check/index.js';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
@@ -121,6 +121,8 @@ test('strips: a silence with many changes has rows of its own, with a frame for 
     rows.map(({ row }) => row.n),
     [2, 'after 2', 'after 2'],
   );
+  same(strips(film, { first: 2, last: 2 }).length, 3);
+  same(strips(film, { first: 3, last: 3 }).length, 0);
   const times = silent.flatMap((strip) => strip.times);
   const shown = times.map((t) => wordsAt(film, t).filter((word) => /^n\d$/.test(word)).length);
   same(shown, [0, 1, 2, 3, 4, 5, 6]);
@@ -128,4 +130,43 @@ test('strips: a silence with many changes has rows of its own, with a frame for 
     times.every((t, i) => !i || t > times[i - 1]),
     times.join(),
   );
+});
+
+test('strips: the sign for time to think is no difference between two frames', () => {
+  const windowWith = (rest) => {
+    const film = build(() => {
+      const pic = custom({
+        ...{ w: 1920, h: 1080, name: 'the sheet', state: { x: 0 } },
+        draw: (pen, s) => pen.circle(300 + 100 * s.x, 300, 40, { fill: 'blue' }),
+      });
+      show(pic);
+      say`Where does it go ${() => pic.to({ x: 1 }, { d: 4 })}now?`;
+      rest();
+      say`It went to the right.`;
+    });
+    const [{ window, times }] = strips(film);
+    return {
+      window,
+      hasSign:
+        JSON.stringify(film.frame(times.at(-1))) !== JSON.stringify(film.picture(times.at(-1))),
+    };
+  };
+  const { window, hasSign } = windowWith(() => think(5));
+  same(hasSign, true, 'no frame has the sign, so this shows nothing');
+  same(window, windowWith(() => pause(5)).window);
+  same(window[2], 960);
+});
+
+test('strips: of sentences by their numbers, and what happens in the silence behind one is its own', () => {
+  const film = build(wayFilm);
+  const rowsOf = (asked) => strips(film, asked).map(({ row }) => row.n);
+  same(rowsOf({ first: 3, last: 3 }), [3]);
+  same(
+    rowsOf([
+      { first: 1, last: 1 },
+      { first: 2, last: 2 },
+    ]),
+    [2],
+  );
+  same(rowsOf({ first: 1, last: 1 }), []);
 });

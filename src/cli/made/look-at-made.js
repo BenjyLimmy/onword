@@ -1,10 +1,12 @@
 // onword look film.mp4: frames of a film that is made, in sheets that can be read, each with its second and the sentence that is spoken there.
 import { Stop } from '../../system/index.js';
 import { filmFile, inPage } from '../film-file.js';
+import { nameOfSays, SAYS_ALONE, stretchesOfSays } from '../says.js';
 import { clock, readSeconds } from './clock.js';
 import { lastPictures } from './greys.js';
 import { lookAgainst } from './look-against.js';
 import { readMade } from './made-film.js';
+import { lookAtSaysAgainst } from './says-against.js';
 import { drawn, framesAt, inOrder, removeSheets, save } from './sheets.js';
 
 /**
@@ -21,11 +23,13 @@ const OF_THE_FILE = ['strips', 'theme', 'voice'];
 const nameOf = (t) => t.toFixed(2).padStart(6, '0');
 
 /** What is asked for that an mp4 cannot give. */
-function refuse({ every, words, from, to, ...others }, seconds) {
+function refuse({ every, words, from, to, says, ...others }, seconds) {
   const other = OF_THE_FILE.find((name) => others[name] !== undefined);
   if (other === 'strips') throw new Stop('--strips needs the film file: look film.js --strips');
   if (other === 'voice') throw new Stop('the mp4 has its voice already: leave --voice out');
   if (other) throw new Stop('the mp4 has its theme already: leave --night and --paper out');
+  const isTimed = seconds.length || words || every !== undefined || from !== undefined;
+  if (says !== undefined && (isTimed || to !== undefined)) throw new Stop(SAYS_ALONE);
   if (words && every !== undefined) throw new Stop('--words or --every, not both');
   if ((from === undefined) !== (to === undefined)) {
     throw new Stop('--from and --to belong together: --from 66 --to 68');
@@ -33,9 +37,9 @@ function refuse({ every, words, from, to, ...others }, seconds) {
   if (seconds.length && (words || every !== undefined || from !== undefined)) {
     throw new Stop('give seconds, or --every, --words, --from a --to b, not both');
   }
-  if (!seconds.length && !words && every === undefined && from === undefined) {
+  if (!isTimed && says === undefined) {
     throw new Stop(
-      'give --every 2 for a frame each 2 s, or seconds, or --from a --to b, or --words',
+      'give --every 2 for a frame each 2 s, or seconds, or --from a --to b, or --says 98-101, or --words',
     );
   }
 }
@@ -69,8 +73,16 @@ function eachSeconds(every, { first, last }, { fps }) {
   return times.filter((t) => t < last || t < 1 / fps || last - first < step);
 }
 
+/** The seconds of the frames of a stretch. */
+const evenly = ({ from, to }) =>
+  Array.from({ length: IN_A_STRETCH }, (_, i) => from + (i * (to - from)) / (IN_A_STRETCH - 1));
+
 /** Which seconds are looked at, and how the sheets of them are called. */
-async function chosen({ every, words, from, to }, seconds, made) {
+async function chosen({ every, words, from, to, says }, seconds, made) {
+  if (says !== undefined) {
+    const stretches = stretchesOfSays(says, made.said, made.duration);
+    return { times: stretches.flatMap(evenly), name: nameOfSays(says), isOne: true };
+  }
   const range = rangeOf({ from, to }, made);
   const stretch = from === undefined ? '' : `-${nameOf(range.first)}-${nameOf(range.last)}`;
   if (seconds.length) {
@@ -88,8 +100,7 @@ async function chosen({ every, words, from, to }, seconds, made) {
   if (every !== undefined) {
     return { times: eachSeconds(every, range, made), name: `every-${every}${stretch}` };
   }
-  const step = (range.last - range.first) / (IN_A_STRETCH - 1);
-  const times = Array.from({ length: IN_A_STRETCH }, (_, i) => range.first + i * step);
+  const times = evenly({ from: range.first, to: range.last });
   return { times, name: stretch.slice(1), isOne: true };
 }
 
@@ -126,11 +137,11 @@ function lengthText({ duration, said }) {
   return `${clock(duration)} long, ${sentences} in its subtitles`;
 }
 
-function lookAtOther(file, seconds, { against, ...others }) {
+function lookAtOther(file, seconds, { against, says, ...others }) {
   if (seconds.length || Object.values(others).some((value) => value !== undefined)) {
-    throw new Stop('--against takes the other mp4 and nothing more');
+    throw new Stop('--against takes the other mp4, and --says 13,19, and nothing more');
   }
-  return lookAgainst(file, against);
+  return says === undefined ? lookAgainst(file, against) : lookAtSaysAgainst(file, against, says);
 }
 
 /** @returns {Promise<number | undefined>} the exit code, when there is one to tell */

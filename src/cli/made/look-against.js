@@ -4,12 +4,10 @@ import { filmFile, inPage } from '../film-file.js';
 import { clock } from './clock.js';
 import { compareFilms, SHIFTED_S } from './compare.js';
 import { STEP_S } from './greys.js';
-import { drawn, framesAt, removeSheets, save } from './sheets.js';
+import { savePairs } from './pairs.js';
+import { removeSheets } from './sheets.js';
 
 const MOST_TOLD = 20;
-/** Both films side by side at a place where they differ, so many places to a sheet. */
-const PAIRS = { width: 620, rows: 4 };
-const MOST_PLACES = 24;
 
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const stretchText = ({ from, to }) =>
@@ -114,32 +112,14 @@ const placesOf = ({ stretches, last }) => [
   ...last.map(({ t, oldT, box }) => ({ t, oldT, box })),
 ];
 
-/** Both at these places, the old one at the left, with a frame round what differs. */
-async function pairsAt(view, { fresh, old }, places) {
-  const { width } = PAIRS;
-  const [before, after] = [places.map(({ oldT }) => oldT), places.map(({ t }) => t)];
-  const olds = await framesAt(view, old, before, { width, as: 'old' });
-  const news = await framesAt(view, fresh, after, { width, as: 'new' });
-  return places.flatMap(({ box }, i) => [olds[i], news[i]].map((frame) => ({ ...frame, box })));
-}
-
 /** @returns {Promise<number>} the exit code: 1 when anything differs */
 export async function lookAgainst(file, other) {
   const [{ full, folder }, { full: old }] = [await filmFile(file), await filmFile(other)];
   const found = await compareFilms(full, old);
   console.log(differencesText(found).join('\n'));
   await removeSheets(folder, 'against');
-  const all = placesOf(found);
-  const places = all.slice(0, MOST_PLACES);
+  const places = placesOf(found);
   if (!places.length) return isDifferent(found) ? 1 : 0;
-  await inPage(async (view) => {
-    for (let at = 0; at < places.length; at += PAIRS.rows) {
-      const frames = await pairsAt(view, found, places.slice(at, at + PAIRS.rows));
-      await save(folder, `against-${at / PAIRS.rows + 1}`, await drawn(view, frames, 2));
-    }
-  });
-  if (all.length > places.length) {
-    console.log(`the sheets show the first ${places.length} of ${all.length} places`);
-  }
+  await inPage((view) => savePairs(view, found, places, { folder, name: 'against' }));
   return 1;
 }

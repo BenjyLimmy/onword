@@ -63,6 +63,29 @@ test('look: several stretches come in one sheet, each with ten frames, and one o
     }
   }));
 
+test('look: --says takes sentences by their numbers: one stretch of them, several, or their strips', () =>
+  withTempFolder(async (cache) => {
+    const run = (...more) => onword(['look', SMALL_FILM, ...more], { cache });
+    const pictures = ({ code, lines, out }) => {
+      same(code, 0, out);
+      return namesOf({ lines: lines.filter((line) => line.endsWith('.png')) });
+    };
+    same(pictures(await run('--says', '2-3')), ['says-2-3.png']);
+    same(pictures(await run('--says', '2,4')), ['says-2,4-1.png']);
+    same(pictures(await run('--strips', '--says', '1-3')), ['strips-says-1-3-1.png']);
+
+    for (const [words, told] of [
+      [['--says', '4-9'], /^--says 4-9: give the numbers of sentences, .*; the film has 5\n/],
+      [['--says', '2', '12'], /^--says names sentences: give no seconds with it/],
+      [['--says', '2', '--from', '3', '--to', '4'], /give no seconds with it/],
+      [['--says', '2', '--words'], /and no --words/],
+    ]) {
+      const refused = await run(...words);
+      same(refused.code, 2, refused.out);
+      ok(told.test(refused.out), refused.out);
+    }
+  }));
+
 test('look: the picture of more than six frames has only the first, the last and their number in its name', () =>
   withTempFolder(async (cache) => {
     const seconds = ['1', '2', '3', '4', '5', '6', '7'];
