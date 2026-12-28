@@ -359,6 +359,42 @@ test('check: what comes back as it was and changes only then gets one note with 
   same(before, []);
 });
 
+test('check: what comes back and changes then is not told when the author has said how it begins, nor with { again: true }', () => {
+  const notesOf = (comes) =>
+    oldStates(
+      build(() => {
+        const pic = dot({ x: 0 });
+        show(pic);
+        say`One two three four.`;
+        show(box('other'));
+        say`Here is something else for a while.`;
+        say`Now ${() => comes(pic)}we are back at it again.`;
+      }),
+    ).map(({ text }) => text);
+  const [told] = notesOf((pic) => {
+    show(pic);
+    pic.to({ x: 1 });
+  });
+  expectText(told, /if the change is to be seen, show\(\.\.\., \{ again: true \}\)$/);
+  const answers = {
+    'its first value, also where it has it already'(pic) {
+      pic.set({ x: 0 });
+      show(pic);
+      pic.to({ x: 1 });
+    },
+    'another first value'(pic) {
+      pic.set({ x: 0.5 });
+      show(pic);
+      pic.to({ x: 1 });
+    },
+    'again: true'(pic) {
+      show(pic, { again: true });
+      pic.to({ x: 1 });
+    },
+  };
+  for (const [name, comes] of Object.entries(answers)) same(notesOf(comes), [], name);
+});
+
 test('check: what is written before show() is so from the first frame on, with .set() as with .to(), but a value() glides with .to()', () => {
   /** Where the state is while the picture comes back, from the first frame in which it is seen. */
   const wayOf = (change, make = () => 0) => {

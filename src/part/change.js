@@ -157,12 +157,19 @@ export const changing = {
       track.first = value;
       return;
     }
+    if (film.cue && !film.onStage(this)) prepare(this, film.cue, name);
     if (!isLive(value) && Object.is(track.target(), value)) return;
     if (isBeginning(this, name, value)) this.beginAnew();
     if (film.onStage(this)) changeInSight(this, name, value, { d, ease, t });
     else changeOutOfSight(this, name, value);
   },
 };
+
+/** Writes down for the checks that a state was given its value in this cue while the thing was out of sight, also where that is the one it had. */
+function prepare(node, cue, name) {
+  node.preparedAt ??= new Map();
+  node.preparedAt.set(cue, (node.preparedAt.get(cue) ?? new Set()).add(name));
+}
 
 /** Out of sight it is ready when the picture sets out. */
 function changeOutOfSight(node, name, value) {
