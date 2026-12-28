@@ -4,7 +4,7 @@ import { board, say, show } from 'onword';
 import { inspect } from '../../src/draw/index.js';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
-import { momentsBetween, placeAt } from '../support/probe.js';
+import { momentsBetween, placeAt, textsAt } from '../support/probe.js';
 
 const LONG = 'and it goes on for so many words that all of it is over by now.';
 
@@ -106,4 +106,42 @@ test('board: words that pass beside the edge of the picture are not cut by it', 
         ok(x0 >= 0 && x1 <= 1920, `at ${u} of the way they stand from ${x0} to ${x1}`);
       }
   ok(seen > 2, `seen ${seen} times`);
+});
+
+test('board: words on their way are whole wherever they are seen: beside what they leave, pass and reach', () => {
+  const places = {
+    server: { x: 140, y: 500, w: 240, h: 300 },
+    gate: { x: 960, y: 500, w: 240, h: 300 },
+    store: { x: 1780, y: 500, w: 240, h: 300 },
+  };
+  let map;
+  const film = build(() => {
+    map = board({ ...places, 'server -> gate': {}, 'gate -> store': {} });
+    show(map);
+    say`Now ${() => map.to({}, { move: { ready: ['server', 'store'] } })}it goes, ${LONG}`;
+  });
+  const { t, d } = film.events.find(({ kind }) => kind === 'journey');
+  let whole = 0;
+  for (const at of momentsBetween(t, t + d, 0.03)) {
+    const word = textsAt(film, at).find(({ text }) => text === 'ready');
+    if (!word || word.alpha < 0.3) continue;
+    whole++;
+    for (const name of ['server', 'gate', 'store']) {
+      const plate = placeAt(film, map.at(name), at);
+      const under = Math.min(word.x1, plate.x + plate.w) - Math.max(word.x0, plate.x);
+      ok(under < 6, `${under.toFixed(0)} px are under "${name}" at ${at.toFixed(2)} s`);
+    }
+  }
+  ok(whole > 20, `the words are seen in ${whole} pictures`);
+});
+
+test('board: a card for which there is no room between its old home and its new one leaves over the old one', () => {
+  const { film, map, from } = sending(
+    { server: { x: 500, y: 500, w: 700, h: 300 }, store: { x: 1300, y: 500, w: 800, h: 300 } },
+    { slip: { card: 'a few words', in: 'store' } },
+    { slip: 'server' },
+  );
+  const { all, face } = orderAt(film, from + 0.35, map.at('server'));
+  const word = all.findIndex(({ text }) => text === 'a few words');
+  ok(word > face, 'it is whole over what it leaves');
 });

@@ -13,8 +13,8 @@ import {
 } from '../shared/content.js';
 import { drawFace, drawLines, drawName, PLACE_STYLE, SIDE_PX } from '../shared/plate.js';
 import { tint } from '../shared/tint.js';
-import { lengthOf, pointAt } from '../shared/way-geometry.js';
-import { inFullView } from './passing.js';
+import { pointAt } from '../shared/way-geometry.js';
+import { placeOnWay, shareSeen } from './passing.js';
 import {
   BAR_PX,
   insideOf,
@@ -108,7 +108,11 @@ export const plate = part('plate', {
     // while the plate still grows, its small words would stand on its name
     const lacks = Math.max(0, this.tracks.box.target()[3] - s.h);
     const alpha = clamp(1 - lacks / (SUB_STYLE.size * growth * 0.5));
-    drawSub(pen, s, { x: s.w / 2, y: inside.foot, growth, alpha });
+    // each at the foot that it has by itself: those that go stay where they were while others come, or none
+    for (const [sub, there] of contentsNow(s.sub)) {
+      const { foot } = insideOf(this.key, { ...settled(body), sub }, s, growth, room);
+      drawSub(pen, { sub }, { x: s.w / 2, y: foot, growth, alpha: alpha * there });
+    }
   },
   inner: ['placeInside', 'show'],
   verbs: {
@@ -187,6 +191,13 @@ function drawSub(pen, { sub }, { x, y, growth, isBeside, alpha = 1 }) {
     });
 }
 
+/** How much is seen of a card on its way. */
+function seenOnWay({ trips, isMessage }, trip) {
+  const n = Math.ceil(trip);
+  if (n === trip) return isMessage ? 0 : 1;
+  return shareSeen(trips[n - 1].passing, trip - n + 1);
+}
+
 /** From passing words to the edge of the picture. */
 const EDGE_PX = 24;
 const cardLook = {
@@ -214,7 +225,7 @@ const cardLook = {
     const middle = { x: s.w / 2, y: s.h / 2, growth, high: s.h, beside: TICK_PX * sure };
     const ghost = share(s.state, 'ghost');
     const dead = share(s.state, 'no');
-    const isThere = inFullView(this, s.trip - Math.ceil(s.trip) + 1);
+    const isThere = seenOnWay(this, s.trip);
     for (const [text, there] of contentsNow(s.words)) {
       const own = Array.isArray(s.as) ? s.as[s.as[2] < 0.5 ? 0 : 1] : s.as;
       const hue = dead > 0.5 ? 'red' : (own ?? hueOf(text));
@@ -236,7 +247,8 @@ const cardLook = {
       const n = Math.ceil(trip);
       if (n === trip) return null;
       const points = this.board.pathOf(this, n - 1);
-      return points && pointAt(points, (trip - n + 1) * lengthOf(points));
+      const { passing } = this.trips[n - 1];
+      return points && pointAt(points, placeOnWay(passing, trip - n + 1));
     },
   },
 };

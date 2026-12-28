@@ -16,6 +16,8 @@ const MARGIN_PX = 24;
 const EDGE_COST = 260;
 /** From the end of a side: nearer to it no way begins. */
 const CORNER_PX = 28;
+/** So far apart two heads at one side of a thing are seen as two. */
+const HEADS_PX = 44;
 
 const middle = (a, b) => (a + b) / 2;
 const common = (a0, a1, b0, b1) => {
@@ -52,17 +54,28 @@ const crosses = ([ax, ay], [bx, by], { x, y, w, h }) =>
  * It is looked for from its end, where the head needs room.
  */
 export function routeBetween(a, b, options = {}) {
-  return wayBetween(a, b, options) ?? wayBetween(a, b, { ...options, isTight: true });
+  return (
+    wayBetween(a, b, { ...options, apart: HEADS_PX }) ??
+    wayBetween(a, b, options) ??
+    wayBetween(a, b, { ...options, isTight: true })
+  );
 }
 
-/** `isTight`: with no other side left, a way begins or ends beside the end of another one. */
-function wayBetween(a, b, { others = [], lines: drawn = [], shift = 0, isTight = false }) {
+/** `apart`: so far from the head of one is the end of another. `isTight`: with no other side left, a way begins or ends beside the end of another one. */
+function wayBetween(a, b, options) {
+  const {
+    others = [],
+    lines: drawn = [],
+    shift = 0,
+    apart = PAST_PX / 2,
+    isTight = false,
+  } = options;
   const boxes = [a.box, b.box, ...others];
   // where an arrow comes in none goes out, if there is another side
   const isBusy = (door, at) =>
     drawn.some((points) => {
       const [x, y] = points.at(at);
-      return Math.abs(door.x - x) + Math.abs(door.y - y) < PAST_PX / 2;
+      return Math.abs(door.x - x) + Math.abs(door.y - y) < apart;
     });
   const beside = (door, at) => (isTight && isBusy(door, at) ? moved(door, PAST_PX) : door);
   const [starts, ends] = [

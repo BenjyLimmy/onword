@@ -7,6 +7,7 @@ import { cells } from '../cells/cells.js';
 import { code } from '../code/code.js';
 import { custom } from '../custom/custom.js';
 import { knownStart } from '../custom/jump.js';
+import { slower } from './passing.js';
 import { wordsPx } from './room.js';
 import { isWay, kindOf, mean, ranOf, sceneAfter, waysIn } from './scenes.js';
 import { bar, card, goingCard, guest, passingCard, plate, words } from './things.js';
@@ -144,7 +145,14 @@ function enter(board, scene, { trips, isAnew = false, d }) {
         for (const trip of trips) travellers.push(launch(step, trip, { seconds, goes }));
       }),
     trips.map(({ key }) => quote(scene[key]?.card ?? key)).join(', '),
-    d === undefined ? (t, seconds) => fastest(film, t, seconds, { on: travellers }) : undefined,
+    d === undefined
+      ? (t, seconds) =>
+          Math.max(
+            ...travellers.map(
+              (one) => fastest(film, t, seconds, { on: [one] }) * slower(one.trips.at(-1).passing),
+            ),
+          )
+      : undefined,
   );
   film.sound('send', start);
   film.sound('arrive', start + lasts);
@@ -201,10 +209,16 @@ function launch(step, trip, { seconds, goes }) {
   const names = new Set(legs.flatMap(({ from, to }) => [from.key, to.key]));
   if (!isMessage) names.delete(stops.at(-1).key);
   if (start) names.delete(stops[0].key);
-  const passing = { from: film.t, until: film.t + seconds, scene: i, key, names, goes };
-  passing.text = isMessage ? key : String(scene[key].card);
+  const end = stops.at(-1).key;
+  const passing = {
+    ...{ from: film.t, until: film.t + seconds, scene: i, key, names, goes },
+    text: isMessage ? key : String(scene[key].card),
+    leaves: start ? null : stops[0].key,
+    reaches: isMessage ? end : null,
+    home: isMessage ? null : end,
+  };
   board.passings.push(passing);
-  if (isMessage) node.passing = passing;
+  node.trips.at(-1).passing = passing;
   return node;
 }
 
@@ -241,9 +255,24 @@ function change(step, keys) {
     if (is && (!was || isOther)) fresh.push(make(step, key, scene[key]));
     if (was && is && !isOther) update(step, node, before[key], scene[key]);
   }
-  if (gone.length || fresh.length)
-    board.setKids([...board.kids.filter((kid) => !gone.includes(kid)), ...fresh]);
+  const kids = inLayers([...board.kids.filter((kid) => !gone.includes(kid)), ...fresh], scene);
+  if (kids.length !== board.kids.length || kids.some((kid, n) => kid !== board.kids[n]))
+    board.setKids(kids);
   reroute(step, keys, fresh);
+}
+
+/** What a way says, by its look: one with a colour, or a red one, more than a plain one, and that more than one that is not sure. */
+function weightOf({ as, state } = {}) {
+  if (as || state === 'no') return 2;
+  return state === 'ghost' ? 0 : 1;
+}
+
+/** Of two ways on the same road the one that says more lies above. All else stays in its order. */
+function inLayers(kids, scene) {
+  const ways = kids
+    .filter(({ kind }) => kind === 'way')
+    .toSorted((a, b) => weightOf(scene[a.key]) - weightOf(scene[b.key]));
+  return kids.map((kid) => (kid.kind === 'way' ? ways.shift() : kid));
 }
 
 const isElsewhere = (a, b) =>
