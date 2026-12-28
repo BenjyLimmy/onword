@@ -1,4 +1,5 @@
 // What is wrong with a film as an author reads it: one item for one cause, the worst first, each with a repair that can be pasted.
+import { lineText } from '../problems.js';
 
 /** What each problem is about, and how much it hurts who watches. */
 const KINDS = [
@@ -129,7 +130,7 @@ function sameOnLines(first, more) {
   const lines = more.filter((p) => p.isPace && p.line !== first.line).map((p) => p.line);
   if (!lines.length) return '';
   const list = [...new Set(lines)].sort((a, b) => a - b);
-  return `; the same on line${list.length > 1 ? 's' : ''} ${list.join(', ')}`;
+  return `; the same on line${list.length > 1 ? 's' : ''} ${list.map((line) => lineText(line)).join(', ')}`;
 }
 
 /** Problems of one cause as one: the worst, with what the others add to it. */

@@ -1,6 +1,7 @@
 // Frames of a film side by side in one picture, each with its time and the sentence spoken then.
 import { sentenceFrames, sheetFrames, story } from '../check/index.js';
 import { paint } from '../draw/index.js';
+import { lineText } from '../problems.js';
 
 const WIDE = 1920;
 const HIGH = 1080;
@@ -29,7 +30,7 @@ function noteOf({ cue, end, during, turns, still, note }) {
   if (note) return note;
   if (turns) return 'the picture changes, half way';
   if (!cue) return 'the first frame';
-  return `line ${cue.source}, at "${cue.word}"${during ? ', on its way' : ''}`;
+  return `line ${lineText(cue.source)}, at "${cue.word}"${during ? ', on its way' : ''}`;
 }
 
 /**

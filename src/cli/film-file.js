@@ -1,12 +1,12 @@
 // A film file as the commands use it: where its things are kept, and the film in the page, with the times of its voice where they are known.
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { openPage } from '../page/index.js';
-import { COMMAND, NAME } from '../project.js';
+import { COMMAND } from '../project.js';
 import { CACHE, Stop } from '../system/index.js';
 import { speak, VoiceMissing } from '../voice/index.js';
+import { whereItBreaks } from './broken-file.js';
 
 /** Whether this folder keeps the things of this film. It does when no other film has taken it. */
 async function takes(folder, full) {
@@ -46,23 +46,11 @@ export async function inPage(work) {
   }
 }
 
-/** The browser does not say where a file that cannot be read breaks; node and the import line do. */
-async function brokenLine(full, what) {
-  const source = await readFile(full, 'utf8');
-  const name = what.match(new RegExp(`${NAME} has no "(\\w+)"`))?.[1];
-  if (name) return source.split('\n').findIndex((l) => new RegExp(`\\b${name}\\b`).test(l)) + 1;
-  const { stderr } = spawnSync(process.execPath, ['--input-type=module', '--check'], {
-    input: source,
-    encoding: 'utf8',
-  });
-  return Number(stderr.match(/^\[stdin\]:(\d+)/m)?.[1] ?? 0);
-}
-
 /** Opens the film in the page. Lines that are not among those spoken have estimated times. */
 export async function open(view, full, voice) {
   const film = await view.open(full, voice?.lines.filter(Boolean));
   if (film.failed && !film.problems[0].line) {
-    film.problems[0].line = await brokenLine(full, film.problems[0].what);
+    Object.assign(film.problems[0], whereItBreaks(full, film.problems[0].what));
   }
   return film;
 }

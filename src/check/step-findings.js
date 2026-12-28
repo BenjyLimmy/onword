@@ -1,4 +1,5 @@
 // What is wrong with the pace from one step to the next.
+import { lineText } from '../problems.js';
 import { sendingTimes } from './steps.js';
 import { story } from './story.js';
 import { inSeconds, startOf } from './wording.js';
@@ -85,7 +86,7 @@ function hurriedStep({ film, told }, step) {
   const row = rowOf(film, step);
   const isOneSentence = row && row === rowOf(film, next);
   const start = startOf(step);
-  const where = line === next.line ? '' : ` (line ${line})`;
+  const where = line === next.line ? '' : ` (line ${lineText(line)})`;
   const then = next.picture ? 'the next picture' : `the step at ${startOf(next)}`;
   return [
     {

@@ -116,3 +116,46 @@ test('check: a part made outside the film is one line and its repair, whatever i
   ok(/line 2: custom "pond" is made outside the film/.test(out), out);
   ok(!/unknown colour|\n {4}at /.test(out), out);
 });
+
+/** The small film with its drawing in a file beside it, which has a mistake on its line 5 as long as `style` is wrong. */
+const roadWith = (style) => `import { custom } from 'onword';
+
+export const road = () =>
+  custom({ w: 900, h: 400, name: 'the road', state: { sent: 0 }, draw(pen, s) {
+    pen.text('a parcel', 100 + 600 * s.sent, 200, { size: 60, ${style}: 'red' });
+  } });
+`;
+
+test('check, words and look follow a film into the files beside it, and see that these have changed', () =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'film.js');
+    const beside = path.join(cache, 'road.js');
+    const none = ['--voice', 'none'];
+    writeFileSync(
+      file,
+      `import { film, say, show } from 'onword';
+import { road } from './road.js';
+export default film('Where does it go?', () => {
+  const pic = road();
+  show(pic);
+  say\`A parcel \${() => pic.to({ sent: 1 }, { d: 2 })}goes along the road to the other end of it.\`;
+});
+`,
+    );
+    writeFileSync(beside, roadWith('colour'));
+    const wrong = await onword(['check', file, ...none], { cache });
+    same(wrong.code, 1, wrong.out);
+    ok(/line 5 of road\.js: .*has no style 'colour'/.test(wrong.out), wrong.out);
+    writeFileSync(beside, roadWith('fill'));
+    const right = await onword(['check', file, ...none], { cache });
+    same(right.code, 0, right.out);
+    const words = await onword(['words', file], { cache });
+    ok(/^about 0:0\d long, estimated: 1 sentence, 12 words$/m.test(words.out), words.out);
+    const picture = async () => {
+      const { lines } = await onword(['look', file, '2'], { cache });
+      return readFileSync(lines.at(-1));
+    };
+    const before = await picture();
+    writeFileSync(beside, roadWith('fill').replace('a parcel', 'a letter'));
+    ok(!before.equals(await picture()), 'the picture is that of the file as it was');
+  }));

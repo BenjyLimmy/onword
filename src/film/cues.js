@@ -1,6 +1,6 @@
 // A cue: the functions written at one word, run at the moment that they may begin.
 
-import { lineOf } from '../problems.js';
+import { lineOf, lineText } from '../problems.js';
 import { clamp, LAST, STAND } from '../time/index.js';
 
 /** Seconds that a change may come after its word because of what is on its way. */
@@ -115,8 +115,8 @@ function startOf(film, cue, rest) {
   const over = busy.until - cue.at;
   if (over > LATE) {
     const by = busy.cue
-      ? `at "${busy.cue.word}" on line ${busy.cue.source}`
-      : `line ${lineOf(busy.site)}`;
+      ? `at "${busy.cue.word}" on line ${lineText(busy.cue.source)}`
+      : `line ${lineText(lineOf(busy.site))}`;
     film.problem(
       `the change at "${cue.word}" begins ${over.toFixed(1)} s before ${busy.what} is over (${by})`,
       'give the second its own sentence: that waits until the first is over and was seen',

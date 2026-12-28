@@ -1,4 +1,5 @@
 // What `onword words` prints about a narration.
+import { lineText } from '../problems.js';
 import { wrap } from './report.js';
 
 const WIDTH = 130; // letters of a printed line
@@ -12,13 +13,15 @@ const clockOf = (seconds) => {
 const count = (rows) => rows.length;
 const cut = (text, most) => (text.length > most ? `${text.slice(0, most - 3).trimEnd()}...` : text);
 
+const sentencesOf = (n) => `${n} ${Number(n) === 1 ? 'sentence' : 'sentences'}`;
+
 function reportParts(parts, sentences, words, say) {
   const total = parts.reduce((sum, { seconds }) => sum + seconds, 0);
-  say(`about ${clockOf(total)} long, estimated: ${sentences} sentences, ${words} words`);
+  say(`about ${clockOf(total)} long, estimated: ${sentencesOf(sentences)}, ${words} words`);
   if (parts.length < 2) return;
   let from = 0;
   for (const { title, rows, seconds } of parts) {
-    const about = `${String(count(rows)).padStart(4)} sentences`;
+    const about = sentencesOf(String(count(rows)).padStart(4));
     say(
       `  ${clockOf(from).padStart(5)}  ${cut(title, TITLE).padEnd(TITLE)} ${clockOf(seconds).padStart(5)}${about}`,
     );
@@ -30,7 +33,7 @@ function reportParts(parts, sentences, words, say) {
 function reportRows(rows, { is, mend }, what, say) {
   say(rows.length ? `${rows.length} ${is}: ${mend}` : `0 ${is}`);
   for (const { n, text } of rows) {
-    const place = `  ${what} ${n}: `;
+    const place = `  ${what} ${lineText(n)}: `;
     say(`${place}${cut(text, WIDTH - place.length)}`);
   }
 }
@@ -46,7 +49,7 @@ function reportRuns(runs, what, say) {
 }
 
 /** Each number once, in its order. */
-const placesOf = (rows) => [...new Set(rows.map(({ n }) => n))].join(', ');
+const placesOf = (rows) => [...new Set(rows.map(({ n }) => lineText(n)))].join(', ');
 
 export function reportWords(found, say = console.log) {
   const { parts, isTable, words, long, hard, refused, absolute } = found;

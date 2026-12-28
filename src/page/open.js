@@ -1,5 +1,6 @@
 // Opens the headless page in which films are built and drawn.
 import path from 'node:path';
+import { knowFilesBeside } from '../problems.js';
 import { adopt, remove, scratch, stop } from '../system/index.js';
 import { BrowserMissing, driver } from './driver.js';
 import { serve } from './server.js';
@@ -82,8 +83,17 @@ export async function openPage() {
 
   try {
     const page = await startPage(context, base);
-    const call = (name, ...args) =>
-      page.evaluate(([name, args]) => window.rig[name](...args), [name, args]);
+    const call = async (name, ...args) => {
+      const { answer, files } = await page.evaluate(
+        async ([name, args]) => ({
+          answer: await window.rig[name](...args),
+          files: window.rig.filesBeside(),
+        }),
+        [name, args],
+      );
+      knowFilesBeside(files);
+      return answer;
+    };
     const url = (file) =>
       `${base}/film${path.resolve(file).split('/').map(encodeURIComponent).join('/')}`;
     return {

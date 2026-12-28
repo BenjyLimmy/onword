@@ -1,5 +1,6 @@
 // What a command prints about a film. It starts nothing and draws nothing, so that a test can read it.
 import { twoSentences, verdict } from '../check/index.js';
+import { isInFilmFile, lineText } from '../problems.js';
 import { COMMAND } from '../project.js';
 
 const WIDTH = 130; // letters of a printed line
@@ -40,7 +41,7 @@ export function reportComes({ comes = [] }, { all = false, say = console.log } =
   for (const row of shown) {
     const { line, t, isStart, text } = row;
     const when = isStart ? 'at the start' : `${t.toFixed(1)} s`;
-    const head = `  line ${line || '?'}, ${when}: `;
+    const head = `  line ${lineText(line)}, ${when}: `;
     say(`${head}"${cut(text, WIDTH - head.length - 2)}"`);
     for (const part of wrap(thingsThatCome(row), WIDTH - 7)) say(`       ${part}`);
   }
@@ -57,12 +58,12 @@ function repairOf(problem, cut) {
 function reportProblem(problem, i, source, say) {
   const { line, t, what, split, other } = problem;
   const at = t === null || t === undefined ? '' : `, ${t.toFixed(1)} s`;
-  const head = `${String(i + 1).padStart(3)}  line ${line || '?'}${at}: `;
+  const head = `${String(i + 1).padStart(3)}  line ${lineText(line)}${at}: `;
   const more = other ? ` (with ${other} more that come${other > 1 ? '' : 's'} of it)` : '';
   const [first, ...rest] = wrap(`${what}${more}`, WIDTH - head.length);
   say(`${head}${first}`);
   for (const text of rest) say(`       ${text}`);
-  const cut = split && twoSentences(source, split);
+  const cut = split && isInFilmFile(split.line) && twoSentences(source, split);
   say(`       mend: ${repairOf(problem, cut)}`);
   if (!cut) return;
   say(`         ${cut.old}`);
@@ -78,7 +79,7 @@ function reportRemarks(remarks, all, say) {
   const rest = shown.length < remarks.length ? `; the worst ${REMARKS} (--all: each)` : '';
   say(`${count}, ${refuse}${rest}`);
   for (const { line, t, text, fix } of shown) {
-    say(`     line ${line}, ${t.toFixed(1)} s: ${text}: ${fix}`);
+    say(`     line ${lineText(line)}, ${t.toFixed(1)} s: ${text}: ${fix}`);
   }
 }
 
@@ -101,7 +102,9 @@ const LONGEST_NAME = 36;
 
 /** How the author calls a value: the name before its value() on that line of the file. */
 function nameOfValue({ line, nth }, lines) {
-  const made = [...(lines[line - 1] ?? '').matchAll(/(\w+)\s*[=:]\s*value\(/g)];
+  const made = [
+    ...((isInFilmFile(line) && lines[line - 1]) || '').matchAll(/(\w+)\s*[=:]\s*value\(/g),
+  ];
   return made[nth - 1]?.[1] ?? 'a value';
 }
 
@@ -111,7 +114,7 @@ export function reportNumbers(rows, times, source = '', say = console.log) {
   const lines = source.split('\n');
   const named = rows.map(({ texts, ...row }) => ({
     texts: texts.map((text) => text ?? '-'),
-    name: `line ${row.line}  ${row.name ? `${row.of}: ${row.name}` : nameOfValue(row, lines)}`,
+    name: `line ${lineText(row.line, { short: true })}  ${row.name ? `${row.of}: ${row.name}` : nameOfValue(row, lines)}`,
   }));
   const changes = ({ texts }) => texts.some((text) => text !== texts[0]);
   const all = [...named.filter(changes), ...named.filter((row) => !changes(row))];
@@ -158,7 +161,9 @@ export function reportLeft(problems, file, { say = console.log, isEstimated = fa
     return;
   }
   const lines = [...new Set(problems.map((p) => p.line))].filter(Boolean).sort((a, b) => a - b);
-  say(`${n} ${plural(n, 'problem')} left, on ${plural(n, 'line')} ${lines.join(', ') || '?'}`);
+  say(
+    `${n} ${plural(n, 'problem')} left, on ${plural(n, 'line')} ${lines.map((line) => lineText(line)).join(', ') || '?'}`,
+  );
 }
 
 const STILL_SHARE = 0.75; // of the longest that is allowed: a stretch from there on is told of
@@ -227,8 +232,9 @@ export function reportStands({ stands = [] }, say = console.log) {
 
 const column = (text, width) => cut(text, width).padEnd(width);
 
-const paceRow = ({ t, line, start, moves, leads, stands, more }) =>
-  `${t.padStart(6)} ${line.padStart(4)}  ${column(start, 16)} ${column(moves, 46)} ${column(leads, 44)} ${stands.padStart(6)}  ${more}`.trimEnd();
+/** `wide`: of the lines, which are longer when they stand in a file beside the film. */
+const paceRow = ({ t, line, start, moves, leads, stands, more }, wide) =>
+  `${t.padStart(6)} ${line.padStart(wide)}  ${column(start, 16)} ${column(moves, 46)} ${column(leads, 44)} ${stands.padStart(6)}  ${more}`.trimEnd();
 
 const PACE_HEAD = {
   t: 's',
@@ -242,9 +248,11 @@ const PACE_HEAD = {
 
 /** One row per step: what starts it, what goes where and how fast, what that leads to, how long the result stands before the next step. Below it what is for the author to judge. */
 export function reportPace({ pace, small = [] }, say = console.log) {
+  const lineOfStep = ({ line }) => (line ? lineText(line, { short: true }) : '');
+  const wide = Math.max(4, ...pace.map((step) => lineOfStep(step).length));
   if (pace.length) {
     say('pace: a row for each step; stands: the seconds until the next one (! is told of above)');
-    say(paceRow(PACE_HEAD));
+    say(paceRow(PACE_HEAD, wide));
   }
   for (const step of pace) {
     const more = [
@@ -252,17 +260,21 @@ export function reportPace({ pace, small = [] }, say = console.log) {
       step.names.length > 1 && `new names: ${step.names.join(', ')}`,
     ];
     say(
-      paceRow({
-        t: step.t.toFixed(1),
-        line: String(step.line || ''),
-        start: step.start,
-        moves: step.moves || '-',
-        leads: step.leads,
-        stands: `${step.short ? '! ' : ''}${step.stands?.toFixed(1) ?? ''}`,
-        more: more.filter(Boolean).join('; '),
-      }),
+      paceRow(
+        {
+          t: step.t.toFixed(1),
+          line: lineOfStep(step),
+          start: step.start,
+          moves: step.moves || '-',
+          leads: step.leads,
+          stands: `${step.short ? '! ' : ''}${step.stands?.toFixed(1) ?? ''}`,
+          more: more.filter(Boolean).join('; '),
+        },
+        wide,
+      ),
     );
   }
   if (small.length) say(`to judge (${small.length}):`);
-  for (const { line, t, text } of small) say(`  line ${line}, ${t.toFixed(1)} s: ${text}`);
+  for (const { line, t, text } of small)
+    say(`  line ${lineText(line)}, ${t.toFixed(1)} s: ${text}`);
 }

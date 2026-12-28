@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import * as onword from 'onword';
 import { cells, custom, number, over, pause, say, show } from 'onword';
 import { guessedNames, insteadOf } from '../src/guessed-names.js';
-import { explain } from '../src/problems.js';
+import { beginFile, explain, filesBeside, lineIn, lineText } from '../src/problems.js';
 import { ok, same } from './support/assert.js';
 import { build, load, problemsOf } from './support/build.js';
 import { expectText } from './support/problems.js';
@@ -197,4 +197,34 @@ test('problems: what is told for a guessed name exists, and no name of onword is
     guessedNames.filter((name) => insteadOf(name).write.startsWith('ax.') && !(name in verbs)),
     [],
   );
+});
+
+test('problems: a line in a file beside the film is told with the file, and is no line of the film', () => {
+  beginFile('http://127.0.0.1:1/key/film/work/film.js');
+  try {
+    const at = (file, line) => lineIn(`http://127.0.0.1:1/key/film/work/${file}`, line);
+    const lines = [
+      at('film.js', 6),
+      at('shapes/road.js', 6),
+      at('../name.js', 1),
+      at('shapes/road.js', 7),
+    ];
+    same(
+      lines.map((line) => lineText(line)),
+      ['6', '6 of shapes/road.js', '1 of ../name.js', '7 of shapes/road.js'],
+    );
+    same(lineText(lines[1], { short: true }), 'road.js:6');
+    same(filesBeside(), ['shapes/road.js', '../name.js']);
+    same(new Set(lines).size, 4);
+    same(lineText(0), '?');
+  } finally {
+    beginFile('');
+  }
+});
+
+test('problems: a name that a file beside the film does not have is told of with that file', () => {
+  const [what, fix] = explain(
+    new SyntaxError("The requested module '../name.js' does not provide an export named 'NAME'"),
+  );
+  same([what, fix], ['../name.js has no "NAME"', 'write export before it in ../name.js']);
 });

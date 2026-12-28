@@ -1,5 +1,5 @@
 // Parts that need not have been made: one that is never shown, and a second one where the first could have stayed.
-import { called, lineOf, said } from '../problems.js';
+import { called, lineOf, lineText, said } from '../problems.js';
 
 /** Whether the author made this thing to be shown by itself: not a piece, a line of a link or a message. A piece like ax.dot(3) waits for its add. */
 function wantsToBeShown(node) {
@@ -74,7 +74,7 @@ export function partsMadeTwice(film) {
     const more = names.length > 3 ? ` and ${names.length - 3} more` : '';
     film.problem(
       `${names.slice(0, 3).join(', ')}${more} ${names.length > 1 ? 'leave' : 'leaves'} at ${t.toFixed(1)} s and another of the same name comes: the viewer sees it vanish and come back`,
-      `make it once and show the same one again: it stays or travels, and .set, .as and .to give it its new state (the second is made on line ${lineOf(pairs[0][1].site)})`,
+      `make it once and show the same one again: it stays or travels, and .set, .as and .to give it its new state (the second is made on line ${lineText(lineOf(pairs[0][1].site))})`,
       picture.site,
       'twins',
     );

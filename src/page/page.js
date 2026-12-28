@@ -2,7 +2,7 @@
 import { drawingsFail, examine, numbersAt } from '../check/index.js';
 import { loadFonts, paint } from '../draw/index.js';
 import * as library from '../index.js';
-import { explain, place } from '../problems.js';
+import { beginFile, explain, filesBeside, lineOf } from '../problems.js';
 import { canvas, png, sheet, tiles, words } from './tiles.js';
 
 let film = null;
@@ -16,6 +16,7 @@ let loads = 0;
 async function open(url, voice) {
   await loadFonts();
   loads += 1;
+  beginFile(new URL(url).href);
   let made;
   try {
     made = (await import(`${url}?${loads}`)).default;
@@ -37,9 +38,8 @@ async function open(url, voice) {
 /** What is said of a file that cannot be loaded. The browser gives the line of a syntax error only in its own report, so it can be 0 here. */
 function failed(error, repair) {
   const [what, fix] = explain(error);
-  const at = place(error);
   return {
-    problems: [{ line: at?.line ?? 0, what, fix: repair ?? fix }],
+    problems: [{ line: lineOf(error), what, fix: repair ?? fix }],
     failed: true,
   };
 }
@@ -88,6 +88,7 @@ const parts = () =>
     .map(([name, { def }]) => ({ name, doc: def.doc, example: def.example, colours: def.colours }));
 
 window.rig = {
+  filesBeside,
   open,
   check() {
     const undrawable = drawingsFail(film);

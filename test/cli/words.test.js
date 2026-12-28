@@ -29,8 +29,8 @@ test('words: the parts of a table are its headings, each with its length, its ca
   same(code, 0, out);
   const [total, first, second, ...more] = out.split('\n');
   expectText(total, /^about 0:1\d long, estimated: 2 sentences, 8 words$/);
-  expectText(first, /^ {3}0:00 {2}Opening +0:02 +1 sentences$/);
-  expectText(second, /^ {3}0:0[23] {2}Part 1: What for\? +0:1[345] +1 sentences$/);
+  expectText(first, /^ {3}0:00 {2}Opening +0:02 +1 sentence$/);
+  expectText(second, /^ {3}0:0[23] {2}Part 1: What for\? +0:1[345] +1 sentence$/);
   ok(!more.some((line) => /later/.test(line)), out);
 });
 

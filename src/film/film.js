@@ -5,7 +5,7 @@
 import { brush, createPen, themes } from '../draw/index.js';
 import { createFrame } from '../frame/index.js';
 import { solve } from '../layout/index.js';
-import { explain, lineOf, near, place as placeOf, site } from '../problems.js';
+import { explain, lineOf, near, site } from '../problems.js';
 import { NAME } from '../project.js';
 import { HOME, onItsWay, Stage } from '../stage/index.js';
 import { LAST, Track } from '../time/index.js';
@@ -167,11 +167,11 @@ export class Film extends Stage {
 
   crash(error, where = 0, who = '') {
     const [what, fix] = explain(error);
-    const at = placeOf(error);
+    const line = lineOf(error);
     this.problem(
       who ? `${who}: ${what}` : what,
-      at ? fix : `${fix} (inside ${NAME}, ${String(error.stack).split('\n')[1]?.trim()})`,
-      at?.line ?? where,
+      line ? fix : `${fix} (inside ${NAME}, ${String(error.stack).split('\n')[1]?.trim()})`,
+      line || where,
     );
   }
 

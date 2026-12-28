@@ -34,7 +34,55 @@ function firstOutside(stack) {
   return null;
 }
 
-export const lineOf = (mark) => place(mark)?.line ?? 0;
+/**
+ * A film may take its drawings from files beside it. A line in the first of these is its number and
+ * so many more, in the second one twice as many more: one number tells the line and the file.
+ */
+const LINES_OF_A_FILE = 100_000;
+let filmFile = '';
+let beside = [];
+
+/** A film file is opened: every other file is one beside it. */
+export function beginFile(url) {
+  filmFile = url;
+  beside = [];
+}
+
+/** The files beside the film from which a line was told of, by their paths from the film. */
+export const filesBeside = () => beside;
+/** For the program outside the page, which has the numbers from there. */
+export function knowFilesBeside(files) {
+  beside = files;
+}
+
+function pathFrom(from, to) {
+  const [a, b] = [from.split('/').slice(0, -1), to.split('/')];
+  const same = a.findIndex((folder, i) => folder !== b[i]);
+  const up = same < 0 ? 0 : a.length - same;
+  return [...Array(up).fill('..'), ...b.slice(a.length - up)].join('/');
+}
+
+export function lineIn(file, line) {
+  if (!filmFile || !line || file === filmFile) return line;
+  const name = pathFrom(filmFile, file);
+  if (!beside.includes(name)) beside.push(name);
+  return line + LINES_OF_A_FILE * (beside.indexOf(name) + 1);
+}
+
+export function lineOf(mark) {
+  const at = place(mark);
+  return at ? lineIn(at.file, at.line) : 0;
+}
+
+export const isInFilmFile = (line) => line < LINES_OF_A_FILE;
+
+/** A line as it is told: '6', or '6 of shapes/road.js'; `short` for a table: 'road.js:6'. */
+export function lineText(line, { short = false } = {}) {
+  if (!line) return '?';
+  if (isInFilmFile(line)) return String(line);
+  const [file, n] = [beside[Math.floor(line / LINES_OF_A_FILE) - 1], line % LINES_OF_A_FILE];
+  return short ? `${file.split('/').at(-1)}:${n}` : `${n} of ${file}`;
+}
 
 export function quote(value) {
   if (typeof value === 'string') return `'${value}'`;
@@ -161,6 +209,10 @@ export function writeInstead(name) {
  */
 const CRASHES = [
   [
+    /module '(\.{1,2}\/[^']+)' does not provide an export named '(\w+)'/,
+    (file, name) => [`${file} has no "${name}"`, `write export before it in ${file}`],
+  ],
+  [
     /does not provide an export named '(\w+)'/,
     (name) => [
       `${NAME} has no "${name}"`,
@@ -188,7 +240,7 @@ export function explain(error) {
   const message = String(error?.message ?? error);
   for (const [pattern, inWords] of CRASHES) {
     const found = message.match(pattern);
-    if (found) return inWords(found[1]);
+    if (found) return inWords(...found.slice(1));
   }
   if (error?.name === 'SyntaxError') return [message, 'mend the line; nothing after it was read'];
   return [message, 'the film file stopped here'];
