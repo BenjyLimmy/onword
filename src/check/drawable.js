@@ -32,13 +32,16 @@ function reasonOf(film, error) {
   ];
 }
 
-/** @returns {boolean} whether one of them cannot be painted; each is told once, at its line */
-export function drawingsFail(film) {
+/**
+ * @param {number[]} [times] the seconds to look at; without them, the whole film
+ * @returns {boolean} whether one of them cannot be painted; each is told once, at its line
+ */
+export function drawingsFail(film, times) {
   if (film.broken || !film.nodes.some((node) => node.def.name === 'custom')) return false;
   const context = new OffscreenCanvas(CANVAS.width, CANVAS.height).getContext('2d');
   const scale = CANVAS.width / CANVAS.frame;
   const failed = new Set();
-  for (const t of momentsOf(film)) {
+  for (const t of times ?? momentsOf(film)) {
     for (const { node, op } of film.drawn(t)) {
       if (node.def.name !== 'custom' || failed.has(node)) continue;
       try {

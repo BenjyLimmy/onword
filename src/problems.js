@@ -224,6 +224,10 @@ const CRASHES = [
     (name) => [`${name}() does not exist`, `${COMMAND} parts <name> lists a part's verbs`],
   ],
   [
+    /^pen: unknown (.+?) '(.*)'; there is: (.*)$/,
+    (what, name, names) => [`pen: unknown ${what} '${name}'`, `write one of: ${names}`],
+  ],
+  [
     /(\w+) is not defined/,
     (name) => [
       `"${name}" is not defined`,

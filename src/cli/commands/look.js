@@ -87,14 +87,17 @@ export async function look([file, ...seconds], { from, to, words, theme, voice }
       await savePicture(out, data);
       console.log(out);
     };
+    const frames = from === undefined ? [] : stretch(from, to, film.duration);
+    const found = await view.call('problemsAt', words ? undefined : [...frames, ...times]);
+    reportProblems(found);
+    if (found.isUndrawn) throw new Stop('a drawing cannot be drawn so, so nothing was drawn', 1);
     if (words) {
       await saveWords(view, folder, theme, save);
       return;
     }
-    const all = from === undefined ? times : stretch(from, to, film.duration);
-    reportNumbers(await view.call('numbers', all), all, await readFile(full, 'utf8'));
-    if (from !== undefined) {
-      const frames = all;
+    const numbered = frames.length ? frames : times;
+    reportNumbers(await view.call('numbers', numbered), numbered, await readFile(full, 'utf8'));
+    if (frames.length) {
       const name = `${nameOf(frames[0])}-${nameOf(frames.at(-1))}`;
       await save(name, await view.call('tiles', frames, theme));
     }

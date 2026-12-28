@@ -75,6 +75,44 @@ test('look: the pictures of --night and of --paper have names of their own, and 
     ok(existsSync(sheet), 'the sheet of the day is gone');
   }));
 
+/** A film of one drawing, or of whatever else is shown. */
+const filmShowing = (thing) => `import { box, custom, film, say, show } from 'onword';
+export default film('Pen', () => {
+  show(${thing});
+  say\`One two three four five.\`;
+});`;
+const drawing = (draw) => `custom({ w: 900, h: 600, name: 'pond', draw(pen) { ${draw} } })`;
+
+test('look: a width, a colour or an icon that the pen does not have is told, and no picture is drawn', () =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'pen.js');
+    for (const [draw, told] of [
+      ["pen.line(0, 0, 500, 500, { width: 'huge' });", /unknown width 'huge'.*\n.*hair, thin/],
+      ["pen.rect(0, 0, 500, 500, { fill: 'pink' });", /no colour 'pink'.*\n.*nearest/],
+      ["pen.icon('nothing', 300, 300, 200);", /unknown icon 'nothing'.*\n.*server, database/],
+    ]) {
+      writeFileSync(file, filmShowing(drawing(draw)));
+      for (const seconds of [['1'], ['--from', '1', '--to', '2'], ['--words']]) {
+        const { code, lines, out } = await onword(['look', file, ...seconds], { cache });
+        same(code, 1, out);
+        ok(told.test(out), out);
+        ok(/so nothing was drawn/.test(out), out);
+        ok(!lines.some((line) => line.endsWith('.png')), out);
+        ok(!/page\.evaluate|\n {4}at /.test(out), out);
+      }
+    }
+  }));
+
+test('look: a part that is given an icon that there is not is told, beside the pictures', () =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'box.js');
+    writeFileSync(file, filmShowing("box('web', { icon: 'nothing' })"));
+    const { code, out, lines } = await onword(['look', file, '1'], { cache });
+    same(code, 0, out);
+    ok(/there is no icon "nothing"/.test(out), out);
+    same(path.basename(lines.at(-1)), '001.00.png', out);
+  }));
+
 test('look: a film has the theme that it gives itself, unless a flag asks for another', () =>
   withTempFolder(async (cache) => {
     const own = path.join(cache, 'dark.js');

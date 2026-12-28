@@ -75,6 +75,16 @@ const about = () => ({
   chapters: film.chapters.map(({ t, title }) => ({ t, title })),
 });
 
+/** What the pen says when it is given what it does not have: the picture would lack what was to be drawn. */
+const OF_THE_PEN = /\bpen: |cannot be drawn at/;
+
+/** What is wrong with the film when these seconds of it are drawn, or all of them without any. */
+function problemsAt(times) {
+  drawingsFail(film, times);
+  const { problems } = about();
+  return { problems, isUndrawn: problems.some(({ what }) => OF_THE_PEN.test(what)) };
+}
+
 /** One frame in full size. Here and below `asked` is the theme that the command asks for, before the one of the film. */
 function look(t, asked) {
   const whole = canvas(1920, 1080);
@@ -97,6 +107,7 @@ window.rig = {
   },
   /** The film is built anew for this: nothing may be asked about it afterwards. */
   atOtherPaces: () => refusedAtOtherPaces(source, film),
+  problemsAt,
   look,
   sheet: ({ theme: asked } = {}) => sheet(film, { theme: asked ?? film.theme }),
   numbers: (times) => numbersAt(film, times),
