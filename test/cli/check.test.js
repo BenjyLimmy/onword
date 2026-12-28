@@ -63,6 +63,28 @@ test('check: a file that cannot be read is told with its line, and nothing of it
     same(spoken, '');
   }));
 
+test('check: a file of onword that does not load is told at once, with its line and what is wrong', () =>
+  withTempFolder(async (cache) => {
+    const place = 'line 1 of src/parts/cells/cell.js: ';
+    for (const [line, what] of [
+      ['const x = = 1;', "SyntaxError: Unexpected token '='"],
+      [
+        "import { nobody } from '../../time/index.js';",
+        "does not provide an export named 'nobody'",
+      ],
+      ["import './nowhere.js';", 'there is no file src/parts/cells/nowhere.js'],
+      ['nothing.at.all();', 'ReferenceError: nothing is not defined'],
+    ]) {
+      const { code, out } = await onword(['check', SMALL_FILM, '--voice', 'none'], {
+        cache,
+        breaking: 'broken-module.js',
+        env: { BROKEN_FILE: 'src/parts/cells/cell.js', BROKEN_LINE: line },
+      });
+      same(code, 2, out);
+      ok(out.includes(`the page did not start: ${place}`) && out.includes(what), out);
+    }
+  }));
+
 test('check: --story adds what each sentence changes, --night draws the sheet in the dark theme', () =>
   withTempFolder(async (cache) => {
     const sheetOf = ({ out }) => readFileSync(/^sheet: (.+)$/m.exec(out)[1]);

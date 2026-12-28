@@ -49,6 +49,26 @@ test('make: when the browser does not get a file it is tried once more, and a ma
     same(filesUnder(path.join(cache, 'runs')), [], 'scratch left behind:');
   }));
 
+test('make: a file that only the workers read and that does not load is told with its line', () =>
+  withTempFolder(async (cache) => {
+    const { code, out } = await onword(
+      ['make', SMALL_FILM, '--out', path.join(cache, 'small.mp4')],
+      {
+        cache,
+        breaking: 'broken-module.js',
+        env: {
+          ONWORD_VOICE: 'none',
+          BROKEN_FILE: 'src/render/pixels.js',
+          BROKEN_LINE: 'const x = = 1;',
+        },
+      },
+    );
+    same(code, 2, out);
+    const told =
+      "a draw worker did not start: line 1 of src/render/pixels.js: SyntaxError: Unexpected token '='";
+    ok(out.includes(told), out);
+  }));
+
 test('make: a picture of the proof that comes out short is fetched once more; if it is short again the length is told', () =>
   withTempFolder(async (cache) => {
     const mp4 = path.join(cache, 'small.mp4');

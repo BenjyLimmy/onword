@@ -3,6 +3,7 @@ import path from 'node:path';
 import { knowFilesBeside } from '../problems.js';
 import { adopt, remove, scratch, stop } from '../system/index.js';
 import { BrowserMissing, driver } from './driver.js';
+import { loadFaults, whyNotLoaded } from './load-faults.js';
 import { serve } from './server.js';
 
 const START_MS = 10000;
@@ -39,25 +40,30 @@ async function processOf(browser) {
   return processInfo.find((p) => p.type === 'browser').id;
 }
 
-/** Loads page.js and waits until it has said that it is ready. */
+/** Loads page.js and waits until it has said that it is ready, or until it is known why it never will. */
 async function startPage(context, base) {
   const page = context.pages()[0] ?? (await context.newPage());
-  const crashes = [];
-  page.on('pageerror', (error) => crashes.push(error));
+  const faults = await loadFaults(page, base);
+  const refuse = (why) => {
+    throw new Error(`the page did not start: ${why}`);
+  };
   await page.goto(`${base}/rig/src/page/index.html`);
+  if (faults.found.length) refuse(faults.found.join('; '));
   await page
     .waitForFunction(() => window.ready, null, { timeout: START_MS })
-    .catch(() => {
-      throw new Error(
-        `the page did not start: ${crashes.map((e) => e.stack).join('\n') || 'no reason given'}`,
-      );
-    });
+    .catch(() =>
+      refuse(
+        faults.found.join('; ') ||
+          `it was not ready after ${START_MS / 1000} s, and the browser gives no reason`,
+      ),
+    );
+  await faults.end();
   return page;
 }
 
 /**
- * @returns {Promise<{ page, base, extra, profile, version, revision, url(file), call(name, ...args), open(file, voice), close() }>}
- * `call` runs window.rig[name] in the page; `extra` is what the server hands out beside files; `close` ends the browser at once
+ * @returns {Promise<{ page, base, extra, profile, version, revision, url(file), call(name, ...args), open(file, voice), whyNotLoaded(script), close() }>}
+ * `call` runs window.rig[name] in the page; `whyNotLoaded` says what is wrong with a script of a worker; `extra` is what the server hands out beside files; `close` ends the browser at once
  */
 export async function openPage() {
   const playwright = driver();
@@ -106,6 +112,7 @@ export async function openPage() {
       url,
       call,
       open: (file, voice) => call('open', url(file), voice),
+      whyNotLoaded: (script) => whyNotLoaded({ page, base }, script),
       close,
     };
   } catch (error) {

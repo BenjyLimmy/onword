@@ -10,7 +10,8 @@ const codedRows = (rows) => Math.ceil(rows / 16) * 16;
 const SAME_DB = 99;
 const SURE_DB = 58; // the right frame comes out at about 62: closer than 58 it is this one
 
-self.document = { fonts: self.fonts, createElement: () => new OffscreenCanvas(1, 1) };
+// the page has one: it loads this file only to say why a worker cannot
+self.document ??= { fonts: self.fonts, createElement: () => new OffscreenCanvas(1, 1) };
 
 let film;
 let theme;

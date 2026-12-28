@@ -18,9 +18,12 @@ function startWorkers([url, count]) {
       if (error) fail(new Error(error));
       else done(value);
     };
-    worker.onerror = (event) => {
-      for (const { fail } of waiting.values())
-        fail(new Error(event.message || 'a draw worker did not start'));
+    worker.onerror = ({ message, filename, lineno }) => {
+      const place = filename ? ` (${filename}:${lineno})` : '';
+      const why = message
+        ? `a draw worker stopped: ${message}${place}`
+        : 'a draw worker did not load';
+      for (const { fail } of waiting.values()) fail(new Error(why));
     };
     return (name, argument) =>
       new Promise((done, fail) => {
@@ -36,7 +39,8 @@ function startWorkers([url, count]) {
  * `call` asks one of them, `all` each; there a function as argument gives every worker its own.
  */
 export async function painters(view, count = sideBySide(MOST_PAINTERS)) {
-  await view.page.evaluate(startWorkers, [`${view.base}/rig/src/render/worker.js`, count]);
+  const script = `${view.base}/rig/src/render/worker.js`;
+  await view.page.evaluate(startWorkers, [script, count]);
   const call = (worker, name, argument) =>
     view.page.evaluate(
       ([worker, name, argument]) => window.painters[worker](name, argument),
@@ -48,7 +52,10 @@ export async function painters(view, count = sideBySide(MOST_PAINTERS)) {
         call(worker, name, typeof argument === 'function' ? argument(worker) : argument),
       ),
     );
-  await all('warm');
+  await all('warm').catch(async (error) => {
+    if (!/did not load/.test(error.message)) throw error;
+    throw new Error(`a draw worker did not start: ${await view.whyNotLoaded(script)}`);
+  });
   return { count, call, all };
 }
 
