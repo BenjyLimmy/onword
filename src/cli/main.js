@@ -5,6 +5,7 @@ import { readArguments } from './arguments.js';
 
 const USE = `${COMMAND} words <film.js | file.md>        the words before the drawing: the estimated length of each part, sentences that are too long, hard ones in a row,
        those that the voice says wrong, and the words that allow no exception. file.md: a table | n | voice | sentence |
+${COMMAND} words <file.md> --against <film.js>  whether the film says every sentence of the table, word for word, each with its voice
 ${COMMAND} check <film.js>                    what comes too early or with too much; what refuses the film, the worst first, each with its repair; the pace of every step; one picture with a frame per cue. Speaks the lines meanwhile
        --all  every remark, all that comes   --story  what each sentence changes, and what still stands from before
 ${COMMAND} make <film.js> [--out x.mp4]      waits for the voice, checks, draws, sounds, proves: one mp4 beside the film file
@@ -13,7 +14,7 @@ ${COMMAND} look <film.js> 12 14.5            full-size frames at these seconds, 
 ${COMMAND} look <film.js> --from 66 --to 68  one picture with 12 frames of this stretch, for what happens in a motion;
                                         look also prints what each value() and each state of a drawing is at these seconds
 ${COMMAND} look <film.js> --words            of every sentence the frame in its middle and the one at its end, with the sentence under them, 9 to a picture
-${COMMAND} look <film.js> --strips           of every sentence in which something goes or changes 5 frames across that, cut to it, 8 to a picture; --from a --to b: of a stretch
+${COMMAND} look <film.js> --strips           of every sentence in which something goes or changes 5 frames across that, cut to it, 8 to a picture, first those to read: something leaves and comes back, or turns red and back; --from a --to b: of a stretch
 ${COMMAND} parts [name]                      what a film can show; with a name: its arguments, verbs, an example and its picture
 ${COMMAND} patterns [name]                   short films to start from, and when to use each; with a name: its code and its picture
 ${COMMAND} setup [--voice]                   looks for what is needed and fetches the browser; with --voice the built-in voice too
@@ -29,7 +30,7 @@ const FILM = { ...THEME, voice: text };
 /** For each its options, how many words it takes at most, and what it does with them. A command is loaded when it is asked for; it may give back an exit code. */
 const COMMANDS = {
   words: {
-    options: {},
+    options: { against: text },
     most: 1,
     run: async (...given) => (await import('./commands/words.js')).words(...given),
   },

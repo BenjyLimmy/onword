@@ -2,6 +2,8 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { compareWords } from '../../src/cli/compare-words.js';
+import { reportDifferences } from '../../src/cli/report-words.js';
 import { ok, same } from '../support/assert.js';
 import { command } from '../support/in-process.js';
 import { cache } from '../support/own-cache.js';
@@ -50,4 +52,59 @@ test('words: a file without such a table is refused with the form of one', async
   const { code, out } = await printedOf('| a | b |\n|---|---|\n| 1 | 2 |\n');
   same(code, 2);
   expectText(out, /has no table of sentences: \| n \| voice \| sentence \|/);
+});
+
+const [NARRATOR, LEARNER] = ['narrator', 'learner'];
+/** Rows of a table or of a film: each its voice and its sentence, numbered from `first`. */
+const rowsFrom = (first, ...given) => given.map(([who, text], i) => ({ n: first + i, who, text }));
+
+/** What is printed about the difference between a table and what a film says, the film from line 10 on. */
+function differenceOf(table, said) {
+  const printed = [];
+  const [rows, film] = [rowsFrom(1, ...table), rowsFrom(10, ...said)];
+  reportDifferences({ differences: compareWords(rows, film), table: rows, film }, (text) =>
+    printed.push(text),
+  );
+  return printed;
+}
+
+const FIRST = [NARRATOR, 'The phone sends the film to the "store".'];
+const SECOND = [LEARNER, 'Who tells the worker about it?'];
+const THIRD = [NARRATOR, 'The store does, a second later.'];
+const FOURTH = [NARRATOR, 'So nobody has to ask.'];
+
+test('words --against: what is missing, what is more, other words and the other voice, each once', () => {
+  same(
+    differenceOf(
+      [FIRST, SECOND, THIRD, FOURTH],
+      [
+        [NARRATOR, SECOND[1]],
+        [NARRATOR, 'The store does, a minute later.'],
+        [NARRATOR, 'Here is something else altogether.'],
+        FOURTH,
+      ],
+    ),
+    [
+      '4 different: 4 sentences in the table, 4 in the film',
+      '  row 1 is missing in the film, at the beginning: "The phone sends the film to the "store"."',
+      '  row 2, line 10: the learner in the table, the narrator in the film: "Who tells the worker about it?"',
+      '  row 3, line 11: other words',
+      '      table  The store does, a second later.',
+      '      film   The store does, a minute later.',
+      '  line 12 is not in the table, behind row 3: "Here is something else altogether."',
+    ],
+  );
+});
+
+test('words --against: one form of a quotation mark is as good as another', () => {
+  same(
+    differenceOf([FIRST, FOURTH], [[NARRATOR, 'The phone sends the film to the “store”.'], FOURTH]),
+    ['no difference, word for word and voice for voice: 2 sentences in the table, 2 in the film'],
+  );
+});
+
+test('words --against: the table comes first, then a film', async () => {
+  const { code, out } = await command('words', 'film.js', '--against', 'WORDS.md');
+  same(code, 2);
+  expectText(out, /the table comes first: words WORDS\.md --against film\.js/);
 });

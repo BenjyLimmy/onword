@@ -1,10 +1,11 @@
-// onword words: what can be said of the narration before anything is drawn, of a film file or of a table of sentences.
+// onword words: what can be said of the narration before anything is drawn, of a film file or of a table of sentences; and whether a film says what stands in its table.
 import { readFile } from 'node:fs/promises';
 import { judgeWords, partsOfFilm, secondsOf } from '../../check/index.js';
 import { Stop } from '../../system/index.js';
+import { compareWords } from '../compare-words.js';
 import { filmFile, inPage, open } from '../film-file.js';
 import { reportProblems } from '../report.js';
-import { reportWords } from '../report-words.js';
+import { reportDifferences, reportWords } from '../report-words.js';
 import { readWordTable } from '../word-table.js';
 
 const CARD_S = 3; // what the card of a part takes, with the rest before it
@@ -35,18 +36,37 @@ async function openFilm(full) {
   });
 }
 
-export async function words([file]) {
-  const isTable = /\.(md|markdown|txt)$/i.test(file ?? '');
-  if (isTable) {
-    const source = await readFile(file, 'utf8').catch(() => {
-      throw new Stop(`there is no file ${file}`);
-    });
-    const parts = partsOfTable(source, file);
-    reportWords({ parts, isTable, ...judgeWords(parts.flatMap(({ rows }) => rows)) });
-    return;
-  }
+const isTable = (file) => /\.(md|markdown|txt)$/i.test(file ?? '');
+const rowsOf = (parts) => parts.flatMap(({ rows }) => rows);
+
+async function readTable(file) {
+  const source = await readFile(file, 'utf8').catch(() => {
+    throw new Stop(`there is no file ${file}`);
+  });
+  return partsOfTable(source, file);
+}
+
+async function readFilm(file) {
   const { full } = await filmFile(file);
   const parts = partsOfFilm(await openFilm(full));
-  if (!parts.some(({ rows }) => rows.length)) throw new Stop('nobody speaks in this film');
-  reportWords({ parts, isTable, ...judgeWords(parts.flatMap(({ rows }) => rows)) });
+  if (!rowsOf(parts).length) throw new Stop('nobody speaks in this film');
+  return parts;
+}
+
+/** Every sentence of the table with its voice, held against the film. */
+async function compare(file, other) {
+  if (!isTable(file) || isTable(other))
+    throw new Stop('the table comes first: words WORDS.md --against film.js');
+  const table = rowsOf(await readTable(file));
+  const film = rowsOf(await readFilm(other));
+  const differences = compareWords(table, film);
+  reportDifferences({ differences, table, film });
+  return differences.length ? 1 : 0;
+}
+
+/** @param {{ against?: string }} options the film that is to say what stands in the table */
+export async function words([file], { against } = {}) {
+  if (against !== undefined) return compare(file, against);
+  const parts = isTable(file) ? await readTable(file) : await readFilm(file);
+  reportWords({ parts, isTable: isTable(file), ...judgeWords(rowsOf(parts)) });
 }

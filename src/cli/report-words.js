@@ -48,6 +48,32 @@ function reportRuns(runs, what, say) {
   }
 }
 
+const behind = (row, what) => (row ? `, behind ${what} ${lineText(row.n)}` : ', at the beginning');
+
+/** The lines about one difference between the table and the film. */
+function difference({ is, row, line }) {
+  const quoted = (one) => `"${one.text}"`;
+  if (is === 'missing')
+    return [`row ${row.n} is missing in the film${behind(line, 'line')}: ${quoted(row)}`];
+  if (is === 'more')
+    return [`line ${lineText(line.n)} is not in the table${behind(row, 'row')}: ${quoted(line)}`];
+  const place = `row ${row.n}, line ${lineText(line.n)}`;
+  if (is === 'voice')
+    return [`${place}: the ${row.who} in the table, the ${line.who} in the film: ${quoted(line)}`];
+  return [`${place}: other words`, `    table  ${row.text}`, `    film   ${line.text}`];
+}
+
+/** @param {{ differences: object[], table: object[], film: object[] }} found see compare-words.js; table and film: all their sentences */
+export function reportDifferences({ differences, table, film }, say = console.log) {
+  const sizes = `${sentencesOf(count(table))} in the table, ${count(film)} in the film`;
+  say(
+    differences.length
+      ? `${differences.length} different: ${sizes}`
+      : `no difference, word for word and voice for voice: ${sizes}`,
+  );
+  for (const one of differences) for (const text of difference(one)) say(`  ${text}`);
+}
+
 /** Each number once, in its order. */
 const placesOf = (rows) => [...new Set(rows.map(({ n }) => lineText(n)))].join(', ');
 
