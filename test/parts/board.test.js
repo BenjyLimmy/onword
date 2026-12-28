@@ -272,3 +272,26 @@ test('board: ways do not run through what stands between, and keep clear of it',
   const b = placeAt(film, map.at('b'), 0.1);
   ok(way.y + way.h > b.y + b.h + 20 || way.y < b.y - 20, 'it goes round');
 });
+
+test('board: a way into a row that has only one side free ends beside the way that goes out there', () => {
+  let map;
+  const film = build(() => {
+    map = board({
+      phone: { at: [1, 1], icon: 'phone' },
+      'your server': { at: [1, 2], sub: 'signs what may be sent', icon: 'server' },
+      storage: { at: [3, 1], holds: ['arrivals', 'family'], icon: 'folder' },
+      queue: { at: [2, 2] },
+      worker: { at: [3, 2], runs: ['check(file)', 'copy(file)', 'done(file)'], icon: 'gear' },
+      'phone -> arrivals': {},
+      'arrivals -> queue': {},
+    });
+    show(map);
+    say`This is how it is.`;
+  });
+  same(problemsOf(film), []);
+  const [inward, outward] = ['phone -> arrivals', 'arrivals -> queue'].map(
+    (key) => map.plan.scenes[0].ways.get(key).points,
+  );
+  const apart = Math.abs(inward.at(-1)[1] - outward[0][1]);
+  ok(apart > 20 && apart < 60, `they are ${apart} px apart`);
+});

@@ -51,11 +51,24 @@ const crosses = ([ax, ay], [bx, by], { x, y, w, h }) =>
  * The points of a way from `a` to `b`, each { box, level, isInside }, past these boxes; null when there is none.
  * It is looked for from its end, where the head needs room.
  */
-export function routeBetween(a, b, { others = [], lines: drawn = [], shift = 0 } = {}) {
+export function routeBetween(a, b, options = {}) {
+  return wayBetween(a, b, options) ?? wayBetween(a, b, { ...options, isTight: true });
+}
+
+/** `isTight`: with no other side left, a way begins or ends beside the end of another one. */
+function wayBetween(a, b, { others = [], lines: drawn = [], shift = 0, isTight = false }) {
   const boxes = [a.box, b.box, ...others];
-  const [starts, ends] = [doorsOf(a, b), doorsOf(b, a)].map((doors) =>
-    shift ? doors.map((door) => moved(door, shift)) : doors,
-  );
+  // where an arrow comes in none goes out, if there is another side
+  const isBusy = (door, at) =>
+    drawn.some((points) => {
+      const [x, y] = points.at(at);
+      return Math.abs(door.x - x) + Math.abs(door.y - y) < PAST_PX / 2;
+    });
+  const beside = (door, at) => (isTight && isBusy(door, at) ? moved(door, PAST_PX) : door);
+  const [starts, ends] = [
+    [doorsOf(a, b), -1],
+    [doorsOf(b, a), 0],
+  ].map(([doors, at]) => doors.map((door) => beside(shift ? moved(door, shift) : door, at)));
   const xs = linesOf(
     boxes,
     'x',
@@ -69,12 +82,6 @@ export function routeBetween(a, b, { others = [], lines: drawn = [], shift = 0 }
     [...starts, ...ends].map(({ y }) => y),
   );
   const lines = { xs, ys, boxes, drawn };
-  // where an arrow comes in none goes out, if there is another side
-  const isBusy = (door, at) =>
-    drawn.some((points) => {
-      const [x, y] = points.at(at);
-      return Math.abs(door.x - x) + Math.abs(door.y - y) < PAST_PX / 2;
-    });
   const free = (doors, at) => {
     const own = doors.filter((door) => !isBusy(door, at));
     return own.length ? own : doors;
