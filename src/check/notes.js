@@ -3,6 +3,7 @@ import { isNamed, names } from '../film/index.js';
 import { called, lineOf, quote } from '../problems.js';
 import { smallDrawings } from './filled.js';
 import { labelsThatTouch } from './labels-touch.js';
+import { emptyScreens } from './nothing-there.js';
 import { smallestWords } from './small-words.js';
 import { story } from './story.js';
 import { wordsStruckThrough } from './struck.js';
@@ -193,6 +194,7 @@ export function unseenFindings(film) {
 
 export const notes = (film) =>
   [
+    ...emptyScreens(film),
     ...unseenFindings(film),
     ...messagesOnTheClock(film),
     ...questionsWithoutSign(film),

@@ -9,6 +9,7 @@ import {
   questionsWithoutSign,
   stillAtWork,
 } from '../../src/check/notes.js';
+import { emptyScreens } from '../../src/check/nothing-there.js';
 import { wordsStruckThrough } from '../../src/check/struck.js';
 import { same } from '../support/assert.js';
 import { build, everyProblem } from '../support/build.js';
@@ -249,4 +250,39 @@ test('check: one small thing that goes a long way uses the screen on which it go
     say`One ${() => plan.to({ u: 1 }, { d: 7 })}two three four five six seven eight nine ten eleven twelve thirteen.`;
   });
   same(smallDrawings(film), []);
+});
+
+/** A drawing of a dot; nothing of it is there until `there` is 1. */
+const dot = (state) =>
+  custom({
+    ...{ w: 400, h: 200, name: 'the dot', state },
+    draw: (pen, s) => {
+      const { x = 0, there = 1 } = s;
+      if (there) pen.circle(50 + 300 * x, 100, 30, { fill: 'blue', alpha: there });
+    },
+  });
+
+test('check: a screen on which nothing stands for a while gets a note', () => {
+  const notesOf = (comes) =>
+    emptyScreens(
+      build(() => {
+        show(box('store'));
+        say`One two three four.`;
+        comes(dot({ there: 0 }));
+      }),
+    ).map(({ text }) => text);
+  const later = notesOf((pic) => {
+    show(pic);
+    say`Five six seven eight nine ${() => pic.to({ there: 1 })}ten eleven twelve.`;
+  });
+  same(later.length, 1);
+  expectText(later[0], /^from \d+\.\d to \d+\.\d s nothing at all is on the screen/);
+  const both = (pic) => {
+    pic.to({ there: 1 });
+    show(pic);
+  };
+  same(
+    notesOf((pic) => say`Five ${() => both(pic)}six seven eight nine ten.`),
+    [],
+  );
 });
