@@ -62,7 +62,9 @@ const isName = (words) =>
 export function namedParts(film, spoken, parts, t) {
   const named = new Map();
   for (const part of parts) {
+    const noName = part.def.nameless ? said(part, t) : null;
     for (const text of textsOf(film, part, t).slice(0, 2)) {
+      if (text === noName) continue;
       const name = wordsOf(text);
       if (!isName(name) || !hasName(spoken, name)) continue;
       const key = name.join(' ');

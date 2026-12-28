@@ -1,4 +1,5 @@
 // Pictures with more named things than anybody keeps in mind.
+import { ownName } from '../film/index.js';
 import { lineOf } from '../problems.js';
 import { parentAt } from './where.js';
 
@@ -23,8 +24,7 @@ const namesAt = (film, t) =>
     const names = new Set();
     for (const node of film.nodes) {
       if (!counts(film, node, t)) continue;
-      const own = typeof node.text === 'string' ? node.text : '';
-      const name = String(node.tracks.label?.target(t) || own).trim();
+      const name = String(node.tracks.label?.target(t) || ownName(node)).trim();
       if (/\p{L}{2}/u.test(name) && name.length < 40) names.add(name.toLowerCase());
     }
     return [...names];

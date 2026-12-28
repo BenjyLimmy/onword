@@ -71,7 +71,7 @@ An author may give a function or a `value()` for any prop but `fixed` and `shape
 Every function gets `(pen, s)`; `this` is the part. Coordinates are px of the part's own box, from its top left corner; text at size `s` is 40 px.
 
 - `args`: names of the arguments in order, `'...rest'` for all of them; an options object may follow. Or a function that returns the props.
-- `main`: the prop that `.to(x)` changes and `.at('text')` matches.
+- `main`: the prop that `.to(x)` changes and `.at('text')` matches. It is also the name of the part: a focus elsewhere leaves it bright when the sentence says these words. Where they are none, as on the bars of a timeline, of which several say the same, write `nameless: true`.
 - `make(args)`: runs once; `this.setKids([...])`. What it sets is the starting state.
 - `size(pen, s)`: `{ w, h }` for these values. onword asks for every state the part reaches in a picture and keeps room for the largest, so `s.w`, `s.h` in `draw` can be larger than what you ask for now: say where the content stands in it. What can take more or less room adds `min: [w, h]`, `max: [w, h]`, and `ratio: true` if its shape must stay. Text parts do not grow. Words or digits that follow a value keep their place: `settleWidths` and `widthNow` in `src/parts/shared/steady-width.js`; all digits in a `text` prop that is a function get the same room by themselves. A piece without `size` takes what its part's `arrange` gives it, and keeps that size when it is shown elsewhere.
 - `arrange(pen, s)`: a place for each of `s.kids` (each has `w`, `h`, `node`), in the same order: `{ x, y, w, h, k }`; `k` is a scale, and what you leave out keeps the kid's size. Asked again whenever kids or props change; the kids slide there.

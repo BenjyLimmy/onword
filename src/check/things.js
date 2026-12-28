@@ -30,7 +30,7 @@ function nameOf(node, t) {
   const label = textOf(node, 'label', t);
   if (label || WRITTEN.includes(def.name)) return label;
   const own = textOf(node, def.main ?? 'label', t);
-  return own.length > LONGEST_NAME ? '' : own;
+  return def.nameless || own.length > LONGEST_NAME ? '' : own;
 }
 
 /** Whether it only keeps a place for what comes into it later. */

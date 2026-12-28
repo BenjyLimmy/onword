@@ -17,6 +17,7 @@ import {
   zoom,
 } from 'onword';
 import { itemsOf } from '../../src/check/drawn-items.js';
+import { part } from '../../src/part/index.js';
 import { near, ok, same } from '../support/assert.js';
 import { build, problemsOf } from '../support/build.js';
 import { cueAt, drawnFor, placeAt, propAt, textsAt, wordStart } from '../support/probe.js';
@@ -26,6 +27,30 @@ import { expectAmong } from '../support/problems.js';
 const quietAt = (film, thing, t) => drawnFor(film, thing, t)[0]?.quiet;
 
 const zoomAt = (film, t) => film.at(t, () => film.camera.read())[2];
+
+test('focus: what is said on a part that is `nameless` is no name of it, and leaves it pale', () => {
+  const chip = (more) =>
+    part('chip', {
+      args: ['text'],
+      main: 'text',
+      props: { text: 'text' },
+      size: () => ({ w: 200, h: 80 }),
+      draw: (pen, s) => pen.text(s.text, 100, 40, { align: 'center' }),
+      ...more,
+    });
+  const quietWhenSaid = (more) => {
+    let other;
+    const film = build(() => {
+      const seen = box('seen');
+      other = chip(more)('nothing');
+      show(row(seen, other));
+      say`${() => focus(seen, { hold: true })}So that nothing gets lost here.`;
+    });
+    film.frame(film.duration - 0.1);
+    return other.s.quiet;
+  };
+  same([quietWhenSaid({}), quietWhenSaid({ nameless: true })], [0, 1]);
+});
 
 test('out: what is pale still tells its colour, and what had none has none', () => {
   let red;

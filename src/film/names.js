@@ -1,9 +1,12 @@
 // The words a thing goes by, and whether they are said.
 
-/** Its text, its label, its unit. */
+/** What it says by itself, where that is its name: a bar says what is said of other bars as well. */
+export const ownName = (node) => (node.def.nameless ? '' : node.text);
+
+/** Its own name, its label, its unit. */
 export function names(node) {
   const { label, unit } = node.tracks;
-  const list = [node.text, label?.target(), ...String(unit?.target() ?? '').split('|')];
+  const list = [ownName(node), label?.target(), ...String(unit?.target() ?? '').split('|')];
   return list
     .filter((name) => typeof name === 'string' && name && name.length < 60)
     .map((name) => name.replaceAll('\n', ' '));

@@ -2,7 +2,6 @@
 
 import { problem } from '../../part/index.js';
 import { quote } from '../../problems.js';
-import { wordsOf } from './row.js';
 
 /** A name, [row, piece], or a list of names. */
 export function findIn(timeline, key) {
@@ -24,7 +23,7 @@ function inside(timeline, key) {
     kid,
     ...kid.kids.map((one) => Object.assign(one, { row: kid })),
   ]);
-  const found = all.filter((kid) => (wordsOf(kid) || kid.text) === words);
+  const found = all.filter((kid) => kid.text === words);
   if (found.length > 1 && found.every(({ row }) => row))
     problem(
       `${quote(words)} is on ${timeline.title} ${found.length} times`,

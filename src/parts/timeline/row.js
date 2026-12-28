@@ -28,11 +28,9 @@ const TURN_S = 0.2;
 /** So far beside its bar are words that have no room in it. */
 const BESIDE_PX = 20;
 
-/** What is written on a bar or at an end. */
-export const wordsOf = (node) => node.tracks.words?.target() ?? '';
 const titled = {
   title() {
-    return quote(wordsOf(this) || this.text || this.key);
+    return quote(this.text || this.key);
   },
 };
 
@@ -93,11 +91,11 @@ export const row = part('row of a timeline', {
     const bars = this.kids.filter((kid) => kid.def === bar.def);
     if (typeof key === 'number') return bars.at(key < 0 ? key : key - 1);
     return (
-      this.kids.find((kid) => wordsOf(kid) === String(key) || (kid.key && kid.key === key)) ?? null
+      this.kids.find((kid) => kid.text === String(key) || (kid.key && kid.key === key)) ?? null
     );
   },
   keys() {
-    return this.kids.map(wordsOf).filter(Boolean);
+    return this.kids.map((kid) => kid.text).filter(Boolean);
   },
 });
 
@@ -117,12 +115,14 @@ const paleOf = (as) => tint(as, (hue) => (hue ? `${hue}.soft` : 'sunk'));
 const onPale = (as) => tint(as, (hue) => (hue ? `${hue}.ink` : 'muted'));
 
 /**
- * From one moment to another. How long it is now, and what a line does to it, is worked out by its row. Its words are
- * no name of it: when they are said, a focus on another row still leaves this one pale.
+ * From one moment to another. How long it is now, and what a line does to it, is worked out by its row. What it says
+ * is most often said of other rows as well.
  */
 export const bar = part('bar of a timeline', {
   ...piece,
   args: ['from', 'to', 'words'],
+  main: 'words',
+  nameless: true,
   hidden: ['label', 'grown', 'from', 'to'],
   props: {
     from: ['number', 0],
@@ -314,6 +314,8 @@ function placeOfWords(w, { left, right, walls, isStep, ends }) {
 export const end = part('end of a row', {
   ...piece,
   args: ['words'],
+  main: 'words',
+  nameless: true,
   hidden: ['label'],
   props: { words: ['text', ''] },
   get: titled,

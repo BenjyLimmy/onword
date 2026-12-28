@@ -205,6 +205,25 @@ test('timeline: a focus on one row leaves the others pale while it changes, and 
   near(second.s.quiet, 1);
 });
 
+test('timeline: a bar and an end take other words with .to(), and what is said of one row leaves the others pale', () => {
+  let time;
+  const film = build(() => {
+    const rows = { a: { bars: [0, 5, 'hay'], end: { kept: 'all' } }, b: [0, 9, 'hay'] };
+    time = timeline(rows, { to: 9 });
+    show(time);
+    say`One ${() => time.at(['a', 'hay']).to('straw')}two ${() => time.at(['a', 'all']).to('none')}three four five.`;
+    say`${() => focus(time.at('a'), { hold: true })}There was hay in it before.`;
+  });
+  same(problemsOf(film), []);
+  const words = clearWordsAt(film, endOf(film, 0));
+  same(
+    ['hay', 'straw', 'all', 'none'].map((word) => words.includes(word)),
+    [true, true, false, true],
+  );
+  film.frame(film.duration - 0.1);
+  near(time.at('b').kids[0].s.quiet, 1);
+});
+
 test('timeline: ends stand behind their row, an empty one is a place, and new words take over', () => {
   const { film, time } = filmOf(
     [{ a: { bars: [0, 4], end: { lost: '' } }, b: [0, 4] }, { to: 5 }],

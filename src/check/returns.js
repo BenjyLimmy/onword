@@ -1,4 +1,5 @@
 // What leaves the picture and is there again soon after: by itself, made anew, or because a new picture did not have it.
+import { ownName } from '../film/index.js';
 import { bare, lineOf } from '../problems.js';
 import { isDrawn } from './new-names.js';
 import { parentAt } from './where.js';
@@ -9,8 +10,8 @@ const TOGETHER_S = 0.9; // what comes back so close together is told of once
 
 /** What a thing is known by to the viewer: its kind and name, or itself where it has none. One made anew with the same name is the same to them. */
 function knownBy(node, t) {
-  const own = typeof node.text === 'string' ? node.text : '';
-  const text = node.def.name === 'text' ? (node.text ?? '') : node.tracks.label?.target(t) || own;
+  const text =
+    node.def.name === 'text' ? (node.text ?? '') : node.tracks.label?.target(t) || ownName(node);
   const name = String(text).trim();
   return /\p{L}/u.test(name) ? `${node.def.name}|${name}` : node;
 }
