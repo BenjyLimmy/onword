@@ -139,6 +139,24 @@ export function reportSounds(heard, say = console.log) {
   say(n ? `${n} ${plural(n, 'sound')}: ${each.join(', ')} s` : 'no sounds');
 }
 
+const PAIRS = 6; // of sounds that are told of
+
+/** Effects that are too many, or too close to each other, to say anything. `isNamedOnly`: the film has sounds: 'named' already. */
+export function reportTooMany({ aMinute, close }, isNamedOnly, say = console.log) {
+  if (aMinute) {
+    const mend = isNamedOnly
+      ? 'take sound: from what explains nothing'
+      : "film(title, { sounds: 'named' }, ...) leaves only what has { sound: ... } in its cue, and what fails, state: 'no'";
+    say(`  ${Math.round(aMinute)} sounds a minute, five are enough: ${mend}`);
+  }
+  if (!close.length) return;
+  const shown = close.slice(0, PAIRS).map(([a, b]) => `${a.toFixed(1)} and ${b.toFixed(1)}`);
+  const more = close.length > PAIRS ? `, and ${close.length - PAIRS} more` : '';
+  say(
+    `  ${close.length} within a second of one from another word: ${shown.join(', ')}${more} s: leave one of each two out`,
+  );
+}
+
 /** The command that shows how the largest movement goes. */
 export function reportStrip({ largest }, file, say = console.log) {
   if (!largest) return;

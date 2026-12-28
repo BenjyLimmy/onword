@@ -71,6 +71,7 @@ const about = () => ({
     source,
   })),
   sounds: film.sounds,
+  hearsNamedOnly: film.hearsNamedOnly,
   pictures: film.pictures.length,
   chapters: film.chapters.map(({ t, title }) => ({ t, title })),
 });

@@ -1,10 +1,10 @@
 // A movement of a value is heard with the sound that it is given.
 import { test } from 'node:test';
-import { box, number, row, say, show, value } from 'onword';
+import { box, custom, film as filmOf, link, number, row, say, show, value } from 'onword';
 import { SOUNDS } from '../../src/part/index.js';
-import { schedule } from '../../src/sound/index.js';
+import { schedule, tooMany } from '../../src/sound/index.js';
 import { ok, same } from '../support/assert.js';
-import { build } from '../support/build.js';
+import { build, evenWords } from '../support/build.js';
 
 const round = (x) => Math.round(x * 100) / 100;
 
@@ -239,4 +239,45 @@ test('heard: a film with many pictures keeps the sounds that its author gave, an
   };
   same(heardOf(5), [5, 5]);
   same(heardOf(6), [6, 0]);
+});
+
+test("heard: with sounds: 'named' only what has a sound in its cue is, and what fails", () => {
+  const told = (options) => {
+    const made = filmOf('t', options, () => {
+      const [web, db] = [box('web'), box('db')];
+      const way = link(web, db);
+      const dot = custom({
+        w: 80,
+        h: 80,
+        state: { x: 0 },
+        draw: (pen, s) => pen.circle(40 + s.x, 40, 10, { fill: 'ink' }),
+      });
+      show(row(web, db, dot), way);
+      say`One ${() => way.send('a')}two three four five.`;
+      say`Then ${() => web.set({ state: 'ok' })}one two three four.`;
+      say`Then ${() => dot.to({ x: 20 }, { sound: 'count' })}one two three four.`;
+      say`Then ${() => db.set({ state: 'no' })}one two three four.`;
+    }).build(evenWords);
+    return { kinds: made.sounds.map(({ kind }) => kind), problems: made.problems, made };
+  };
+  const [all, named] = [told({}), told({ sounds: 'named' })];
+  same(named.kinds, ['count', 'no']);
+  ok(all.kinds.includes('send') && all.kinds.includes('ok'), all.kinds.join());
+  same(all.made.duration, named.made.duration);
+  same(
+    told({ sounds: 'none' }).problems.map(({ what }) => what),
+    ["sounds is 'none'"],
+  );
+});
+
+test('heard: more than five a minute are too many, and so are two of different words within a second', () => {
+  const at = (...times) => times.map(([t, cue]) => ({ kind: 'tick', t, cue }));
+  const spread = at([1, 1], [12, 2], [24, 3], [36, 4], [48, 5], [59, 6]);
+  same(tooMany(spread, 60), { aMinute: 6, close: [] });
+  same(tooMany(spread.slice(1), 60), { aMinute: null, close: [] });
+  same(tooMany(at([1, 1], [2, 2]), 10).aMinute, null, 'a short film:');
+  same(tooMany(at([1, 1], [1.4, 1], [2.1, 2], [4, undefined], [4.5, undefined]), 60).close, [
+    [1.4, 2.1],
+    [4, 4.5],
+  ]);
 });

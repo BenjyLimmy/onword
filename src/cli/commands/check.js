@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { COMMAND } from '../../project.js';
-import { schedule } from '../../sound/index.js';
+import { schedule, tooMany } from '../../sound/index.js';
 import { chooseSpeaker, SIZE, unsaid, unsure } from '../../voice/index.js';
 import { filmFile, inPage, openSpoken } from '../film-file.js';
 import { saveSheet } from '../pictures.js';
@@ -16,6 +16,7 @@ import {
   reportStands,
   reportStory,
   reportStrip,
+  reportTooMany,
 } from '../report.js';
 import { speakLater } from '../waiting.js';
 
@@ -64,7 +65,9 @@ export async function check([file], { all, story, theme, voice: asked }) {
       reportStands(found);
     }
     for (const doubt of unsure(voice, film.lines)) console.log(doubt);
-    reportSounds(schedule(film.sounds, film.duration));
+    const heard = schedule(film.sounds, film.duration);
+    reportSounds(heard);
+    reportTooMany(tooMany(heard, film.duration), film.hearsNamedOnly);
     if (!found.undrawable) {
       console.log(`sheet: ${await saveSheet(view, folder, theme)}`);
       reportStrip(found, file);

@@ -209,7 +209,7 @@ const makePart = (picture, { name, states, places, ends }) =>
               this.set({ [key]: value });
             }
           }
-          for (const at of heardAt(sound, from, d)) film.sound(sound, at);
+          for (const at of heardAt(sound, from, d)) film.namedSound(sound, at);
         });
         return this;
       },

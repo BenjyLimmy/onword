@@ -124,7 +124,9 @@ export class Value {
     const moments = isOptions(sound)
       ? momentsIn(sound).map(([name, v]) => [name, this.passes(v, from, until)])
       : heardAt(knownSound(sound), from, until - from).map((t) => [sound, t]);
-    this.heard = moments.filter(([, t]) => t !== undefined).map(([name, t]) => film.sound(name, t));
+    this.heard = moments
+      .filter(([, t]) => t !== undefined)
+      .map(([name, t]) => film.namedSound(name, t));
   }
   /** The second of a movement at which it is at `v`. */
   passes(v, from, until) {
@@ -161,7 +163,7 @@ export class Value {
       const t = one.isPassed ? undefined : this.track.when(one.v, from, until);
       if (t === undefined) continue;
       one.isPassed = true;
-      if (!one.isReplaced) rig.film.sound(one.name, t);
+      if (!one.isReplaced) rig.film.namedSound(one.name, t);
     }
   }
   /** At the end of the film: what was never passed is told. */

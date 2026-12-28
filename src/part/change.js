@@ -107,8 +107,10 @@ function soundOf(node, name, value, start, d) {
   const { film } = rig;
   if (name === 'typed') {
     for (let at = start; at < start + d; at += WRITE_EVERY_S) film.sound('write', at);
-  } else if (name === 'state' && (value === 'ok' || value === 'no')) {
-    film.sound(value, start);
+  } else if (name === 'state' && value === 'no') {
+    film.namedSound('no', start);
+  } else if (name === 'state' && value === 'ok') {
+    film.sound('ok', start);
   } else if (KINDS[node.kinds[name]].d === LAST.state) {
     film.sound('tick', start, 0.6);
   }

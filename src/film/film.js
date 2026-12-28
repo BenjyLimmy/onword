@@ -5,7 +5,7 @@
 import { brush, createPen, themes } from '../draw/index.js';
 import { createFrame } from '../frame/index.js';
 import { solve } from '../layout/index.js';
-import { explain, lineOf, near, site } from '../problems.js';
+import { explain, lineOf, near, quote, site } from '../problems.js';
 import { NAME } from '../project.js';
 import { HOME, onItsWay, Stage } from '../stage/index.js';
 import { LAST, Track } from '../time/index.js';
@@ -105,10 +105,12 @@ export class Film extends Stage {
   waveCount = 0;
   mute = 0;
 
-  constructor(title, { colours = {}, terms = {}, theme = 'paper' } = {}, times, from, lastRun) {
+  constructor(title, options = {}, times, from, lastRun) {
     super();
+    const { colours = {}, terms = {}, theme = 'paper', sounds = 'all' } = options;
     Object.assign(this, { title, terms, times, lastRun });
     this.theme = this.themeCalled(theme, from);
+    this.hearsNamedOnly = this.isNamedOnly(sounds, from);
     this.colours = {};
     this.tints = new Map();
     for (const [name, value] of Object.entries(colours)) {
@@ -128,6 +130,18 @@ export class Film extends Stage {
     const known = Object.keys(themes).map((one) => `theme: '${one}'`);
     this.problem(`the theme "${name}" is not there`, `write ${known.join(' or ')}`, from);
     return 'paper';
+  }
+
+  /** Whether of all sounds only those are heard that the author names. */
+  isNamedOnly(sounds, from) {
+    if (!['all', 'named'].includes(sounds)) {
+      this.problem(
+        `sounds is ${quote(sounds)}`,
+        "write sounds: 'named', then only what has { sound: ... } is heard, and state: 'no'; without it every step is",
+        from,
+      );
+    }
+    return sounds === 'named';
   }
 
   register(node) {
@@ -234,8 +248,16 @@ export class Film extends Stage {
    */
   sound(kind, t, gain = 1, isPicture = undefined) {
     if (this.still || this.mute) return undefined;
-    const sound = { kind, t, gain, part: this.chapters.length, isPicture };
+    const cue = this.cue ? this.cues.length : undefined;
+    const sound = { kind, t, gain, part: this.chapters.length, isPicture, cue };
     this.sounds.push(sound);
+    return sound;
+  }
+
+  /** A sound that the author gave its name, or the one of what fails: heard also with sounds: 'named'. */
+  namedSound(kind, t) {
+    const sound = this.sound(kind, t);
+    if (sound) sound.isNamed = true;
     return sound;
   }
 
@@ -252,6 +274,7 @@ export class Film extends Stage {
     for (const mark of this.marks) arriveWithCount(this, mark);
     solve(this);
     const frames = createFrame(this);
+    if (this.hearsNamedOnly) this.sounds = this.sounds.filter(({ isNamed }) => isNamed);
     this.sounds.sort((a, b) => a.t - b.t);
     this.problems.sort((a, b) => a.line - b.line);
     return Object.assign(this, frames);

@@ -12,6 +12,7 @@ import {
   reportStands,
   reportStory,
   reportStrip,
+  reportTooMany,
   wrap,
 } from '../../src/cli/report.js';
 import { ok, same } from '../support/assert.js';
@@ -69,6 +70,16 @@ test('report: the sounds are counted, each with its second, and a kind is named 
   same(lineOf(heard), ['4 sounds: tick at 3.1, 3.5, arrive at 14.0, tick at 21.0 s']);
   same(lineOf(heard.slice(2, 3)), ['1 sound: arrive at 14.0 s']);
   same(lineOf([]), ['no sounds']);
+});
+
+test('report: too many sounds are told with the option that leaves the named ones', () => {
+  const told = (found, isNamedOnly) =>
+    printed((say) => reportTooMany({ aMinute: null, close: [], ...found }, isNamedOnly, say));
+  same(told({}), []);
+  ok(/^ {2}21 sounds a minute, five .*sounds: 'named'/.test(told({ aMinute: 21.3 })[0]));
+  ok(/take sound: from what explains nothing$/.test(told({ aMinute: 21.3 }, true)[0]));
+  const close = Array.from({ length: 8 }, (_, i) => [i, i + 0.5]);
+  ok(/^ {2}8 within a second .*: 0\.0 and 0\.5, .*, and 2 more s/.test(told({ close })[0]));
 });
 
 test('report: five remarks at most, all of them with --all', () => {
