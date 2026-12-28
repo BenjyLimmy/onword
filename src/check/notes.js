@@ -3,6 +3,7 @@ import { isNamed, names } from '../film/index.js';
 import { called, lineOf, quote } from '../problems.js';
 import { coveredSigns } from './covered-sign.js';
 import { cutByEdge } from './cut-by-edge.js';
+import { cutByWindow } from './cut-by-window.js';
 import { comeCutOff } from './cut-off.js';
 import { deniedColours } from './denied.js';
 import { smallDrawings } from './filled.js';
@@ -206,6 +207,7 @@ export const notes = (film) =>
     ...emptyScreens(film),
     ...comeCutOff(film),
     ...cutByEdge(film),
+    ...cutByWindow(film),
     ...coveredSigns(film),
     ...silentLists(film),
     ...oldStates(film),

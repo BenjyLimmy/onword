@@ -95,7 +95,8 @@ export function boxAround(m, [x0, y0, x1, y1]) {
 
 /**
  * Every drawn thing with its box in frame px: { kind, text, size, fill, x0, y0, x1, y1, alpha,
- * quiet, by }. size is after scaling; by: the group nearest to it that is not fully there.
+ * quiet, by, whole }. size is after scaling; by: the group nearest to it that is not fully there;
+ * whole: the box as it is without the window that cuts it, [x0, y0, x1, y1].
  */
 export function inspect(list, window) {
   const out = [];
@@ -117,9 +118,10 @@ function readList(list, within, out) {
       readList(inner, { ...within, cut: cutTo(cut, boxAround(m, [x, y, x + w, y + h])) }, out);
     } else if (DESCRIBE[c[0]]) {
       const { kind, box, ...more } = DESCRIBE[c[0]](c, m);
-      const [x0, y0, x1, y1] = cutTo(cut, boxAround(m, box));
+      const around = boxAround(m, box);
+      const [x0, y0, x1, y1] = cutTo(cut, around);
       if (!cut || (x1 >= x0 && y1 >= y0))
-        out.push({ kind, x0, y0, x1, y1, alpha, quiet, by, ...more });
+        out.push({ kind, x0, y0, x1, y1, alpha, quiet, by, whole: around, ...more });
     }
   }
 }
