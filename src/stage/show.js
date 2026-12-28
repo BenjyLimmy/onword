@@ -3,7 +3,7 @@
 import { rig } from '../part/index.js';
 import { site } from '../problems.js';
 import { LAST, STAND, TRAVEL } from '../time/index.js';
-import { fly, HOME } from './camera.js';
+import { cut, fly, HOME, isAway } from './camera.js';
 import { secondsBetween } from './coming.js';
 import { fastest } from './travel-time.js';
 import { each, giveHome, repeated, successor, tree, within } from './tree.js';
@@ -108,10 +108,16 @@ function replacePicture(film, root) {
   const leaving = before.filter((n) => !next.has(n));
   const t = film.t - film.early(cue, leaving);
   const staying = root ? stayingIn(film, root, t) : new Set();
-  endAttention(film, t);
+  const last = lastRoot(film);
+  const [lines, rests] = [film.lines.length, film.rests.length];
+  const picture = { t, root, site: site(), cue, went: cue?.went, stay: [...staying], lines, rests };
+  if (last && !next.has(last)) picture.last = last;
+  for (const one of film.docked) {
+    if (next.has(one.node) && !staying.has(one.node)) one.until = Math.min(one.until, t);
+  }
+  endAttention(film, picture);
 
   film.root = root;
-  const picture = { t, root, site: site(), cue, went: cue?.went };
   film.pictures.push(picture);
   film.steps.push(t);
   const speedAt = (from, d) => fastest(film, from, d);
@@ -123,7 +129,7 @@ function replacePicture(film, root) {
   const fading = goes ? fadeOld(film, old, t, root && !staying.size) : null;
   const left = before.filter((n) => !film.onStage(n));
   for (const n of left) n.gone = t + (film.still ? 0 : LAST.swap);
-  Object.assign(picture, { left, stay: [...staying], d: film.moveSeconds, fading });
+  Object.assign(picture, { left, d: film.moveSeconds, fading });
   film.untie(t);
   return { picture, before, staying, entering };
 }
@@ -138,13 +144,23 @@ function stayingIn(film, root, t) {
   return staying;
 }
 
-/** What was held for this picture ends with it: marks, a focus, the camera close to a thing. */
-function endAttention(film, t) {
+/** What the last picture was in the end, also when it has been taken away. */
+function lastRoot({ pictures }) {
+  const last = pictures.at(-1);
+  return last?.roots?.at(-1).root ?? last?.root;
+}
+
+/** What was held for the last picture ends with it: marks, a focus, the camera close to a thing. */
+function endAttention(film, picture) {
+  const { t, stay } = picture;
   for (const held of [...film.marks, ...film.focuses]) {
     if (held.hold && held.until === Infinity) held.until = t;
   }
-  if (film.camera.keys.length && film.camera.target() !== HOME) {
-    fly(film, t, HOME);
+  picture.kept = film.docked.filter((one) => one.until > t);
+  if (stay.length || film.still) {
+    if (film.camera.target() !== HOME) fly(film, t, HOME);
+  } else if (isAway(film, t)) {
+    cut(film, picture, HOME);
   }
 }
 

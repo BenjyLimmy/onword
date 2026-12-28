@@ -73,8 +73,60 @@ export function fly(film, t, to, d) {
     });
   const lasts = d ?? film.way('camera', null, LAST.camera, speedOf, t);
   film.camera.key(t, lasts, to, travel);
-  if (to === HOME) for (const one of film.docked) one.until = Math.min(one.until, t + lasts);
+  if (to === HOME)
+    for (const one of film.docked) if (!one.leaves) one.until = Math.min(one.until, t + lasts);
   return lasts;
+}
+
+/**
+ * The camera is at once where a new picture begins that has nothing of the last one. What leaves
+ * goes pale where it was seen, as large as it was: so no picture is seen flying, and none comes in
+ * cut off.
+ */
+export function cut(film, picture, to) {
+  const { t, last, isCut } = picture;
+  if (!isCut) {
+    picture.isCut = true;
+    for (const one of film.docked) if (one.until > t) one.leaves = true;
+    if (last) {
+      const { keys } = film.camera;
+      film.docked.push({ node: last, from: t, until: Infinity, leaves: true, keys });
+    }
+    film.camera.keys = film.camera.keys.filter((key) => key.t <= t); // the rest was for the last one
+  }
+  film.camera.key(t, 0, to);
+}
+
+/** Whether the camera is, or is still on its way, anywhere but on the whole picture. */
+export const isAway = ({ camera }, t) => camera.target() !== HOME || camera.end > t;
+
+/**
+ * The picture that was shown at this very place of the film: a zoom written right after it says
+ * where it begins.
+ */
+export function justShown(film) {
+  const picture = film.pictures.at(-1);
+  const isHere =
+    picture?.cue === film.cue &&
+    picture.lines === film.lines.length &&
+    picture.rests === film.rests.length;
+  return isHere && !picture.view ? picture : null;
+}
+
+/**
+ * The picture that was just shown begins near. What stays from the last one is still seen: then the
+ * camera goes there straight, while all else goes to its place. Gives the seconds.
+ */
+export function beginNear(film, picture, to) {
+  picture.view = to;
+  if (!picture.stay.length) {
+    cut(film, picture, to);
+    return 0;
+  }
+  const { camera } = film;
+  camera.keys = camera.keys.filter((key) => key.t !== picture.t || key.to !== HOME);
+  for (const one of picture.kept) one.until = Infinity; // the camera does not come back
+  return fly(film, picture.t, to);
 }
 
 /**
@@ -99,14 +151,17 @@ export function dock(film, t, things, target) {
   }
 }
 
-/** Says that a flight goes nowhere, as soon as everything has its place. */
-export function tellIfStill(film, x, { t, lasts, site }) {
+/**
+ * Says that a flight goes nowhere, as soon as everything has its place. `begins`: a new picture
+ * begins with it, and would be seen whole without it.
+ */
+export function tellIfStill(film, x, { t, lasts, site, begins }) {
   film.whenPlaced.push(() => {
     const at = (time) => {
       setClock(time);
       return film.camera.at(time);
     };
-    const [from, to] = [at(t - 1e-6), at(t + lasts)];
+    const [from, to] = [begins ? HOME : at(t - 1e-6), at(t + lasts)];
     const goes = Math.hypot(to[0] - from[0], to[1] - from[1]) * to[2] > 1;
     if (goes || Math.abs(Math.log(to[2] / from[2])) > 0.005) return;
     film.problem(

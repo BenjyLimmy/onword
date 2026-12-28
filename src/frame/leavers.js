@@ -13,22 +13,23 @@ const sumOf = (list) => list.reduce((n, r) => n + area(r), 0) || 1;
  * An old picture goes from the left to the right, and the new one comes behind it: the frame is
  * never empty.
  */
-export function sweepAway(film, { extent }) {
+export function sweepAway(film, { extent, onScreen }) {
+  const seen = (node) => ({ ...onScreen(extent(node)) });
   for (const picture of film.pictures) {
     if (!picture.fading || film.still) continue;
     const { key, things } = picture.fading;
     setClock(picture.t - 0.001);
     const at = things.map((n) => {
-      const r = extent(n);
+      const r = seen(n);
       return r.k ? clamp((r.x + (r.w * r.k) / 2 - 300) / 1320) : 0;
     });
     if (Math.max(...at) - Math.min(...at) < 0.15) continue;
     const next = film.pictures.find((q) => q.t > picture.t + 1e-6)?.t ?? Infinity;
     const long = Math.min(SWEEP_S, Math.max(0, next - picture.t - 0.4));
-    const old = things.map((n) => ({ ...extent(n) }));
+    const old = things.map(seen);
     const come = film.entrances.filter((entrance) => entrance.t === picture.t && !entrance.held);
     setClock(picture.t + 1.5);
-    const fresh = come.map((e) => ({ ...extent(e.node) })).filter((r) => r.k);
+    const fresh = come.map((e) => seen(e.node)).filter((r) => r.k);
     const emptiest = (sweep) =>
       fullness(
         old,

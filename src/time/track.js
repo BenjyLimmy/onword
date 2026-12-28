@@ -123,6 +123,14 @@ export class Track {
     return value;
   }
 
+  /** The same from t on with these of its keys, and with what its functions give now: it goes on as it was, whatever is written or moved later. */
+  goingOn(t, keys) {
+    const over = keys.findLastIndex((key) => key.t + key.d <= t);
+    const own = new Track(current(this.first), this.blend);
+    own.keys = keys.slice(Math.max(over, 0)).map((key) => ({ ...key, to: current(key.to) }));
+    return own;
+  }
+
   /** What key i makes of the value when nothing after it counts. */
   base(i, t) {
     if (i < 0) return current(this.first);

@@ -36,13 +36,10 @@ const isChanging = (node, t) =>
 /** What goes on by itself in a part at t. */
 const flowIn = (node, t) => node.flows?.findLast((flow) => flow.t <= t && flow.until >= t);
 
-const WHOLE = [STAGE.w / 2, STAGE.h / 2, 1];
-
-/** How near the camera is to a drawing, and whether it shows a piece of it. */
-function viewOf(film, node, t) {
-  const near = film.nearness(node);
-  const [cx, cy, z] = near === 1 ? WHOLE : film.camera.at(t);
-  const [w, h] = [STAGE.w / 2 / z, STAGE.h / 2 / z];
+/** How near a drawing is seen, and whether the screen shows a piece of it. */
+function viewOf(film, node) {
+  const [cx, cy, near] = film.viewOn(node);
+  const [w, h] = [STAGE.w / 2 / near, STAGE.h / 2 / near];
   const shows = ([x0, y0, x1, y1]) => x1 > cx - w && x0 < cx + w && y1 > cy - h && y0 < cy + h;
   return { near, shows };
 }
@@ -66,7 +63,7 @@ function seenAt(film, nodes, t, before) {
       const flow = flowIn(node, t);
       const isMoved = isChanging(node, t);
       if (!flow && !isMoved) continue;
-      const { near, shows } = viewOf(film, node, t);
+      const { near, shows } = viewOf(film, node);
       const pieces = piecesOf(film, node, place).filter(({ box }) => shows(box));
       drawings.push({ node, flow, isMoved, near, pieces });
     }

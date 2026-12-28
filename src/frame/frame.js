@@ -132,12 +132,16 @@ export function createFrame(film) {
     const all = drawn(t);
     setClock(t);
     const [cx, cy, z] = view.cameraNow();
-    if (z === 1) return all;
+    const screen = [0, 0, STAGE.w, STAGE.h];
+    if (z === 1) {
+      const isCut = ({ node }) => film.docked.length && view.isLeftBehind(node);
+      return all.map((one) => (isCut(one) ? { ...one, window: common(screen, one.window) } : one));
+    }
     const at = { x: STAGE.w / 2 - cx * z, y: STAGE.h / 2 - cy * z, scale: z };
     return all.map(({ window, op, ...entry }) => ({
       ...entry,
       op: inGroup(op, at),
-      window: common([0, 0, STAGE.w, STAGE.h], window && underCamera(window, at)),
+      window: common(screen, window && underCamera(window, at)),
     }));
   }
 
@@ -168,6 +172,7 @@ export function createFrame(film) {
 function prepare(film, view) {
   film.roots = [...new Set(film.pictures.flatMap(rootsOf).filter(Boolean))];
   film.under = film.nodes.filter((node) => node.def.under && node.homes.length);
+  view.settleViews();
   arrivals(film, view);
   findFerries(film);
   joinMarks(film, view);
@@ -201,8 +206,10 @@ const SHARED = [
   'markedNow',
   'drawAs',
   'takeOver',
+  'viewOn',
   'nearness',
+  'ownPlace',
   'isDocked',
-  'onScreen',
+  'isLeftBehind',
   'presence',
 ];

@@ -7,8 +7,7 @@ const MOMENT_S = 0.004;
 const STANDS_PX = 0.2;
 
 /** Where a drawing is, in px of the stage; what the camera leaves where it is on the screen goes nowhere. */
-export const placeOf = (film, node) =>
-  film.isDocked(node) ? film.onScreen(film.place(node)) : film.place(node);
+export const placeOf = (film, node) => film.ownPlace(node, film.place(node));
 
 /** How far both ends of a side went together: what only grows on one side goes nowhere. */
 export const shared = (a, b) => (a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(b)) : 0);

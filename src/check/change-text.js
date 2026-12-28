@@ -122,6 +122,12 @@ function partChange(film, e, events) {
   return node.def.name === 'number' ? nameless(verb, 2, t) : told(verb, 2);
 }
 
+/** A flight; or where a new picture begins, and nobody sees the camera go there. */
+function wayOfCamera(film, { goal, d }) {
+  if (!goal) return 'goes back to the whole';
+  return `${d ? 'goes to' : 'begins near'} ${bare(goal, film)}`;
+}
+
 /** One event in words. Mostly one change, sometimes none, and one for each part that follows a value. */
 function changesIn(film, e, { events, show, changed }) {
   const { kind, node, t } = e;
@@ -139,10 +145,7 @@ function changesIn(film, e, { events, show, changed }) {
   }
   if (kind === 'value') return valueRuns(film, e);
   if (kind === 'flow') return flowText(film, e);
-  if (kind === 'camera') {
-    const to = e.goal ? `goes to ${bare(e.goal, film)}` : 'goes back to the whole';
-    return [nameless(`the camera ${to}`, 5, t)];
-  }
+  if (kind === 'camera') return [nameless(`the camera ${wayOfCamera(film, e)}`, 5, t)];
   if (kind === 'journey' && node?.def.overlay) return [sentMessage(film, e)];
   if (isCarried(node)) return [];
   const change = partChange(film, e, events);

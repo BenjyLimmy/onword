@@ -68,7 +68,8 @@ const LOOK_EVERY_S = 0.5;
 function sceneAt(film, t) {
   return film.at(t, () => {
     const isHome = film.camera.at(t)[2] === 1;
-    return isHome ? film.nodes.find((n) => n.def.scene && film.presence(n) > 0.5) : undefined;
+    const isWhole = (n) => n.def.scene && film.presence(n) > 0.5 && !film.isLeftBehind(n);
+    return isHome ? film.nodes.find(isWhole) : undefined;
   });
 }
 

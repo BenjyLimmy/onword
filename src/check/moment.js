@@ -144,7 +144,11 @@ export function checkMoment(film, t, words) {
   const scale = film.scales?.findLast((s) => s.t <= t)?.k ?? 1;
   const seen = seenAt(film, t);
   for (const one of seen) noteSmallWords(film, words.small, one, t, scale);
-  const resting = isFlying(film, t) ? [] : seen.filter(({ node }) => !film.moving(node, t));
+  // what goes with the last picture, near as it was seen, is no part of this one
+  const isLeft = (node) => film.at(t, () => film.isLeftBehind(node));
+  const resting = isFlying(film, t)
+    ? []
+    : seen.filter(({ node }) => !film.moving(node, t) && !isLeft(node));
   for (const one of resting) {
     if (['custom', 'box'].includes(one.node.def.name)) reportWideWords(film, one, t);
   }

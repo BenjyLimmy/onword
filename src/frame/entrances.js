@@ -56,12 +56,14 @@ function freeFrom(film, view, list, others, t, last) {
   setClock(last + 0.4);
   const goals = at(list.map((e) => e.node));
   const ends = at(others);
-  const apart = film.pictures.some(
+  const apart = film.pictures.find(
     (picture) => Math.abs(picture.t - t) < 0.05 && picture.left?.length && !picture.stay.length,
     // a picture that shares nothing with the one before begins in its place while that is still
     // half there
   );
-  const most = apart && allowed(wordsAt(view, t - 0.001), wordsAt(view, last + 0.4), goals, ends);
+  // where the camera is somewhere else at once, the old things have the places of what is seen then
+  const old = apart && wordsAt(view, apart.isCut ? t : t - 0.001);
+  const most = apart && allowed(old, wordsAt(view, last + 0.4), goals, ends);
   setClock(last + 0.4);
   const least = others.some((n, i) => view.presence(n) > 0.5 && ends[i].k) ? 0.2 : 0;
   const isTaken = (o, j, i, u) => {

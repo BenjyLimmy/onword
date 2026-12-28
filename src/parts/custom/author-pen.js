@@ -116,7 +116,7 @@ function drawPart(pen, node, x, y, { scale = 1, rotate = 0, copy = false } = {})
   const { w, h, k } = film.place(node);
   // a drawing that stays where it is on the screen takes its parts along: they do not grow under the camera
   const isKept = film.isDocked(pen.drawing) && !film.isDocked(node);
-  const nearness = isKept ? film.nearness(node) : 1;
+  const nearness = isKept ? film.nearness(node) / film.nearness(pen.drawing) : 1;
   const own = (k / film.place(pen.drawing).k / nearness) * scale;
   const middle = { x: x ?? stands.x + stands.w / 2, y: y ?? stands.y + stands.h / 2 };
   if (!copy) film.takeOver(node);

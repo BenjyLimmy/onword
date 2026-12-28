@@ -50,7 +50,11 @@ export class Film extends Stage {
   root = null;
   pictures = [];
   camera = new Track(HOME, onItsWay);
-  /** What stays where it is on the screen, whatever the camera does: { node, from, until }. */
+  /**
+   * What stays where it is on the screen, whatever the camera does: { node, from, until }. What
+   * `leaves` with a picture is seen as that was, with the `keys` of its camera, from which src/frame
+   * makes its `view`.
+   */
   docked = [];
   marks = [];
   focuses = [];
