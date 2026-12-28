@@ -79,7 +79,8 @@ function drawWith(pen, own, name, given) {
 
   const run = () => drawIt(pen, name, given);
   let width;
-  if (name === 'group' || style?.alpha === undefined) {
+  // the pen fades what its own calls draw; a formula and a part are not among them
+  if ((name !== 'write' && name !== 'part') || style?.alpha === undefined) {
     width = run();
   } else {
     given[at] = { ...given[at], alpha: undefined };

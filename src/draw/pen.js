@@ -11,6 +11,7 @@
  * Colours, widths, radii and text sizes are names of the theme; widths and sizes may be px.
  * ['blue', 'green', 0.3] is a mix, see('blue', 0.5) lets what is behind show through.
  * A stroke lies inside its own box, so neighbours line up to the pixel.
+ * alpha in a style: what that call draws fades as one thing.
  */
 
 import {
@@ -62,6 +63,11 @@ export class Pen {
     if (y1 > b[3]) b[3] = y1;
   }
 
+  /** Draws in a group of its own, which fades; `draw` gets the style without its alpha. */
+  _pale({ alpha, ...style }, draw) {
+    return this.group({ alpha }, () => draw(style));
+  }
+
   _style(s) {
     const lw = s.stroke ? strokeWidth(s.width) : 0;
     const up = s.upTo === undefined ? 1 : clampShare(s.upTo);
@@ -75,6 +81,7 @@ export class Pen {
   }
 
   rect(x, y, w, h, style = {}) {
+    if (style.alpha !== undefined) return this._pale(style, (st) => this.rect(x, y, w, h, st));
     if (w <= 0 || h <= 0) return this;
     const s = this._style(style);
     if (!s[0] && !s[1]) return this;
@@ -94,6 +101,7 @@ export class Pen {
 
   /** fade: its fill is light, strongest in the middle and nothing at the rim. */
   circle(cx, cy, r, style = {}) {
+    if (style.alpha !== undefined) return this._pale(style, (st) => this.circle(cx, cy, r, st));
     if (r <= 0) return this;
     const s = this._style(style);
     if (!s[0] && !s[1]) return this;
@@ -110,6 +118,7 @@ export class Pen {
    * from parse() or arc().
    */
   path(commands, style = {}) {
+    if (style.alpha !== undefined) return this._pale(style, (st) => this.path(commands, st));
     const p = flatPath(commands);
     const s = this._style(style);
     if ((!s[0] && !s[1]) || !p.length) return this;
@@ -152,6 +161,7 @@ export class Pen {
    * front while upTo grows; of an arrow that is shorter than its head nothing is seen.
    */
   arrow(points, style = {}) {
+    if (style.alpha !== undefined) return this._pale(style, (st) => drawArrow(this, points, st));
     return drawArrow(this, points, style);
   }
 
@@ -163,15 +173,25 @@ export class Pen {
    * [string, colour] pairs. Returns its width.
    */
   text(s, x, y, style = {}) {
-    return writeText(this, s, x, y, style);
+    if (style.alpha === undefined) return writeText(this, s, x, y, style);
+    let width;
+    this._pale(style, (st) => {
+      width = writeText(this, s, x, y, st);
+    });
+    // nothing at all is drawn when it is not seen: it still has its width
+    return width ?? writeText(this, s, x, y, { ...style, upTo: 0 });
   }
 
   /**
    * x, y is the centre. style.stroke is the colour (default ink), style.fill the inside of closed
    * shapes.
    */
-  icon(name, x, y, size, { stroke = 'ink', fill, upTo } = {}) {
+  icon(name, x, y, size, { stroke = 'ink', fill, upTo, alpha } = {}) {
     if (!icons[name]) failUnknown('icon', name, Object.keys(icons));
+    if (alpha !== undefined) {
+      const style = { stroke, fill, upTo, alpha };
+      return this._pale(style, (st) => Pen.prototype.icon.call(this, name, x, y, size, st));
+    }
     const up = upTo === undefined ? 1 : clampShare(upTo);
     if (up <= 0 || size <= 0) return this;
     this._.list.push([
