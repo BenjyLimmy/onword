@@ -33,6 +33,8 @@ Every line is listened to by speech recognition before it is used. A line with a
 film('Two copies', { terms: { kubectl: 'cube control' } }, () => { ... });
 ```
 
+Words that belong together are one term: `{ 'been read': 'been red' }` changes "read" there and leaves "you can read it" as it is. With enough words beside it a term is for one line only.
+
 A short form and the words it stands for count as the same: `you're` may be heard as "you are".
 
 Write names, ids such as `4e2` and quantities as they are usually written, not letter by letter with spaces: the built-in voice knows how to say them. Those of Kubernetes too: `512Mi` is "512 mebibytes", `100m` is "100 millicores", and `5m` is "5 millicores" only in a line that names CPU or cores. Do not begin a sentence with a letter and a figure, such as `S3`: there the voice loses the letter and says "three". With words before it, "The event from S3 ...", it says both.
@@ -63,7 +65,7 @@ With `--cached` it must speak nothing: it gives what it already has, and `null` 
 }
 ```
 
-`who` is `narrator` or `learner`. `line` is the line of the film file, for your messages. `terms` says how the author wants words to be said. There may be more fields; ignore them.
+`who` is `narrator` or `learner`. `line` is the line of the film file, for your messages. `terms` says how the author wants words to be said; a key may be several words with a space between them, which are said so only together. There may be more fields; ignore them.
 
 **What it writes**, `out.json`, with one entry for each line, in the same order:
 

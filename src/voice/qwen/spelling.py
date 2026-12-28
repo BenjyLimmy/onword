@@ -195,6 +195,46 @@ def _paired(shown, said, terms, about):
     return out
 
 
+def _phrases_in(shown, terms):
+    """[(first, end, entry)] of the words that a term names together, the longest first."""
+    phrases = sorted((key.split() for key in terms if " " in key), key=len, reverse=True)
+    words = [(re.sub(r"^\W+|\W+$", "", word) or word).lower() for word in shown]
+    is_open = [word[-1:] not in STOPS for word in shown]
+    taken = set()
+    out = []
+    for phrase in phrases:
+        for first in range(len(words) - len(phrase) + 1):
+            end = first + len(phrase)
+            is_here = words[first:end] == phrase and all(is_open[first : end - 1])
+            if is_here and not taken & set(range(first, end)):
+                taken |= set(range(first, end))
+                out.append((first, end, terms[" ".join(phrase)]))
+    return out
+
+
+def _shared(say, count):
+    """The words of a spelling, divided among so many written ones."""
+    said = say.split()
+    cuts = [len(said) * n // count for n in range(count + 1)]
+    return [" ".join(said[first:last]) for first, last in zip(cuts, cuts[1:])]
+
+
+def _spell(words, entry):
+    """Words that a term names together, said as that spells them. Those that it writes as they are
+    stay as they are."""
+    count = len(words)
+    if say := entry.get("say"):
+        words = [
+            word if said.lower() in (word.said.lower(), word.core.lower()) else word.spelled(said)
+            for word, said in zip(words, _shared(say, count))
+        ]
+    for other in entry.get("or", []):
+        for word, said in zip(words, _shared(other, count)):
+            if said.lower() not in (word.said.lower(), word.core.lower()):
+                word.others = [*word.others, said]
+    return words
+
+
 def words_of(line, terms):
     shown = line["text"].split()
     about = dict(
@@ -203,7 +243,10 @@ def words_of(line, terms):
     )
     if line.get("say"):
         return _paired(shown, line["say"].split(), terms, about)
-    return [Word(word, terms, **about) for word in shown]
+    words = [Word(word, terms, **about) for word in shown]
+    for first, end, entry in _phrases_in(shown, terms):
+        words[first:end] = _spell(words[first:end], entry)
+    return words
 
 
 def respelled(line, refused):
@@ -241,7 +284,7 @@ def terms_of(job):
     of the film is refused."""
     terms = dict(LEXICON)
     for word, entry in job.get("terms", {}).items():
-        name = word.lower()
+        name = " ".join(word.lower().split())
         own = {"say": entry} if isinstance(entry, str) else dict(entry)
         if listed := LEXICON.get(name):
             proven = [listed.get("say", word), *listed.get("or", [])]

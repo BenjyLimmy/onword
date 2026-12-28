@@ -4,7 +4,7 @@ import re
 import unittest
 
 from settings import HERE
-from spelling import unknown_words
+from spelling import lines_of, unknown_words
 from support import WordTest, words_in
 from word_lists import LEXICON
 
@@ -47,6 +47,38 @@ class ListedWords(WordTest):
 
     def test_a_word_is_listed_when_one_of_its_parts_is(self):
         self.assert_words("kubectl and kube-proxy", listed=["kubectl", "kube-proxy"], strict=[])
+
+
+def _spoken(text, terms):
+    """What the voice is given for a line of a film with these terms."""
+    job = dict(lines=[dict(who="narrator", text=text)], terms=terms)
+    return " ".join(word.text for word in lines_of(job)[0]["w"] if word.text)
+
+
+class WordsTogether(unittest.TestCase):
+    """A term may name words together: then they are said so there, and nowhere else."""
+
+    def test_only_these_words_in_this_order_are_said_so(self):
+        terms = {"been read": "been red"}
+        self.assertEqual(
+            _spoken("You can read what has not been read. Has it been? Read it.", terms),
+            "You can read what has not been red. Has it been? Read it.",
+        )
+
+    def test_they_keep_the_stop_after_them_and_small_and_capital_letters_are_one(self):
+        self.assertEqual(_spoken("Been Read, it says.", {"been read": "been red"}), "Been red, it says.")
+
+    def test_the_longest_is_taken_and_may_have_another_number_of_words(self):
+        terms = {"to live": "to liv", "a place to live": "a home", "v 2": "version two point oh"}
+        self.assertEqual(_spoken("It is a place to live.", terms), "It is a home.")
+        self.assertEqual(_spoken("Take v 2 now.", terms), "Take version two point oh now.")
+
+    def test_a_sign_between_words_can_be_said(self):
+        self.assertEqual(_spoken("So 2 × 3 is 6.", {"2 × 3": "two times three"}), "So two times three is six.")
+
+    def test_a_word_of_them_may_have_a_term_of_its_own(self):
+        terms = {"read": "reed", "been read": "been red"}
+        self.assertEqual(_spoken("To read what has been read.", terms), "To reed what has been red.")
 
 
 class OtherSpellings(unittest.TestCase):

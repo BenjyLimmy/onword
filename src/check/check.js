@@ -13,12 +13,29 @@ import { reportSmallWords } from './size.js';
 import { judge } from './story-judge.js';
 import { changesTooClose, runsCutShort, statesTooBrief } from './timing.js';
 
+const bare = (word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || word;
+
+/** Whether the film says how word i of a line is said: by itself, or together with those beside it. */
+function hasTerm(words, i, terms) {
+  return terms.some((term) => {
+    const from = Math.max(0, i - term.length + 1);
+    for (let first = from; first <= i; first++) {
+      if (term.every((word, k) => words[first + k] === word)) return true;
+    }
+    return false;
+  });
+}
+
 /** Words that the voice cannot say, unless the film says itself how it has to. */
 function wordsNobodyCanSay(film) {
-  const terms = Object.keys(film.terms ?? {}).map((term) => term.toLowerCase());
+  // the voice leaves a sign out, unless a term has it together with the words beside it
+  const terms = Object.keys(film.terms ?? {})
+    .map((term) => term.toLowerCase().split(/\s+/))
+    .filter((term) => term.length > 1 || /[\p{L}\p{N}]/u.test(term[0]));
   for (const { words, line } of film.lines) {
-    for (const { text } of words) {
-      if (terms.includes(text.replace(/^\W+|\W+$/g, '').toLowerCase())) continue;
+    const small = words.map(({ text }) => bare(text).toLowerCase());
+    for (const [i, { text }] of words.entries()) {
+      if (hasTerm(small, i, terms)) continue;
       const wrong = unsayable(text);
       if (wrong) film.problem(...wrong, line, `unsayable ${text}`);
     }

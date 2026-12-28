@@ -151,6 +151,11 @@ class WordsThatAreRefused(unittest.TestCase):
         code, line, _ = self.make(text, ["Postgres", "Zorp"])
         self.assertEqual([code, line["faults"][0][0]], [2, "Zorp"])
 
+    def test_words_together_have_a_spelling_that_the_same_word_elsewhere_has_not(self):
+        _, line, _ = self.make("It can read what has not been read.", ["read"])
+        self.assertEqual(line["spelled"], {"read": ["read", "red"]})
+        self.assertIn("It can read what has not been red.", self.speaker.texts)
+
 
 class FilmsThatChange(unittest.TestCase):
     def setUp(self):

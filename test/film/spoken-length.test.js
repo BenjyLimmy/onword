@@ -1,10 +1,10 @@
 // How long a line will take to say, and the words the voice cannot read.
 import { test } from 'node:test';
-import { box, say, show } from 'onword';
+import { box, film as filmOf, say, show } from 'onword';
 import { unsayable } from '../../src/film/index.js';
 import { estimate } from '../../src/film/spoken-length.js';
 import { ok, same } from '../support/assert.js';
-import { build, everyProblem } from '../support/build.js';
+import { build, evenWords, everyProblem } from '../support/build.js';
 import { expectAmong, expectText } from '../support/problems.js';
 
 /** Lines of finished films, each with who speaks it and the seconds that the voice took. */
@@ -121,4 +121,18 @@ test('speech: what the voice leaves out is named with the word to write', () => 
 
   expectText(unsayable('×')[1], /times/);
   expectAmong(everyProblem(film), /the voice does not say the "×"/);
+});
+
+test('speech: a sign that a term says together with the words beside it is not left out', () => {
+  const told = (terms) => {
+    const body = () => {
+      show(box('a'));
+      say`So 2 × 3 is six.`;
+    };
+    const made = filmOf('t', { terms }, body).build(evenWords);
+    return everyProblem(made).filter((what) => /does not say/.test(what)).length;
+  };
+  same(told({ '2 × 3': 'two times three' }), 0);
+  same(told({ '×': 'times' }), 1, 'a sign by itself:');
+  same(told({ '2 × 4': 'two times four' }), 1, 'other words:');
 });

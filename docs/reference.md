@@ -16,7 +16,7 @@ export default film('A server', settings, () => {
 });
 ```
 
-`colours` gives a meaning one of six hues: `blue`, `green`, `yellow`, `red`, `purple`, `teal`. A part takes it with `as: 'ready'`, and a list such as `wanted: ['yellow', 'ivy']` colours these words wherever they appear. `terms` tells the voice how to say a word. Both can be left out.
+`colours` gives a meaning one of six hues: `blue`, `green`, `yellow`, `red`, `purple`, `teal`. A part takes it with `as: 'ready'`, and a list such as `wanted: ['yellow', 'ivy']` colours these words wherever they appear. `terms` tells the voice how to say a word, or words together: `'been read': 'been red'` leaves every other "read" as it is. Both can be left out.
 
 | Function | Does |
 |---|---|
