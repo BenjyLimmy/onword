@@ -42,7 +42,7 @@ export default film('What does it cost?', settings, cost);
 |---|---|
 | `` say`...` `` | A line of the narrator. A function inside it runs at the word after it, or at the end of the line |
 | `` say.quick`...` `` | The same without the second of rest after a change, for a quick series |
-| `` ask`...` `` | A line of the learner, the second voice |
+| `` ask`...` `` | A line of the learner, the second voice; its subtitles begin with a dash |
 | `pause(n)` | `n` seconds of silence, 1 without a number, from the last word or movement on. Before a new picture and before the other voice some pass anyway: a pause that is no longer adds nothing, and `check` notes it |
 | `think(n)` | `n` seconds, 3 or more, 5 without a number, in which nobody speaks and the viewer finds the answer. A pause sign shows how much of them is left, in one corner for the whole film, the one that is free most often: keep 190 px free there. The next picture comes when they are over |
 | `part('What does it cost?', { found: 'a look now and then' })` | A new part of the film: a card with the titles of all parts, this one in a frame, and a rest. `found` is what the part comes to, in a few words: the card of the next part shows it, and `check` notes one that no card shows, that of the last part. The mp4 has a chapter for each part. `{ list: false }`: the card has the number and the title of this part alone, for a film of many parts: from the fourth on the list tells little that is new. What the part before `found` stands there first, large under its title, for 1.2 to 2.6 s by the number of its words. `{ number: false }`: the title without its number |
