@@ -1,28 +1,19 @@
 // Which stretches of a text have a colour, and the text as runs of one colour for the pen.
 
+import { tintFinder } from '../../draw/index.js';
 import { clamp } from '../../part/index.js';
 import { remember } from './remember.js';
-import { escaped } from './text-rows.js';
 
-const patternCache = new WeakMap();
+const finders = new WeakMap();
 
 /** Where the words lie that the film gave a colour: [{ from, to, hue }]. */
 export function tintedRanges(tints, s) {
   if (!tints.size || !s) return [];
-  const { pattern, found } = remember(patternCache, tints, () => {
-    const words = [...tints.keys()].sort((a, b) => b.length - a.length).map(escaped);
-    return {
-      pattern: new RegExp(`(?<![\\p{L}\\p{N}_])(${words.join('|')})(?![\\p{L}\\p{N}_])`, 'gu'),
-      found: new Map(),
-    };
-  });
-  return remember(found, s, () =>
-    [...s.matchAll(pattern)].map((m) => ({
-      from: m.index,
-      to: m.index + m[0].length,
-      hue: tints.get(m[0]),
-    })),
-  );
+  const { find, found } = remember(finders, tints, () => ({
+    find: tintFinder(tints),
+    found: new Map(),
+  }));
+  return remember(found, s, () => find(s));
 }
 
 /** The colour of words with this `as`: a hue, nothing, or [hue, hue, share] on the way between two. */
