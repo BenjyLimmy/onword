@@ -75,7 +75,7 @@ export const coming = {
     return x;
   },
 
-  enter(node, t) {
+  enter(node, t, { isPicture } = {}) {
     node.shown = Math.min(node.shown, t);
     if (this.still) {
       node.seen.key(t, 0, 1);
@@ -86,7 +86,7 @@ export const coming = {
     node.ready = Math.max(node.ready, t + d);
     this.note(node, t, d, 'enter');
     this.toRead(node, node.ready);
-    if (d) this.sound('arrive', t);
+    if (d) this.sound('arrive', t, 1, isPicture);
     node.def.entered?.call(node, t);
   },
 

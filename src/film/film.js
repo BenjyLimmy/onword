@@ -229,11 +229,12 @@ export class Film extends Stage {
 
   /**
    * The kinds are in src/sound/effects.js. src/sound/schedule.js thins them out, so a part asks for
-   * every sound it may have. Gives the sound, if there is one at this moment.
+   * every sound it may have. Gives the sound, if there is one at this moment. `isPicture`: it goes
+   * with a new picture, and gives way where much is heard.
    */
-  sound(kind, t, gain = 1) {
+  sound(kind, t, gain = 1, isPicture = undefined) {
     if (this.still || this.mute) return undefined;
-    const sound = { kind, t, gain };
+    const sound = { kind, t, gain, part: this.chapters.length, isPicture };
     this.sounds.push(sound);
     return sound;
   }

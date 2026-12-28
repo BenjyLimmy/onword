@@ -64,6 +64,26 @@ test('schedule: effects outside the film are dropped, in whatever order they are
   );
 });
 
+test('schedule: with more than ten effects in a part of the film its new pictures come without one', () => {
+  const effects = (part, from, own) => [
+    ...Array.from({ length: 4 }, (_, i) => ({
+      t: from + i,
+      kind: 'arrive',
+      part,
+      isPicture: true,
+    })),
+    ...Array.from({ length: own }, (_, i) => ({ t: from + 4 + i, kind: 'ok', part })),
+  ];
+  const kindsIn = (sounds) => schedule(sounds, 100).map(({ kind }) => kind);
+  const count = (kinds, wanted) => kinds.filter((kind) => kind === wanted).length;
+
+  same(count(kindsIn(effects(1, 0, 6)), 'arrive'), 4);
+  same(count(kindsIn(effects(1, 0, 7)), 'arrive'), 0);
+  same(count(kindsIn(effects(1, 0, 7)), 'ok'), 7);
+  const two = kindsIn([...effects(1, 0, 6), ...effects(2, 20, 7)]);
+  same([count(two, 'arrive'), count(two, 'ok')], [4, 13]);
+});
+
 test('schedule: an effect without a time or with a gain below 0 is refused', () => {
   assert.throws(() => schedule([{ t: NaN, kind: 'tick' }], 5), /t must be a number/);
   assert.throws(() => schedule([{ t: 1, kind: 'tick', gain: -1 }], 5), /gain/);

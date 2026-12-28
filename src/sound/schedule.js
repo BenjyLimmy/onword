@@ -6,6 +6,7 @@ const MIN_GAP_S = 0.12; // between two effects, always
 const LAST_START_S = 0.02; // before the end of the film
 const RUN_GAP_S = 0.4; // effects of one kind that follow each other faster are a run
 const COUNT_GAP_S = 0.6; // after a longer pause a count begins its steps anew
+const MOST_IN_A_PART = 10; // with more of them a new picture comes without a sound
 
 // so many of a kind in a row are thinned, and get this spacing
 const LONGEST_RUN = 3;
@@ -98,14 +99,30 @@ function stepCounts(events) {
   }
 }
 
-/** Which effects play: none outside the film, few of a long run, never two at once. */
-export function schedule(sounds, duration) {
-  sounds.forEach(refuseBad);
-  const events = sounds
-    .map(({ t, kind, gain = 1 }, i) => ({ t, kind, gain, i }))
+const inOrder = (sounds, duration) =>
+  sounds
+    .map(({ gain = 1, ...sound }, i) => ({ ...sound, gain, i }))
     .filter(({ t }) => t >= 0 && t < duration - LAST_START_S)
     .sort((a, b) => a.t - b.t || a.i - b.i);
-  const heard = apart(withoutLongRuns(events));
+
+const thinnedOut = (sounds, duration) => apart(withoutLongRuns(inOrder(sounds, duration)));
+
+/** The sounds without those of new pictures, in every part of the film in which too many would be heard. */
+function withoutPictures(sounds, duration) {
+  const count = new Map();
+  for (const { part } of thinnedOut(sounds, duration)) count.set(part, (count.get(part) ?? 0) + 1);
+  return sounds.filter(
+    ({ part, isPicture }) => !isPicture || (count.get(part) ?? 0) <= MOST_IN_A_PART,
+  );
+}
+
+/**
+ * Which effects play: none outside the film, few of a long run, never two at once.
+ * @param {{ t, kind, gain?, part?, isPicture? }[]} sounds part: of the film, by its number; isPicture: show() asks for it, and not the author
+ */
+export function schedule(sounds, duration) {
+  sounds.forEach(refuseBad);
+  const heard = thinnedOut(withoutPictures(sounds, duration), duration);
   stepCounts(heard);
   return heard;
 }

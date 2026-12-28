@@ -173,7 +173,7 @@ function waitForNew(film, before, staying) {
 function enterInTurn(film, entering, t, wait) {
   const step = secondsBetween(film, entering.length);
   entering.forEach((n, i) => {
-    film.enter(n, t + wait + step * i);
+    film.enter(n, t + wait + step * i, { isPicture: true });
     film.planEntrance(n, t + step * i, t);
   });
 }

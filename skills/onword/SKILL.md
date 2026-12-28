@@ -142,7 +142,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **Draw one thing in a small function and call it many times**, with `pen.group({ x, y, scale, rotate }, fn)`. `rotate` is in degrees; a text has its middle at x, y. Spread a crowd by a rule of its number `i`, not by `Math.random()`: the film is built several times.
 - **`places` are named** for `mark`, `zoom` and real parts: `[x, y]`, `[x, y, w, h]`, a circle `{ x, y, r }`, or a function of the state that gives one. `pic.at('door').put(box('web'))` stands a part there, and it goes along. `s.of(web)` tells where a part is, `pen.part(web)` draws it turned or large.
 - **The camera moves when distance is the sentence**: `zoom(pic.at('window'), { d: 3 })`, and `zoom({ d: 3 })` back; right after `show(pic)` the film begins there.
-- **Drawings and values are silent until you say so**: `pic.to({ fall: 1 }, { sound: 'arrive' })` is heard when it ends, `clock.flow(5, { sound: { no: [10, 30] } })` at 10 and at 30. Give a sound to what explains, three to ten in a film or `part()`, and the same thing the same sound.
+- **Drawings and values are silent until you say so**: `pic.to({ fall: 1 }, { sound: 'arrive' })` is heard when it ends, `clock.flow(5, { sound: { no: [10, 30] } })` at 10 and at 30. Give a sound to what explains, three to ten in a film or `part()`, and the same thing the same sound. With more than ten, a `show` is silent.
 
 ## When it is not what you meant
 

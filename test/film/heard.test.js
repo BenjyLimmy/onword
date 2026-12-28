@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import { box, number, row, say, show, value } from 'onword';
 import { SOUNDS } from '../../src/part/index.js';
+import { schedule } from '../../src/sound/index.js';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
 
@@ -220,4 +221,22 @@ test('heard: a sound that there is not is told with the list, and a place that t
   }
   const [{ what }, ...others] = told({ tick: [10, 70] });
   same([what, others], ['a sound at 70 is not heard: this movement goes from 0 to 60', []]);
+});
+
+test('heard: a film with many pictures keeps the sounds that its author gave, and its pictures come silently', () => {
+  const heardOf = (count) => {
+    const film = build(() => {
+      const much = value(0);
+      show(row(box('a'), number(much, { digits: 2 })));
+      for (let i = 1; i <= count; i++) {
+        say`One ${() => much.to(i, { d: 0.5, sound: 'ok' })}two three four five.`;
+        show(box(`b${i}`, { sub: much }));
+      }
+      say`One two three.`;
+    });
+    const heard = schedule(film.sounds, film.duration);
+    return ['ok', 'arrive'].map((kind) => heard.filter((sound) => sound.kind === kind).length);
+  };
+  same(heardOf(5), [5, 5]);
+  same(heardOf(6), [6, 0]);
 });
