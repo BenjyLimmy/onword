@@ -1,13 +1,14 @@
 // From a film file to its mp4: voice, check, frames beside sound, one file, and the proof of that file.
 import { stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { COMMAND } from '../../project.js';
 import { assemble, chaptersOf, FULL, proveFile, subtitles, WIDTH } from '../../render/index.js';
 import { schedule, track } from '../../sound/index.js';
 import { Stop, whole } from '../../system/index.js';
 import { toldOfSilence, unsaid } from '../../voice/index.js';
 import { filmFile, open, openSpoken } from '../film-file.js';
 import { saveSheet } from '../pictures.js';
-import { reportSounds } from '../report.js';
+import { reportSounds, reportTooShort } from '../report.js';
 import { refuseFor } from './refuse.js';
 import { count, printStage, stopwatch, timer } from './stages.js';
 import { drawFilm, openStudio } from './studio.js';
@@ -62,7 +63,7 @@ async function checkedFilm(view, { full, folder, voice, theme }, lap) {
   const sheet = await saveSheet(view, folder, theme);
   await refuseFor(found, full, `no film was made\nsheet: ${sheet}`);
   printStage('check', 'no problems', lap());
-  return { film, sheet };
+  return { film, sheet, found };
 }
 
 /** What cannot be drawn in one of the frames is told as `check` tells it, which looks at fewer of them. */
@@ -141,7 +142,7 @@ export async function makeFilm(file, { out, theme: asked, captions = false, spea
   try {
     const voice = await spokenFilm(studio.view, full, speaker, lap);
     const job = { full, folder, voice, theme: asked };
-    const { film, sheet } = await checkedFilm(studio.view, job, lap);
+    const { film, sheet, found } = await checkedFilm(studio.view, job, lap);
     const theme = asked ?? film.theme;
 
     const frames = Math.round(film.duration * FULL.fps);
@@ -187,6 +188,7 @@ export async function makeFilm(file, { out, theme: asked, captions = false, spea
     );
     reportSounds(schedule(film.sounds, film.duration));
     console.log(`sheet${voice ? ', with the real voice' : ''}: ${sheet}`);
+    reportTooShort(found, { isSpoken: Boolean(voice), check: `${COMMAND} check ${file}` });
   } catch (error) {
     error.beside = await stillThere(target, before);
     throw error;

@@ -123,7 +123,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 5. **Look at the movement**: `onword look film.js --strips`, a row for each sentence; `18-21` shows 12 frames of one, `18-21 83-89` several in one sheet. Is the sender still alive? Does each thing change at its word, and the effect begin where the cause arrives?
 6. **Look at frames that you did not choose**: `onword look film.js 5 15 25 35`. Read each without its words: what does every bar, line, frame and colour claim, and is it true?
 7. **Once each**: `onword check film.js --story`, for what still contradicts the words, and `onword look film.js --words`, the middle of every sentence and below it the end: what does each claim by itself?
-8. **`onword make film.js`** waits for the voice, checks with its real times, draws, and proves one mp4 beside the film file.
+8. **`onword make film.js`** waits for the voice, checks with its real times, draws, proves one mp4 beside the film file, and names what now stands too short.
 9. **Look at the made film**: `onword look film.mp4 --every 2`, or `--words`, the last picture of each sentence. After a change `onword look new.mp4 --against old.mp4` names the stretches that differ; look at those only.
 
 The built-in voice speaks English, on a Mac with Apple silicon, after a download of 8.7 GB: ask before `onword setup --voice`. `--voice none` makes a film without speech. Another voice: `docs/voices.md`.

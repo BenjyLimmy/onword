@@ -28,7 +28,7 @@ test('make: without speech it says so first, and gives a whole film with effects
     const { code, out, lines } = await onword(args, { cache });
     same(code, 0, out);
     ok(/^no speech: the film gets estimated times, effects and subtitles/.test(lines[0]), out);
-    ok(!/real voice|LUFS/.test(out), out);
+    ok(!/real voice|LUFS|too short/.test(out), out);
     ok(/^\d+ sounds: \w+ at [\d.]+.* s\nsheet: /m.test(out), out);
     same(tracksOf(mp4), ['video', 'audio', 'subtitle']);
     const { film, lufs, compared } = recordOf(cache);
@@ -47,6 +47,39 @@ test("make: a voice of one's own speaks the film, and one that fails refuses it"
     const made = await make({});
     same(made.code, 0, made.out);
     same(recordOf(cache).lufs, -16, 'LUFS:');
+  }));
+
+test('make: at its end it says which words stand too short with the real voice, as check does', () =>
+  withTempFolder(async (cache) => {
+    const file = path.join(cache, 'film.js');
+    writeFileSync(
+      file,
+      `import { box, custom, film, say, show } from 'onword';
+export default film('A', {}, () => {
+  const sum = custom({
+    ...{ w: 1920, h: 1080, name: 'the sum', state: { n: 0 } },
+    draw(pen, s) {
+      pen.text('there is', 600, 300, { size: 80 });
+      pen.text('seven of twelve are left', 960, 700, { size: 120, alpha: s.n });
+    },
+  });
+  show(sum);
+  say\`One two three four \${() => sum.to({ n: 1 })}five six.\`;
+  say\`\${() => show(box('next'))}Then it goes on for some time.\`;
+});
+`,
+    );
+    const how = ['--voice', TEST_VOICE];
+    const made = await onword(['make', file, ...how], { cache });
+    same(made.code, 0, made.out);
+    const told =
+      /^1 remark on what stands too short with the real voice:\n( {2}line 11, .*(\n {7}.*)*)\n?$/m;
+    ok(told.test(made.out), made.out);
+    const [, remark] = told.exec(made.out);
+    ok(/"seven of twelve are left" comes last and stands for \d\.\d s/.test(remark), remark);
+    ok(made.out.trimEnd().endsWith(remark), 'it is the last that make says');
+    const checked = await onword(['check', file, ...how], { cache });
+    ok(checked.out.includes(remark), checked.out);
   }));
 
 test(

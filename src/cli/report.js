@@ -91,12 +91,9 @@ function reportRemark({ line, t, text, fix }, say) {
 }
 
 /** The remarks of a kind that comes too often to be read one by one: how many, and where; or the worst of them. */
-function reportOften({ often, all, worst }, say) {
+function reportOften({ often, all, worst }, say, how = '--all: each') {
   if (worst.length) {
-    const told = wrap(
-      `${all.length} ${often}. The worst ${worst.length} (--all: each):`,
-      WIDTH - 7,
-    );
+    const told = wrap(`${all.length} ${often}. The worst ${worst.length} (${how}):`, WIDTH - 7);
     for (const [i, part] of told.entries()) say(`${i ? '       ' : '  '}${part}`);
     for (const remark of worst) reportRemark({ ...remark, fix: undefined }, say);
     return;
@@ -127,6 +124,22 @@ export function reportRemarks(found, { all = false, say = console.log } = {}) {
   const rest = others.some(isShort) ? '; a kind that comes often is one line (--all: each)' : '';
   list(others, `${says.length ? 'more, ' : ''}on what can be read and on the pace${rest}`);
   return says.flatMap((kind) => (isShort(kind) && kind.worst.length ? kind.worst : kind.all));
+}
+
+/** Of the remarks the kinds that change with the voice: what comes and goes before anybody has read it. */
+const TOO_SHORT = ['soon', 'brief', 'flash'];
+
+/** What `make` says at its end: the texts that stand too short with the times that it has, in the words of check. `check`: the command that tells each. */
+export function reportTooShort(found, { isSpoken, check, say = console.log }) {
+  const kinds = remarksByKind((found.small ?? []).filter(({ kind }) => TOO_SHORT.includes(kind)));
+  const count = kinds.reduce((n, { all }) => n + all.length, 0);
+  if (!count) return;
+  const times = isSpoken ? 'with the real voice' : 'with estimated times';
+  say(`${count} ${plural(count, 'remark')} on what stands too short ${times}:`);
+  for (const kind of kinds) {
+    if (kind.isOften) reportOften(kind, say, `${check} --all: each`);
+    else for (const remark of kind.all) reportRemark(remark, say);
+  }
 }
 
 /**
