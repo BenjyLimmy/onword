@@ -1,4 +1,5 @@
 // Stretches in which nobody speaks: which step takes so long, why, and what makes it shorter.
+import { lineText } from '../problems.js';
 import { SILENT } from '../time/index.js';
 import { isTimed } from './given-seconds.js';
 import { countSenders, sendingTimes } from './steps.js';
@@ -101,7 +102,7 @@ function causeOf(film, gap, all) {
       '',
       `let the picture change earlier, or say ${after ? 'the sentence at once' : 'more'}`,
     ];
-  const { cue, line } = main;
+  const { cue } = main;
   const isOfRow = cue && before.line.index === cue.line && cue.at < gap.t;
   const row = isOfRow ? before : null;
   const left = row ? row.words.filter((w) => w.end > cue.at + 0.05).length : 0;
@@ -130,7 +131,7 @@ function causeOf(film, gap, all) {
     const goes = `${travellerOf(film, way)} goes ${inPixels(way.far)} px in ${inSeconds(way.d)}`;
     return [`${goes}${cue ? ` at ${start}` : ''}, and ${rest}`, shorterWay(way, earlier)];
   }
-  const step = `the step at ${start} (line ${line}) lasts ${lasts}`;
+  const step = `the step at ${start} lasts ${lasts}`;
   if (!left) return [`${step}, and ${rest}`, earlier];
   const other = during.find((x) => x !== main);
   return [
@@ -139,12 +140,17 @@ function causeOf(film, gap, all) {
   ];
 }
 
-/** @returns {{ text: string, fix: string }} */
+/** @returns {{ line: number, text: string, fix: string }} line: where the movement is written that takes the time, which is most often the sentence before the silence */
 export function silenceText(film, gap, all) {
   const [why, fix] = causeOf(film, gap, all);
-  const next = gap.after?.words.slice(0, 3).map((w) => w.text);
-  const where = next ? `before "${next.join(' ')}"` : 'after the last sentence';
+  const { before, after, main } = gap;
+  const nextLine = (after ?? before).line.line;
+  const line = main?.cue?.source ?? nextLine;
+  const next = after?.words.slice(0, 3).map((w) => w.text);
+  const at = line === nextLine ? '' : ` (line ${lineText(nextLine)})`;
+  const where = next ? `before "${next.join(' ')}"${at}` : 'after the last sentence';
   return {
+    line,
     text: `nobody speaks for ${inSeconds(gap.d)} ${where}${why ? `: ${why}` : ''}`,
     fix: `${fix}. A silence on purpose is pause(), or { d: 4 } for what is to be watched in it`,
   };

@@ -54,8 +54,8 @@ A function inside a sentence runs at the word after it: `send` starts at "asks".
 
 ```
 1 problem, the worst first
-  1  line 11, 7.1 s: nobody speaks for 2.3 s before "The server sends": "GET /" goes
-       1,090 px in 1.9 s at the end of the line, and no word is left for it
+  1  line 10, 7.1 s: nobody speaks for 2.3 s before "The server sends" (line 11):
+       "GET /" goes 1,090 px in 1.9 s at the end of the line, and no word is left for it
        mend: put the two it goes between beside each other, or let it begin some words
        earlier, at a word of the sentence before. A silence on purpose is pause(), or
        { d: 4 } for what is to be watched in it

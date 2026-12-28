@@ -17,6 +17,7 @@ import {
 } from 'onword';
 import { findings } from '../../src/check/pace-findings.js';
 import { travels } from '../../src/check/travels.js';
+import { beginFile } from '../../src/problems.js';
 import { ok, same } from '../support/assert.js';
 import { build } from '../support/build.js';
 import { emptySpace, rollingDot } from '../support/drawings.js';
@@ -69,6 +70,47 @@ test('pace: a long silence between two lines is named, but not one with a pause(
 
   ok(kindsIn(silent).includes('silence'), 'the silence is not named');
   ok(!kindsIn(paused).includes('silence'), 'a pause is on purpose');
+});
+
+/** Three sentences; a movement at the last word of the second goes on into the silence before the third. */
+const lateMovement = () =>
+  build(() => {
+    const dot = custom({
+      w: 1920,
+      h: 1080,
+      state: { u: 0 },
+      draw: (pen, s) => pen.circle(200 + 1000 * s.u, 100, 20, { fill: 'ink' }),
+    });
+    show(dot);
+    say`It stands here.`;
+    say`Now it goes all the ${() => dot.to({ u: 1 }, { d: 9 })}way.`;
+    say`There it is.`;
+  });
+
+test('pace: a silence is told at the line of the movement that makes it, with the line of the sentence that waits', () => {
+  const film = lateMovement();
+  const [, moves, waits] = film.lines.map(({ line }) => line);
+  const { line, text } = findingIn(film, 'silence');
+  same(line, moves);
+  expectText(
+    text,
+    new RegExp(`^nobody speaks for \\d\\.\\d s before "There it is\\." \\(line ${waits}\\)`),
+  );
+});
+
+test('pace: in a film of several files each line in a text is told with its file', () => {
+  beginFile('http://127.0.0.1:1/film.js');
+  try {
+    const texts = findings(lateMovement()).map(({ text, fix }) => `${text}: ${fix}`);
+    const told = texts.filter((text) => /line \d+ of .*pace-findings\.test\.js/.test(text));
+    ok(told.length > 0, texts.join('\n'));
+    same(
+      texts.filter((text) => /\d{6}/.test(text)),
+      [],
+    );
+  } finally {
+    beginFile('');
+  }
 });
 
 test('pace: a silence is on purpose while something goes on for the seconds that the author gave, up to 6 s', () => {

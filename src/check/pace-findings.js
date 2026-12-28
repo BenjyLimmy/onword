@@ -1,5 +1,5 @@
 // What is wrong with the pace of the whole film, each with its line and a repair.
-import { short } from '../problems.js';
+import { lineText, short } from '../problems.js';
 import { crowdedPictures, MOST_THINGS } from './crowded.js';
 import { fastFindings, nearlyFastFindings } from './fast-findings.js';
 import { newNames } from './new-names.js';
@@ -48,7 +48,6 @@ const silenceFindings = ({ film, all, silences, told }) =>
     .filter((gap) => !told.has(gap))
     .map((gap) => ({
       kind: 'silence',
-      line: (gap.after ?? gap.before).line.line,
       t: gap.t,
       ...silenceText(film, gap, all),
       much: gap.d / 2,
@@ -75,7 +74,7 @@ function pictureFindings({ film, all }) {
     const before = pictures[i];
     const gap = step.t - before.end;
     if (gap >= PICTURE_S || isCard(step) || isCard(before)) return [];
-    const text = `a new picture ${inSeconds(gap)} after the last one (line ${before.line})`;
+    const text = `a new picture ${inSeconds(gap)} after the last one (line ${lineText(before.line)})`;
     const fix = 'keep the first one and change it in its place, or say more about it';
     return [{ kind: 'pictures', line: step.line, t: step.t, text, fix }];
   });
