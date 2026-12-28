@@ -2,6 +2,7 @@
 import { lineText } from '../problems.js';
 import { SILENT } from '../time/index.js';
 import { isTimed } from './given-seconds.js';
+import { oncePerFilm } from './once.js';
 import { countSenders, sendingTimes } from './steps.js';
 import { heard, story } from './story.js';
 import { singly } from './travels.js';
@@ -36,12 +37,16 @@ const MOST_WATCHED_S = 6;
 /** Several steps in turn are as long as they say, but for this. */
 const ROUNDING_S = 0.01;
 
+const timedEvents = oncePerFilm((film) =>
+  film.events.filter((e) => isTimed(film, e)).sort((a, b) => a.t - b.t),
+);
+
 /** How much of a silence is filled by movements whose seconds the author wrote. */
 function watchedIn(film, gap) {
   const end = gap.t + gap.d;
   let watched = 0;
   let at = gap.t;
-  for (const e of film.events.filter((x) => isTimed(film, x)).sort((a, b) => a.t - b.t)) {
+  for (const e of timedEvents(film)) {
     const until = Math.min(e.t + e.d, end);
     watched += Math.max(0, until - Math.max(e.t, at));
     at = Math.max(at, until);
