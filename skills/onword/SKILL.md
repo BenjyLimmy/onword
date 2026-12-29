@@ -49,7 +49,7 @@ Write 2 to 4 as comments above the film.
 ## A film to start from
 
 ```js
-import { ask, box, custom, film, pause, say, show, think, value } from 'onword';
+import { ask, box, custom, film, pause, say, show, value } from 'onword';
 
 // Answer: the Moon turns once in the time in which it goes round us once.
 // Wrong idea: the Moon does not turn.
@@ -78,7 +78,6 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 
   say`From the Earth you always see the same side of the Moon. A red spot marks it.`;
   ask`So ${() => sky.mark('moon')}the Moon never turns?`;
-  think(3);
   say`Let us try that. ${() => round.flow(45)}The Moon goes round you, and it does not turn. The spot leaves you, and you see the back.`; // goes on through the rests too
   say`Once more, ${() => round.to(540)}from the start.`;
   say`Now ${() => { round.flow(45); turn.flow(45); }}it also turns, once in every round. The spot stays with you.`;
@@ -109,7 +108,7 @@ export default film('Why do we always see the same side of the Moon?', { theme: 
 - **The picture says what is true.** What is gone, full or refused looks so and stays so, until the word that ends it. A label changes at its word, not before. A ring only points: enough for a reason, not for what happens.
 - **An answer in several steps is named before it plays.** Write the steps on the stage, a few words each, and colour each at the word where it happens.
 - **One new name a sentence**, in the voice's words, on the thing it belongs to.
-- **`ask` is the question that the viewer has now**, one to three in a film or `part()`. `think(5)` after it gives time to answer, with a sign that shows the time left. In a question longer than 2.5 s the thing it is about changes or is ringed at its word.
+- **`ask` is the question that the viewer has now**, one to three in a film or `part()`. The answer follows at once: viewers can stop the film. Only for a room, `think(5)` gives time. In a question longer than 2.5 s the thing it is about changes or is ringed at its word.
 - **Where the answer is seen, nobody speaks for 3 to 5 s**: `pic.to({ water: 1 }, { d: 5 })` at the last word before it, or `pause(3)` where something flows. The word for what was seen comes after it. `rest: 1.4` at the head of a film lets every picture stand so long before it goes.
 - **End in the picture of the question**, changed to the answer. The last sentence says what follows from it.
 - Spoken language, 20 words a sentence at most.

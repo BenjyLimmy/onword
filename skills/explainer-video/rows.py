@@ -8,7 +8,7 @@
 A line of words.txt is one of these; all others are copied, such as '## Part 1: ...' and notes. One row is one sentence.
 
   n: the sentence || the picture at its end     n is the narrator, l the learner
-  think 8 || the picture                        8 s to think, with the sign that shows the time left
+  think 8 || the picture                        the listener of the exam answers here; the film goes on
   pause 2 || the picture                        nobody speaks for 2 s
 
 '@crash n: ...' gives a row a name. {crash} is then its number, in both files, also after a row was put in before it.

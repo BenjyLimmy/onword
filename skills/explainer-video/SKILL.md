@@ -50,7 +50,7 @@ A map of boxes to which each sentence adds one more is a tour, and teaches nothi
 | a thing whose look, length or place is the point | a drawing of it, with `custom`. What is too small to be seen at its true size is drawn a second time, near, with a scale beside it |
 | one of many is looked for | `halving`; or closed places that open one by one, because the viewer sees at a glance what a program has to read |
 | the same pattern in another system | `laid-on`: the shape stays, the names change |
-| say it yourself | only the questions stand there, `think(8)`, then the picture |
+| say it yourself | only the questions stand there for one rest, then the picture |
 
 A study film is divided with `part()`, each with what it `found`, and usually needs three of these or more: one drawing may carry the thing itself through the whole film, but an amount, a moment and a choice between ways each want a picture of their own. An icon with a name gives nothing to think about: show what a store holds, and which line runs. What happens more than once (a crash, a copy) is one function in the file, so that it looks the same each time.
 
@@ -68,14 +68,14 @@ No code yet: a row for each sentence with its picture, in place of the row that 
 - A sentence that says what something does *not* do shows the case in which that hurts.
 - A case that starts again gets a new name or number, and it stands in the picture.
 - `## Part 2: What does it cost? (found: a second wage)` is the card of a `part()`, with what the part before it `found`. So no sentence says that again.
-- The attempt gets `think 8` for a whole design and `think 4` for one step.
+- A row `think 8` follows the attempt: there the listener of the exam below stops and answers. The film goes on without it, because the viewer can stop it.
 
 Then the rows are examined, and those that you mend are examined again. Whoever wrote them hears what was meant and not what is said, so do these passes yourself only if you cannot start a fresh agent, and say so at the end; then hold each row against each rule, which finds more than an exam whose answers you know.
 
 1. `onword words WORDS.md` tells the length, and which sentences are long, hard or absolute.
 2. **A fresh agent hears them** with `rows.py hear`, one stretch at a time, and at each time to think writes down its own answer before it asks for the next. For a study film it then takes the exam, `rows.py exam`. It gets these two commands and not the files, which hold the answers. It adds two questions that the title promises to answer. For an answer film it says what was wrong, what was changed and what each part is for.
 3. Another one holds each row against the table of failures.
-4. Somebody reads the picture column alone, from the top. They look for a thing that no sentence has named yet, that goes back after it happened or is gone without a word; for an answer before its time to think, a picture that says the opposite of its sentence, and a heading or a cell that was true for the case before.
+4. Somebody reads the picture column alone, from the top. They look for a thing that no sentence has named yet, that goes back after it happened or is gone without a word; for an answer before its question, a picture that says the opposite of its sentence, and a heading or a cell that was true for the case before.
 
 ## 5. Make it
 
@@ -83,7 +83,7 @@ Go on as onword says under "Work like this". Beside that:
 
 - **Hold each row against its frame**, with `onword look film.js --words`. Write down for each, from the frame and not from the file, what differs and why. "The worker does the work and dies" over an empty store is a fault that no check finds.
 - **Look at every movement**, with `onword look film.js --strips`: what vanishes and comes back, or is red before its time, is right again at the end of its sentence.
-- **Look at each time to think alone**: is what stands there true, and can the answer be read off it?
+- **Look at the picture of each question alone**: is what stands there true, and can the answer be read off it?
 - **Name your three weakest pictures**, and mend them. Then `onword make`.
 
 ## 6. Have it checked

@@ -90,7 +90,7 @@ The narration also waits for the picture:
 - `film(title, { rest: 1.4 }, ...)`: every picture stands still for 1.4 s before the next one takes its place, counted from when the last thing in it has come to rest. A result that comes with the last word gets the time to be read, and what came early costs nothing. Without it that is 1 s, and a ring or the camera may still be on its way. Write it at the head of every new film; one that is finished gets longer by it, by up to 2 %.
 - `rest(3)` between two lines is the same for one picture that needs longer, 3 s here, and for a change in the same picture.
 - `pause()` adds 1 s after the line before it, `pause(2)` adds 2 s. It is for the voice: nobody speaks while something flows. Before a new picture it is the wrong word, because it counts from the last word also where the picture has stood for long, and most of a short one passes there anyway.
-- `think(8)` is a rest of 8 s in which the viewer finds an answer. A pause sign shows how much of it is left, because a film that only falls silent looks like one that hangs.
+- `think(8)` is a rest of 8 s in which the viewer finds an answer. A pause sign shows how much of it is left, because a film that only falls silent looks like one that hangs. Someone who watches alone can stop the film where they want, so leave it out there; it is for a film that is shown to a room.
 - `part('What does it cost?')` rests on its card for 1 to 3 s, by the number of its words, and as long again when it shows what the part before it found, with the list or without it.
 - After the last line the picture stands for 2 s.
 
